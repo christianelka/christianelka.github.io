@@ -1169,6 +1169,109 @@ var APPS_SCRIPT_CODE=[
 '}'
 ].join('\n');
 
+/* ============================================================
+   DATA DUMMY UNTUK REVIEW — hanya terisi bila pengguna menekan
+   tombol "Isi Data Dummy" di Pengaturan. Sistem tetap mulai
+   kosong secara default; tidak ada data contoh otomatis.
+   Isi: 14 barang, 6 servis, 3 stok masuk, 6 stok keluar,
+   8 pemasukan, 8 pengeluaran — semuanya tanggal 2–8 Des 2026
+   dan saling konsisten (servis Selesai punya stok keluar,
+   servis Lunas punya pemasukan, stok masuk tunai punya
+   pengeluaran otomatis), sama seperti alur data asli.
+   ============================================================ */
+function dummyData(){
+  function B(id,kode,nama,kategori,merek,satuan,stok,stokMin,hargaBeli,hargaJual,rak){
+    return {id:id,kode:kode,nama:nama,kategori:kategori,merek:merek,satuan:satuan,stok:stok,stokMin:stokMin,hargaBeli:hargaBeli,hargaJual:hargaJual,rak:rak,aktif:true};
+  }
+  return {
+    barang:[
+      B('BRG-d01','OLI-MPX1','Oli Mesin MPX1 0,8 Liter','Oli','AHM','Botol',18,5,42000,55000,'A1'),
+      B('BRG-d02','OLI-YML','Oli Yamalube Super Matic','Oli','Yamaha','Botol',12,5,48000,62000,'A1'),
+      B('BRG-d03','OLI-GRD','Oli Gardan AHM','Oli','AHM','Botol',20,5,14000,20000,'A2'),
+      B('BRG-d04','BSI-NGK','Busi NGK CPR8EA-9','Pengapian','NGK','Pcs',24,6,17000,25000,'B1'),
+      B('BRG-d05','KRM-DPN','Kampas Rem Depan Honda Beat/Vario','Rem','AHM','Set',4,5,38000,55000,'B2'),
+      B('BRG-d06','KRM-BLK','Kampas Rem Belakang Tromol','Rem','AHM','Set',9,4,32000,48000,'B2'),
+      B('BRG-d07','AKI-GTZ5S','Aki GS GTZ-5S','Kelistrikan','GS Astra','Pcs',3,2,185000,245000,'C1'),
+      B('BRG-d08','BAN-FDR','Ban Luar FDR 80/90-14','Ban','FDR','Pcs',6,3,165000,210000,'D1'),
+      B('BRG-d09','BDL-IRC','Ban Dalam IRC 80/90-14','Ban','IRC','Pcs',2,3,28000,40000,'D1'),
+      B('BRG-d10','RNT-SUPRA','Rantai dan Gir Set Supra X 125','Penggerak','AHM','Set',5,2,145000,195000,'C2'),
+      B('BRG-d11','FLT-VARIO','Filter Udara Vario 125','Mesin','AHM','Pcs',7,3,32000,45000,'B3'),
+      B('BRG-d12','MRM-DOT4','Minyak Rem DOT 4','Rem','Prestone','Botol',11,4,22000,32000,'A2'),
+      B('BRG-d13','LMP-LED','Lampu Depan LED Osram','Kelistrikan','Osram','Pcs',0,2,45000,65000,'C1'),
+      B('BRG-d14','KBL-GAS','Kabel Gas Beat','Mesin','AHM','Pcs',8,3,25000,38000,'B3')
+    ],
+    servis:[
+      {id:'SRV-d2601',kode:'SRV-2601',tanggal:'2026-12-02',pelanggan:'Budi Santoso',noHp:'0812-3456-7801',kendaraan:'Honda Beat',noPolisi:'AB 4521 KJ',keluhan:'Servis berkala, mesin terasa berat, sekalian ganti oli mesin',mekanik:'Rian',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'Transfer',tanggalLunas:'2026-12-03',
+       jasa:[{nama:'Servis Ringan / Tune Up',harga:75000},{nama:'Ganti Oli Mesin (Jasa)',harga:15000}],
+       parts:[{barangId:'BRG-d01',nama:'Oli Mesin MPX1 0,8 Liter',qty:1,harga:55000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'},
+      {id:'SRV-d2602',kode:'SRV-2602',tanggal:'2026-12-08',pelanggan:'Sari Wulandari',noHp:'0813-9876-5402',kendaraan:'Vario 125',noPolisi:'AB 6732 PL',keluhan:'Rem depan bunyi dan kurang pakem, ganti kampas rem depan',mekanik:'Dedi',statusKerja:'Dikerjakan',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
+       jasa:[{nama:'Ganti Kampas Rem Depan (Jasa)',harga:25000}],
+       parts:[{barangId:'BRG-d05',nama:'Kampas Rem Depan Honda Beat/Vario',qty:1,harga:55000}],stokKeluarDone:false,pemasukanDone:false,status:'Aktif'},
+      {id:'SRV-d2603',kode:'SRV-2603',tanggal:'2026-12-08',pelanggan:'Agus Prasetyo',noHp:'0857-1122-3303',kendaraan:'Supra X 125',noPolisi:'AB 2210 TR',keluhan:'Rantai kendur dan bunyi berisik saat jalan',mekanik:'Bima',statusKerja:'Masuk',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
+       jasa:[{nama:'Stel dan Lumasi Rantai',harga:20000}],
+       parts:[],stokKeluarDone:false,pemasukanDone:false,status:'Aktif'},
+      {id:'SRV-d2604',kode:'SRV-2604',tanggal:'2026-12-04',pelanggan:'Dewi Lestari',noHp:'0821-4455-6604',kendaraan:'Scoopy',noPolisi:'AB 5108 MN',keluhan:'Tarikan berat, servis CVT dan ganti oli gardan',mekanik:'Bima',statusKerja:'Selesai',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
+       jasa:[{nama:'Servis CVT (Matic)',harga:60000}],
+       parts:[{barangId:'BRG-d03',nama:'Oli Gardan AHM',qty:1,harga:20000}],stokKeluarDone:true,pemasukanDone:false,status:'Aktif'},
+      {id:'SRV-d2605',kode:'SRV-2605',tanggal:'2026-12-06',pelanggan:'Rudi Hartono',noHp:'0819-7788-9905',kendaraan:'NMAX',noPolisi:'AB 3345 QW',keluhan:'Motor susah starter, aki sudah lemah',mekanik:'Rian',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'QRIS',tanggalLunas:'2026-12-06',
+       jasa:[{nama:'Ganti Aki (Jasa)',harga:15000}],
+       parts:[{barangId:'BRG-d07',nama:'Aki GS GTZ-5S',qty:1,harga:245000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'},
+      {id:'SRV-d2606',kode:'SRV-2606',tanggal:'2026-12-07',pelanggan:'Fitri Rahmawati',noHp:'0856-2233-4406',kendaraan:'Mio M3',noPolisi:'AB 7890 ZX',keluhan:'Servis rutin, motor brebet, cek dan ganti busi',mekanik:'Dedi',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'Tunai',tanggalLunas:'2026-12-07',
+       jasa:[{nama:'Servis Ringan / Tune Up',harga:75000},{nama:'Ganti Busi (Jasa)',harga:10000}],
+       parts:[{barangId:'BRG-d04',nama:'Busi NGK CPR8EA-9',qty:1,harga:25000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'}
+    ],
+    stokMasuk:[
+      {id:'SM-d01',tanggal:'2026-12-02',barangId:'BRG-d01',jumlah:12,hargaBeli:42000,supplier:'Toko Sinar Jaya Motor',noNota:'INV/2026/1202-011',keterangan:'Restok oli mesin untuk stok bulan Desember',status:'Aktif'},
+      {id:'SM-d02',tanggal:'2026-12-04',barangId:'BRG-d05',jumlah:6,hargaBeli:38000,supplier:'CV Berkah Partindo',noNota:'',keterangan:'Restok kampas rem depan, pembayaran utang ke supplier',status:'Aktif'},
+      {id:'SM-d03',tanggal:'2026-12-07',barangId:'BRG-d04',jumlah:10,hargaBeli:17000,supplier:'Toko Sinar Jaya Motor',noNota:'INV/2026/1207-004',keterangan:'',status:'Aktif'}
+    ],
+    stokKeluar:[
+      {id:'SK-d01',tanggal:'2026-12-02',barangId:'BRG-d01',jumlah:1,alasan:'Servis',servisKode:'SRV-2601',keterangan:'Dipakai pada servis SRV-2601 — Budi Santoso',status:'Aktif'},
+      {id:'SK-d02',tanggal:'2026-12-04',barangId:'BRG-d03',jumlah:1,alasan:'Servis',servisKode:'SRV-2604',keterangan:'Dipakai pada servis SRV-2604 — Dewi Lestari',status:'Aktif'},
+      {id:'SK-d03',tanggal:'2026-12-06',barangId:'BRG-d07',jumlah:1,alasan:'Servis',servisKode:'SRV-2605',keterangan:'Dipakai pada servis SRV-2605 — Rudi Hartono',status:'Aktif'},
+      {id:'SK-d04',tanggal:'2026-12-07',barangId:'BRG-d04',jumlah:1,alasan:'Servis',servisKode:'SRV-2606',keterangan:'Dipakai pada servis SRV-2606 — Fitri Rahmawati',status:'Aktif'},
+      {id:'SK-d05',tanggal:'2026-12-03',barangId:'BRG-d09',jumlah:1,alasan:'Terjual',servisKode:'',keterangan:'Dijual langsung ke pelanggan tanpa servis',status:'Aktif'},
+      {id:'SK-d06',tanggal:'2026-12-05',barangId:'BRG-d12',jumlah:1,alasan:'Rusak',servisKode:'',keterangan:'Botol bocor saat penyimpanan di rak',status:'Aktif'}
+    ],
+    pemasukan:[
+      {id:'PM-d01',tanggal:'2026-12-03',sumber:'Servis',keterangan:'Pembayaran SRV-2601 — Budi Santoso (Honda Beat)',metode:'Transfer',jumlah:145000,servisKode:'SRV-2601',otomatis:true,status:'Aktif'},
+      {id:'PM-d02',tanggal:'2026-12-06',sumber:'Servis',keterangan:'Pembayaran SRV-2605 — Rudi Hartono (NMAX)',metode:'QRIS',jumlah:260000,servisKode:'SRV-2605',otomatis:true,status:'Aktif'},
+      {id:'PM-d03',tanggal:'2026-12-07',sumber:'Servis',keterangan:'Pembayaran SRV-2606 — Fitri Rahmawati (Mio M3)',metode:'Tunai',jumlah:110000,servisKode:'SRV-2606',otomatis:true,status:'Aktif'},
+      {id:'PM-d04',tanggal:'2026-12-02',sumber:'Penjualan Part',keterangan:'Penjualan langsung oli gardan AHM ke pelanggan',metode:'Tunai',jumlah:20000,servisKode:'',otomatis:false,status:'Aktif'},
+      {id:'PM-d05',tanggal:'2026-12-03',sumber:'Penjualan Part',keterangan:'Penjualan langsung ban dalam IRC 80/90-14',metode:'Tunai',jumlah:40000,servisKode:'',otomatis:false,status:'Aktif'},
+      {id:'PM-d06',tanggal:'2026-12-05',sumber:'Penjualan Part',keterangan:'Penjualan langsung filter udara Vario 125',metode:'Transfer',jumlah:45000,servisKode:'',otomatis:false,status:'Aktif'},
+      {id:'PM-d07',tanggal:'2026-12-06',sumber:'Penjualan Part',keterangan:'Penjualan langsung kabel gas Beat',metode:'QRIS',jumlah:38000,servisKode:'',otomatis:false,status:'Aktif'},
+      {id:'PM-d08',tanggal:'2026-12-08',sumber:'Lain-lain',keterangan:'Tambal ban motor pelanggan tanpa servis',metode:'Tunai',jumlah:15000,servisKode:'',otomatis:false,status:'Aktif'}
+    ],
+    pengeluaran:[
+      {id:'PG-d01',tanggal:'2026-12-02',kategori:'Pembelian Stok',keterangan:'Pembelian stok: Oli Mesin MPX1 0,8 Liter × 12 dari Toko Sinar Jaya Motor',metode:'Tunai',jumlah:504000,penerima:'Toko Sinar Jaya Motor',stokMasukId:'SM-d01',otomatis:true,status:'Aktif'},
+      {id:'PG-d02',tanggal:'2026-12-07',kategori:'Pembelian Stok',keterangan:'Pembelian stok: Busi NGK CPR8EA-9 × 10 dari Toko Sinar Jaya Motor',metode:'Tunai',jumlah:170000,penerima:'Toko Sinar Jaya Motor',stokMasukId:'SM-d03',otomatis:true,status:'Aktif'},
+      {id:'PG-d03',tanggal:'2026-12-02',kategori:'Konsumsi',keterangan:'Konsumsi dan air minum untuk bengkel',metode:'Tunai',jumlah:50000,penerima:'Warung Bu Tini',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-d04',tanggal:'2026-12-03',kategori:'Listrik dan Air',keterangan:'Token listrik bengkel',metode:'Transfer',jumlah:200000,penerima:'PLN',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-d05',tanggal:'2026-12-04',kategori:'Peralatan',keterangan:'Beli kunci pas set dan obeng',metode:'Tunai',jumlah:175000,penerima:'Toko Perkakas Jaya',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-d06',tanggal:'2026-12-05',kategori:'Transportasi',keterangan:'Bensin motor operasional untuk ambil part',metode:'Tunai',jumlah:50000,penerima:'',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-d07',tanggal:'2026-12-06',kategori:'Gaji',keterangan:'Gaji mingguan tim mekanik',metode:'Tunai',jumlah:750000,penerima:'Rian, Dedi, Bima',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-d08',tanggal:'2026-12-08',kategori:'Sewa',keterangan:'Sewa ruko bengkel bulan Desember 2026',metode:'Transfer',jumlah:1500000,penerima:'Pemilik Ruko',stokMasukId:'',otomatis:false,status:'Aktif'}
+    ]
+  };
+}
+function isiDataDummy(){
+  function doIsi(){
+    DB=dummyData();
+    go('dashboard');
+    toast('Data dummy berhasil diisi. Silakan review Dashboard, Servis, Inventaris, Stok Masuk, Stok Keluar, Pemasukan, dan Pengeluaran.');
+  }
+  var adaData=DB.barang.length||DB.servis.length||DB.stokMasuk.length||DB.stokKeluar.length||DB.pemasukan.length||DB.pengeluaran.length;
+  if(adaData){
+    confirmModal('Ganti dengan Data Dummy?','Sistem saat ini sudah berisi data. Mengisi data dummy akan mengganti seluruh data yang ada sekarang (barang, servis, stok, pemasukan, dan pengeluaran) dengan data dummy untuk review. Jasa Baku dan Pengaturan tidak ikut berubah.','Ya, Isi Data Dummy',doIsi);
+  } else doIsi();
+}
+function hapusSemuaData(){
+  confirmModal('Hapus Semua Data?','Seluruh data barang, servis, stok masuk, stok keluar, pemasukan, dan pengeluaran akan dihapus, dan sistem kembali kosong seperti baru. Jasa Baku dan Pengaturan (nama bengkel, PIN, URL Apps Script) tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan.','Ya, Hapus Semua Data',function(){
+    DB=emptyData(); render(); toast('Semua data sudah dihapus. Sistem kembali kosong dan siap dipakai sungguhan.');
+  });
+}
+
 function viewPengaturan(){
   var jasaRows=JASA_BAKU.map(function(j,i){ return '<div class="list-row"><div class="grow"><b>'+esc(j.nama)+'</b></div><b class="num">'+fmtRp(j.harga)+'</b><button class="btn btn-danger-ghost btn-sm" data-hapusjasa="'+i+'">Hapus</button></div>'; }).join('');
   var tabs=[['barang','id, kode, nama, kategori, merek, satuan, stok, stok_minimum, harga_beli, harga_jual, lokasi_rak, aktif'],
@@ -1194,6 +1297,11 @@ function viewPengaturan(){
   '<div style="display:flex;align-items:center;gap:.6rem;margin:.9rem 0 .4rem"><b class="small">Kode Apps Script</b><div style="flex:1"></div><button class="btn btn-ghost btn-sm" id="btnCopyCode">Salin Kode</button></div>'+
   '<pre class="code" id="appsCode">'+esc(APPS_SCRIPT_CODE)+'</pre></div>'+
 
+  '<div class="card" style="margin-top:1rem"><h3>Data Dummy untuk Review</h3>'+
+  '<p class="small muted">Data dummy ini <b>bukan data sungguhan</b> — isinya contoh 14 barang, 6 servis, stok masuk, stok keluar, pemasukan, dan pengeluaran tanggal 2–8 Desember 2026 yang saling berhubungan, supaya setiap halaman bisa direview lengkap dengan riwayatnya. Data dummy tersimpan di perangkat ini sama seperti data asli, dan <b>bisa dihapus kapan saja</b> dengan tombol Hapus Semua Data di bawah ini. Setelah selesai review, hapus semua data supaya sistem kembali kosong dan siap dipakai sungguhan dari nol.</p>'+
+  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnIsiDummy">Isi Data Dummy</button><button class="btn btn-danger-ghost" id="btnHapusData">Hapus Semua Data</button></div>'+
+  '<p class="field-note" style="margin-top:.7rem">Hapus Semua Data hanya menghapus data transaksi dan barang. Jasa Baku dan Pengaturan (nama bengkel JPT Garage, PIN, URL Apps Script) tidak ikut terhapus.</p></div>'+
+
   '<div class="card" style="margin-top:1rem"><h3>Struktur Tab Google Sheets</h3><p class="small muted">Satu file Sheets menampung semua data. Jangan mengubah nama tab atau urutan kolom setelah sistem berjalan, dan jangan menghapus baris lama — ubah statusnya menjadi Batal.</p>'+
   '<div class="table-wrap" style="margin-top:.7rem"><table class="resp"><thead><tr><th>Nama Tab</th><th>Kolom</th></tr></thead><tbody>'+tabRows+'</tbody></table></div></div>'+
 
@@ -1212,6 +1320,8 @@ function viewPengaturan(){
   '<div class="card" style="margin-top:1rem"><h3>Pending — Tahap 2</h3><p class="small muted">Belum dibangun, sesuai keputusan awal:</p><ul class="small muted" style="margin:.4rem 0 0;padding-left:1.1rem"><li>Kirim ringkasan tagihan ke WhatsApp pelanggan — ditunda, karena WhatsApp Bisnis sudah punya fitur serupa.</li><li>Halaman Pelanggan dan Kendaraan beserta riwayat servis per kendaraan.</li><li>Halaman Laporan bulanan (laba kotor, arus kas, stok terlaris).</li></ul></div></div></div>';
 }
 function bindPengaturan(){
+  document.getElementById('btnIsiDummy').addEventListener('click',isiDataDummy);
+  document.getElementById('btnHapusData').addEventListener('click',hapusSemuaData);
   document.getElementById('btnSaveUrl').addEventListener('click',function(){
     var u=document.getElementById('appsUrl').value.trim();
     state.appsUrl=u;
