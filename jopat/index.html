@@ -1573,7 +1573,7 @@ window.addEventListener('resize',function(){
    Aturan pemakaian: Tom Select hanya untuk select yang pilihannya
    banyak — 5 opsi nyata atau lebih (opsi kosong di depan dan opsi
    "Semua" pada saringan tidak dihitung) — atau select pemilih
-   entitas bertanda .sel-search (pilihan part, jasa, mekanik,
+   entitas bertanda .sel-search (pilihan part, jasa, dan
    barang) yang daftarnya memang harus bisa dicari walau isinya
    sedang sedikit. Select beropsi sedikit (Status Bayar, Status
    Kerja, Metode Bayar, Alasan Keluar, dst.) tetap select biasa:
@@ -2618,7 +2618,7 @@ function openServisForm(s){
   var html=modalHead(isNew?'Servis Baru':'Ubah Servis '+s.kode,'Satu kali input: jasa, part, stok, dan tagihan bergerak bersama')+
   '<form id="servisForm"><div class="form-grid">'+
     '<div><label for="sTanggal">Tanggal Masuk</label><input id="sTanggal" type="date" value="'+s.tanggal+'" required></div>'+
-    '<div><label for="sMekanik">Mekanik</label><select id="sMekanik" class="sel-search">'+mkOpts+'</select></div>'+
+    '<div><label for="sMekanik">Mekanik</label><select id="sMekanik">'+mkOpts+'</select></div>'+
     '<div><label for="sPelanggan">Nama Pelanggan</label><input id="sPelanggan" value="'+esc(s.pelanggan)+'" placeholder="Nama pelanggan" required></div>'+
     '<div><label for="sHp">Nomor HP Pelanggan</label><input id="sHp" value="'+esc(s.noHp)+'" placeholder="08xx-xxxx-xxxx"></div>'+
     '<div><label for="sKendaraan">Jenis Kendaraan (Motor)</label><input id="sKendaraan" value="'+esc(s.kendaraan)+'" placeholder="Contoh: Honda Beat" required></div>'+
