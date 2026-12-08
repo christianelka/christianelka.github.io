@@ -1017,13 +1017,14 @@ var state={
 
 /* ---------- Penyimpanan di Perangkat (localStorage) ---------- */
 var STORAGE_KEY='jpt_garage_data_v1';
-/* URL Web App Apps Script JPT Garage. Dipakai sebagai URL bawaan di
-   perangkat yang belum pernah membuka sistem ini (belum ada catatan
-   tersimpan sama sekali), supaya perangkat baru langsung tahu data
-   harus ditarik dari mana tanpa menempel URL manual lebih dulu.
-   Bila pengguna pernah menyimpan URL lain (atau sengaja
-   mengosongkannya) di Pengaturan, pilihan itu yang dipakai. */
-var DEFAULT_APPS_URL='https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec';
+/* URL Web App Apps Script TIDAK lagi tertulis di kode halaman ini:
+   URL deployment adalah kunci akses baca/tulis ke Google Sheets,
+   jadi tidak boleh ikut terbit bersama halaman yang bisa dibuka
+   siapa saja. URL diisi sekali oleh pengguna lewat Pengaturan,
+   lalu tersimpan di perangkat itu sendiri (state.appsUrl).
+   Perangkat baru mulai dengan URL kosong dan sistem berjalan
+   lokal sampai URL ditempel di Pengaturan. */
+var DEFAULT_APPS_URL='';
 /* Penanda versi build halaman ini, ditampilkan di Pengaturan.
    Gunanya praktis: bila HP masih memuat salinan lama dari cache
    GitHub Pages, nomor/waktu build di HP akan berbeda dari yang
@@ -1223,9 +1224,9 @@ function migrateSemuaId(){
   DB.pengeluaran.forEach(function(p){ if(p.stokMasukId&&mapSM[p.stokMasukId]){ p.stokMasukId=mapSM[p.stokMasukId]; changed=true; } });
   return changed;
 }
-/* Perangkat yang belum pernah menyimpan apa pun: pakai URL Apps
-   Script bawaan, supaya tarik data otomatis dari Sheets bisa jalan
-   tanpa pengguna menempel URL dulu. */
+/* Perangkat yang belum pernah menyimpan apa pun: URL Apps Script
+   dibiarkan kosong (tidak ada URL bawaan di kode halaman); pengguna
+   menempel URL deployment-nya sendiri lewat Pengaturan. */
 if(!hadSavedRecord && !state.appsUrl) state.appsUrl=DEFAULT_APPS_URL;
 /* Terapkan tema tersimpan (skrip di <head> sudah menerapkannya lebih
    dulu; baris ini menjaga state dan atribut tetap sejalan). */
@@ -2863,7 +2864,7 @@ function openStokMasukForm(){
     var jumlah=Math.max(1,+document.getElementById('smJumlah').value||0);
     var harga=+document.getElementById('smHarga').value||0;
     var m={id:uid('SM'),tanggal:document.getElementById('smTanggal').value||todayISO(),barangId:b.id,jumlah:jumlah,hargaBeli:harga,supplier:document.getElementById('smSupplier').value.trim(),noNota:document.getElementById('smNota').value.trim(),keterangan:document.getElementById('smKet').value.trim(),status:'Aktif'};
-    DB.stokMasuk.push(m); b.stok+=jumlah; b.hargaBeli=harga;
+    DB.stokMasuk.push(m); b.stok+=jumlah;
     if(document.getElementById('smBayar').value==='tunai'){
       DB.pengeluaran.push({id:uid('PG'),tanggal:m.tanggal,kategori:'Pembelian Stok',keterangan:'Pembelian stok: '+b.nama+' × '+jumlah+(m.supplier?' dari '+m.supplier:''),metode:'Tunai',jumlah:harga*jumlah,penerima:m.supplier,stokMasukId:m.id,otomatis:true,status:'Aktif'});
     }
