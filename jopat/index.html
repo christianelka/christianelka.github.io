@@ -2135,7 +2135,7 @@ function viewDashboard(){
 
   var piutangTop=piutang.slice(0,3);
   var piutangHtml= piutang.length? piutangTop.map(function(s){
-    return '<div class="op-row op-row-piutang"><div class="grow"><b>'+esc(s.pelanggan)+'</b><div class="tiny muted">'+esc(s.kode)+' · '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+' · Selesai '+fmtDate(s.tanggal)+'</div></div><span class="amt num">'+fmtRp(totalServis(s))+'</span><button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button></div>';
+    return '<div class="op-row op-row-piutang"><div class="grow"><b>'+esc(s.pelanggan)+'</b><div class="tiny muted">'+esc(s.kode)+' · '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+' · '+fmtDate(s.tanggal)+'</div></div><span class="amt num">'+fmtRp(totalServis(s))+'</span><button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button></div>';
   }).join('')+(piutang.length>3?'<div class="op-more">dan '+(piutang.length-3)+' piutang lain — buka halaman Servis untuk daftar lengkap.</div>':'')
   : '<p class="muted small" style="margin:.4rem 0">Tidak ada piutang. Semua servis yang selesai sudah dibayar.</p>';
 
@@ -2160,7 +2160,7 @@ function viewDashboard(){
     '<button class="btn btn-ghost" data-go="pengeluaran" data-new="1">'+ic(ICON.moneyOut)+'Catat Pengeluaran</button>'+
   '</div>'+
   '<div class="op-strip" style="margin-top:1rem">'+
-    '<section class="op-panel op-panel-piutang"><h3>'+ic(ICON.clock)+'Piutang Harus Ditagih</h3><div class="big amber num">'+fmtRp(piutangTotal)+'</div><div class="tiny muted">'+piutang.length+' servis selesai dan sudah keluar nota, menunggu Transfer / QRIS / Tunai. Pemasukan tercatat saat pembayaran diterima.</div>'+piutangHtml+'</section>'+
+    '<section class="op-panel op-panel-piutang"><h3>'+ic(ICON.clock)+'Piutang Harus Ditagih</h3><div class="big amber num">'+fmtRp(piutangTotal)+'</div><div class="tiny muted">'+piutang.length+' servis belum lunas, menunggu Transfer / QRIS / Tunai. Pemasukan tercatat saat pembayaran diterima.</div>'+piutangHtml+'</section>'+
     '<section class="op-panel op-panel-stok"><h3>'+ic(ICON.alert)+'Stok Kritis: '+kritis.length+' Item</h3>'+kritisPanelHtml+'<button class="btn btn-ghost btn-sm" data-go="inventaris" style="margin-top:.6rem">Lihat Inventaris</button></section>'+
     '<section class="op-panel op-panel-servis"><h3>'+ic(ICON.servis)+'Servis Berjalan: '+berjalan.length+'</h3>'+berjalanPanelHtml+'<button class="btn btn-ghost btn-sm" data-go="servis" style="margin-top:.6rem">Lihat Semua Servis</button></section>'+
   '</div>'+
