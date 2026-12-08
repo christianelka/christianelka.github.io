@@ -195,6 +195,14 @@
       .row-actions{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
       .table-wrap{overflow-x:auto;border-radius:var(--radius)}
       .table-wrap table{border:0}
+      /* Bila isinya DataTables, wrapper TIDAK boleh jadi kontainer scroll:
+         overflow-x:auto membiarkan tabel selebar isi penuhnya, sehingga
+         Responsive extension mengira semua kolom muat dan tidak pernah
+         menyembunyikan kolom — tabel melebar dan kotak Cari serta paging
+         (yang tinggal di wrapper yang sama) terdorong keluar layar.
+         Dengan overflow visible, lebar wrapper = lebar kartu, Responsive
+         melipat kolom berlebih ke baris anak yang bisa dikembangkan. */
+      .table-wrap:has(> .dataTables_wrapper){overflow-x:visible}
 
       .list-row{display:flex;align-items:center;gap:.8rem;padding:.7rem 0;border-bottom:1px solid var(--line)}
       .list-row:last-child{border-bottom:0}
@@ -430,7 +438,11 @@
       @media (max-width:900px){ .charts-grid{grid-template-columns:1fr} .chart-wrap{height:230px} }
 
       /* ---------- DataTables: tema JPT (merah, radius seragam, tanpa biru) ---------- */
-      .dataTables_wrapper{max-width:100%;font-size:.92rem;color:var(--ink)}
+      /* Jaring pengaman: halaman tidak pernah bisa digeser menyamping
+         gara-gara tabel. overflow:clip dipakai (bukan hidden) supaya
+         position:sticky topbar dan sidebar tetap bekerja. */
+      html,body{overflow-x:clip}
+      .dataTables_wrapper{max-width:100%;width:100%;font-size:.92rem;color:var(--ink)}
       .dataTables_wrapper .dataTables_length,.dataTables_wrapper .dataTables_filter{margin-bottom:.7rem}
       .dataTables_wrapper .dataTables_length label,.dataTables_wrapper .dataTables_filter label{font-size:.85rem;font-weight:700;color:var(--muted)}
       .dataTables_wrapper .dataTables_length select{width:auto;min-width:76px;margin:0 .35rem;padding:.4rem .55rem}
@@ -461,8 +473,17 @@
         table.resp.dataTable td.money{text-align:right}
         table.resp.dataTable>tbody>tr.child td{display:table-cell}
         .dataTables_wrapper .dataTables_filter,.dataTables_wrapper .dataTables_length{float:none;text-align:left}
+        .dataTables_wrapper .dataTables_filter label{display:block}
         .dataTables_wrapper .dataTables_filter input{width:100%;min-width:0;margin:.35rem 0 0}
         .dataTables_wrapper .dataTables_info,.dataTables_wrapper .dataTables_paginate{float:none;text-align:left}
+        /* Paging membungkus ke baris baru bila tombol tidak muat selebar
+           layar, tidak terpotong dan tetap bisa ditekan semua. */
+        .dataTables_wrapper .dataTables_paginate{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+        .dataTables_wrapper .dataTables_paginate .paginate_button{margin-left:0}
+        /* Sel kontrol (+/-) dan sel Aksi tidak boleh menyusut sampai
+           tombolnya tidak bisa ditekan. */
+        table.dataTable td.dtr-control:before{flex:none}
+        table.dataTable td .row-actions{flex-wrap:wrap}
       }
     </style>
     <style>
@@ -1275,7 +1296,7 @@ function viewJasaBaku(){
     '<td data-label="Aksi"><div class="row-actions">'+acts+'</div></td></tr>';
   }).join('');
   var body= n
-    ? '<div class="table-wrap"><table class="resp dt-table" id="dtJasa"><thead><tr><th>No</th><th>Nama Jasa</th><th class="money">Harga</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    ? '<div class="table-wrap"><table class="resp dt-table" id="dtJasa"><thead><tr><th data-priority="3">No</th><th data-priority="1">Nama Jasa</th><th class="money" data-priority="2">Harga</th><th data-priority="1">Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>Belum ada jasa baku</b>Tambah jasa pertama dengan tombol Tambah Jasa di atas. Jasa yang tersimpan di sini muncul sebagai pilihan saat membuat Servis baru.</div>';
   return '<div class="dash-head"><h1>Daftar Jasa Baku</h1><p>Harga jasa standar bengkel motor. Dipakai saat membuat Servis baru.</p></div>'+
   '<div class="toolbar" style="margin-top:1.1rem"><div class="grow"><span class="small muted">'+n+' jasa baku terdaftar'+(n?' · Harga dari '+fmtRp(min)+' sampai '+fmtRp(max):'')+'</span></div>'+
@@ -1299,7 +1320,7 @@ function bindJasaBaku(){
     }
   };
   el.addEventListener('click',el._jasaAct);
-  initDataTable('dtJasa',{order:[[0,'asc']],columnDefs:[{orderable:false,targets:3}]});
+  initDataTable('dtJasa',{order:[[0,'asc']],columnDefs:[{orderable:false,targets:3}],responsive:{details:{type:'inline',target:1}}});
 }
 /* Modal Tambah / Ubah Jasa Baku: nama wajib terisi, harga harus
    lebih dari 0. Simpan memanggil render() sehingga data tersimpan
@@ -1387,7 +1408,7 @@ function viewServis(){
 
   var adaServis=DB.servis.some(function(s){return s.status==='Aktif';});
   var body= list.length
-    ? '<div class="table-wrap"><table class="resp dt-table" id="dtServis"><thead><tr><th>Kode</th><th>Tanggal</th><th>Pelanggan</th><th>Motor / No Polisi</th><th>Keluhan</th><th>Mekanik</th><th>Status Kerja</th><th class="money">Total Tagihan</th><th>Status Bayar</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    ? '<div class="table-wrap"><table class="resp dt-table" id="dtServis"><thead><tr><th data-priority="4">Kode</th><th data-priority="3">Tanggal</th><th data-priority="1">Pelanggan</th><th data-priority="3">Motor / No Polisi</th><th data-priority="5">Keluhan</th><th data-priority="5">Mekanik</th><th data-priority="4">Status Kerja</th><th class="money" data-priority="2">Total Tagihan</th><th data-priority="2">Status Bayar</th><th data-priority="1">Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(adaServis?'Tidak ada servis yang cocok dengan saringan':'Belum ada servis sama sekali')+'</b>'+(adaServis?'Coba ubah kata pencarian atau saringan di atas.':'Buat servis pertama untuk pelanggan yang datang hari ini: jasa, part, stok, dan tagihan tercatat dari satu formulir ini. Tekan tombol <b>Servis Baru</b> di kanan atas.')+'</div>';
 
   return '<div class="toolbar"><div class="grow"><label for="qServis">Cari Servis</label><input id="qServis" placeholder="Nama pelanggan, nomor polisi, atau kode servis…" value="'+esc(state.fServisQ)+'" /></div>'+
@@ -1422,7 +1443,7 @@ function bindServis(){
   el.addEventListener('click',el._srvAct);
   /* DataTables aktif: kotak Cari DataTables menggantikan kotak cari
      manual; saringan Status Bayar / Status Kerja tetap di atas. */
-  if(initDataTable('dtServis',{order:[[1,'desc']],columnDefs:[{orderable:false,targets:9}]})){
+  if(initDataTable('dtServis',{order:[[1,'desc']],columnDefs:[{orderable:false,targets:9}],responsive:{details:{type:'inline',target:2}}})){
     var qWrap=q&&q.closest?q.closest('.grow'):null;
     if(qWrap) qWrap.style.display='none';
   }
@@ -1719,7 +1740,7 @@ function viewInventaris(){
     '<td data-label="Harga Jual" class="money num" data-order="'+b.hargaJual+'">'+fmtRp(b.hargaJual)+'</td>'+
     '<td data-label="Aksi"><div class="row-actions"><button class="btn btn-ghost btn-sm" data-editb="'+b.id+'">Ubah</button>'+(b.aktif?'<button class="btn btn-danger-ghost btn-sm" data-nonaktif="'+b.id+'">Nonaktifkan</button>':'<button class="btn btn-ghost btn-sm" data-aktif="'+b.id+'">Aktifkan</button>')+'</div></td></tr>';
   }).join('');
-  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtInventaris"><thead><tr><th>Barang</th><th>Kategori</th><th>Stok</th><th>Status</th><th class="money">Harga Beli</th><th class="money">Harga Jual</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtInventaris"><thead><tr><th data-priority="1">Barang</th><th data-priority="4">Kategori</th><th data-priority="2">Stok</th><th data-priority="3">Status</th><th class="money" data-priority="5">Harga Beli</th><th class="money" data-priority="2">Harga Jual</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.barang.length?'Tidak ada barang yang cocok':'Belum ada barang di inventaris')+'</b>'+(DB.barang.length?'Coba ubah pencarian atau saringan di atas.':'Tambah barang pertama, misalnya oli, busi, atau kampas rem, supaya bisa dipakai di servis dan stok masuk. Tekan tombol <b>Tambah Barang</b> di kanan atas.')+'</div>';
   return '<div class="toolbar"><div class="grow"><label for="qInv">Cari Barang</label><input id="qInv" placeholder="Nama barang, kode, atau merek…" value="'+esc(state.fInvQ)+'"></div>'+
   '<div><label for="fKat">Kategori</label><select id="fKat"><option>Semua</option>'+KATEGORI_BARANG.map(function(k){return '<option'+(k===state.fInvKat?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>'+
@@ -1792,7 +1813,7 @@ function viewStokMasuk(){
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
     '<td data-label="Aksi">'+(batal?'':'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-batalsm="'+m.id+'">Batalkan</button></div>')+'</td></tr>';
   }).join('');
-  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtStokMasuk"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th class="money">Harga Beli</th><th class="money">Total</th><th>Supplier</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtStokMasuk"><thead><tr><th data-priority="3">Tanggal</th><th data-priority="1">Barang</th><th data-priority="2">Jumlah</th><th class="money" data-priority="5">Harga Beli</th><th class="money" data-priority="2">Total</th><th data-priority="4">Supplier</th><th data-priority="3">Status</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>Belum ada riwayat stok masuk</b>Catat barang pertama yang datang dari supplier lewat tombol <b>Catat Stok Masuk</b> di kanan atas.</div>';
   return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Stok Masuk</button></div>'+
   '<p class="small muted" style="margin:0 0 .9rem">Setiap entri menambah stok otomatis. Bila pembayaran ditandai <b>Lunas Tunai</b>, satu baris Pengeluaran kategori Pembelian Stok ikut tercatat. Nomor nota supplier <b>boleh kosong</b>.</p>'+body;
@@ -1809,7 +1830,7 @@ function bindStokMasuk(){
       render(); toast('Entri stok masuk dibatalkan.');
     });
   }); });
-  initDataTable('dtStokMasuk');
+  initDataTable('dtStokMasuk',{responsive:{details:{type:'inline',target:1}}});
 }
 function openStokMasukForm(){
   if(!DB.barang.some(function(b){return b.aktif;})){
@@ -1860,7 +1881,7 @@ function viewStokKeluar(){
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
     '<td data-label="Aksi">'+(batal||k.alasan==='Servis'?'':'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-batalsk="'+k.id+'">Batalkan</button></div>')+'</td></tr>';
   }).join('');
-  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtStokKeluar"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th>Alasan</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtStokKeluar"><thead><tr><th data-priority="2">Tanggal</th><th data-priority="1">Barang</th><th data-priority="2">Jumlah</th><th data-priority="4">Alasan</th><th data-priority="3">Status</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>Belum ada riwayat stok keluar</b>Part yang dipakai servis akan muncul otomatis di sini. Untuk barang yang keluar di luar servis, catat lewat tombol <b>Catat Stok Keluar</b> di kanan atas.</div>';
   return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Stok Keluar</button></div>'+
   '<p class="small muted" style="margin:0 0 .9rem">Untuk barang yang keluar <b>di luar servis</b>: terjual langsung, rusak, hilang, atau koreksi stok. Baris beralasan Servis lahir otomatis dari halaman Servis dan tidak dicatat manual di sini. Karena penjualan part rata-rata bersamaan dengan servis, alasan Terjual di sini <b>tidak</b> membuat Pemasukan otomatis. Catat uangnya di halaman Pemasukan bila diterima terpisah.</p>'+body;
@@ -1875,7 +1896,7 @@ function bindStokKeluar(){
       if(b) b.stok+=k.jumlah; k.status='Batal'; render(); toast('Entri stok keluar dibatalkan.');
     });
   }); });
-  initDataTable('dtStokKeluar');
+  initDataTable('dtStokKeluar',{responsive:{details:{type:'inline',target:1}}});
 }
 function openStokKeluarForm(){
   if(!DB.barang.some(function(b){return b.aktif;})){
@@ -1925,7 +1946,7 @@ function viewPemasukan(){
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
     '<td data-label="Aksi">'+(!batal&&!p.otomatis?'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-hapuspm="'+p.id+'">Hapus</button></div>':'')+'</td></tr>';
   }).join('');
-  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtPemasukan"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Sumber</th><th>Metode</th><th class="money">Jumlah</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtPemasukan"><thead><tr><th data-priority="3">Tanggal</th><th data-priority="1">Keterangan</th><th data-priority="4">Sumber</th><th data-priority="5">Metode</th><th class="money" data-priority="2">Jumlah</th><th data-priority="3">Status</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.pemasukan.length?'Belum ada pemasukan pada saringan ini':'Belum ada pemasukan sama sekali')+'</b>'+(DB.pemasukan.length?'Ubah saringan metode bayar di atas.':'Pemasukan pertama tercatat otomatis saat servis ditandai Lunas setelah pelanggan membayar, atau catat pemasukan manual lewat tombol Catat Pemasukan.')+'</div>';
   return '<div class="toolbar"><div><label for="fPmMetode">Metode Bayar</label><select id="fPmMetode">'+['Semua','Tunai','Transfer','QRIS','Lainnya'].map(function(m){return '<option'+(m===state.fPmMetode?' selected':'')+'>'+m+'</option>';}).join('')+'</select></div>'+
   '<div class="grow"></div><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Pemasukan</button></div>'+
@@ -1957,7 +1978,7 @@ function bindPemasukan(){
       DB.pemasukan=DB.pemasukan.filter(function(p){return p.id!==id;}); render(); toast('Pemasukan dihapus.');
     });
   }); });
-  initDataTable('dtPemasukan');
+  initDataTable('dtPemasukan',{responsive:{details:{type:'inline',target:1}}});
 }
 
 /* ============================================================
@@ -1986,7 +2007,7 @@ function viewPengeluaran(){
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
     '<td data-label="Aksi">'+(!batal&&!p.otomatis?'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-hapuspg="'+p.id+'">Hapus</button></div>':'')+'</td></tr>';
   }).join('');
-  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtPengeluaran"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th>Metode</th><th class="money">Jumlah</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtPengeluaran"><thead><tr><th data-priority="3">Tanggal</th><th data-priority="1">Keterangan</th><th data-priority="4">Kategori</th><th data-priority="5">Metode</th><th class="money" data-priority="2">Jumlah</th><th data-priority="3">Status</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.pengeluaran.length?'Belum ada pengeluaran pada saringan ini':'Belum ada pengeluaran sama sekali')+'</b>'+(DB.pengeluaran.length?'Ubah saringan kategori di atas.':'Catat pengeluaran pertama lewat tombol Catat Pengeluaran. Pembelian stok yang dibayar tunai juga tercatat otomatis dari halaman Stok Masuk.')+'</div>';
   return '<div class="toolbar"><div><label for="fPgKat">Kategori</label><select id="fPgKat"><option>Semua</option>'+KATEGORI_PENGELUARAN.map(function(k){return '<option'+(k===state.fPgKat?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>'+
   '<div class="grow"></div><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Pengeluaran</button></div>'+
@@ -2019,7 +2040,7 @@ function bindPengeluaran(){
       DB.pengeluaran=DB.pengeluaran.filter(function(p){return p.id!==id;}); render(); toast('Pengeluaran dihapus.');
     });
   }); });
-  initDataTable('dtPengeluaran');
+  initDataTable('dtPengeluaran',{responsive:{details:{type:'inline',target:1}}});
 }
 
 /* ============================================================
