@@ -303,7 +303,13 @@
       /* Modal */
       .modal-back{position:fixed;inset:0;background:rgba(10,12,14,.55);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
       .modal-back.open{display:flex}
-      .modal{background:var(--surface);border-radius:16px;width:100%;max-width:min(640px,100%);min-width:0;padding:1.4rem;margin:auto 0;box-shadow:var(--shadow)}
+      /* Modal bergulir di dalam dirinya sendiri di SEMUA lebar layar:
+         kepala modal (.modal-head) menempel di atas dan baris tombol aksi
+         (.modal-actions) menempel di bawah saat isi modal di-scroll, jadi
+         judul dan tombol Batal/Simpan selalu terlihat walau isi modal
+         panjang — di desktop maupun HP. Aturan di media query layar kecil
+         hanya menyesuaikan nilai margin/padding-nya ke padding 1.1rem. */
+      .modal{background:var(--surface);border-radius:16px;width:100%;max-width:min(640px,100%);min-width:0;padding:1.4rem;margin:auto 0;box-shadow:var(--shadow);max-height:calc(100dvh - 2rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
       .modal.wide{max-width:min(780px,100%)}
       /* Anak grid di dalam modal harus boleh menyusut di bawah lebar
          isi minimumnya. Tanpa ini, select berisi opsi panjang (nama
@@ -311,9 +317,10 @@
          melebar melewati layar HP, terpotong di kiri dan kanan. */
       .form-grid>*,.dyn-row>*{min-width:0}
       .modal select,.modal input,.modal textarea{max-width:100%}
-      .modal-head{display:flex;align-items:flex-start;gap:.8rem;margin-bottom:1rem}
+      .modal-head{display:flex;align-items:flex-start;gap:.8rem;position:sticky;top:-1.4rem;margin:-1.4rem -1.4rem 1rem;padding:1.4rem 1.4rem .6rem;background:var(--surface);z-index:6;border-radius:16px 16px 0 0}
       .modal-head h3{font-size:1.15rem;font-weight:800}
       .modal-head .x{margin-left:auto;background:var(--surface-2);border:0;border-radius:10px;width:44px;height:44px;font-size:1.05rem;color:var(--ink);flex:none}
+      .modal-actions{position:sticky;bottom:-1.4rem;margin:1.1rem -1.4rem -1.4rem;padding:.7rem 1.4rem 1.4rem;background:var(--surface);border-top:1px solid var(--line);z-index:6}
       .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
       .form-grid .full{grid-column:1/-1}
       .field-note{font-size:.78rem;color:var(--muted);margin-top:.25rem}
@@ -453,11 +460,11 @@
         .dyn-row>select,.dyn-row>.ts-wrapper{grid-column:1/-1}
         .modal-back{padding:.6rem;overflow:hidden;align-items:center}
         .modal{padding:1.1rem;margin:0;max-height:calc(100dvh - 1.2rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-        /* Modal di HP bergulir di dalam dirinya sendiri: kepala modal
-           menempel di atas dan baris tombol aksi (ditandai .modal-actions
-           oleh openModal) menempel di bawah, jadi tombol Simpan / Update /
-           Batal selalu terlihat walau isi modal panjang. Margin negatif
-           sebesar padding modal membuat keduanya rata tepi modal. */
+        /* Penyesuaian layar kecil untuk penempelan modal yang berlaku di
+           semua lebar layar (lihat aturan dasar .modal / .modal-head /
+           .modal-actions): di HP padding modal 1.1rem, jadi margin negatif
+           dan offset sticky kepala modal serta baris tombol aksi ikut
+           1.1rem supaya keduanya tetap rata tepi modal. */
         .modal-head{position:sticky;top:-1.1rem;margin:-1.1rem -1.1rem 1rem;padding:1.1rem 1.1rem .6rem;background:var(--surface);z-index:6;border-radius:16px 16px 0 0}
         .modal-actions{position:sticky;bottom:-1.1rem;margin:1.1rem -1.1rem -1.1rem;padding:.7rem 1.1rem 1.1rem;background:var(--surface);border-top:1px solid var(--line);z-index:6}
         /* Font 16px di semua isian HP: mencegah zoom otomatis iOS/Android
@@ -2083,8 +2090,9 @@ function openModal(html,wide){
 }
 /* Baris tombol aksi modal (Batal / Simpan / Update / Selesai) selalu
    memakai pola div flex rata kanan. Tandai baris terakhir pola itu
-   dengan .modal-actions supaya di HP ia menempel di bawah modal
-   (position:sticky) dan selalu terlihat walau isi modal panjang.
+   dengan .modal-actions supaya ia menempel di bawah modal
+   (position:sticky) di semua lebar layar dan selalu terlihat walau
+   isi modal panjang.
    Tombolnya TIDAK dipindah dari tempatnya — tombol kirim tetap di
    dalam formulirnya — hanya diberi kelas penempel. */
 function tagModalActions(box){
