@@ -4686,6 +4686,50 @@ function diffSync(webRows,sheetTabs){
   return out;
 }
 
+/* ============================================================
+   PERBANDINGAN ISI KHUSUS — hanya untuk banner "Data di Sheets
+   Lebih Baru" dan pratinjau Tarik Ulang. BUKAN untuk Sync manual:
+   Sync manual (startSync / doPushSync) tetap memakai diffSync()
+   apa adanya, termasuk tab jurnal.
+   Dua penyaringan di atas hasil diffSync():
+   a. Tab jurnal diabaikan SELURUHNYA. Baris Jurnal Umum di Sheets
+      adalah turunan dari transaksi (jurnal lokal pun diturunkan
+      dari transaksi yang sama), jadi isinya tidak pernah sama
+      persis — baris jurnal yatim di Sheets pun ikut terabaikan —
+      dan tidak boleh memicu banner atau muncul di pratinjau.
+   b. Baris tombstone di Sheets diabaikan dari daftar "hanya di
+      Sheets": baris yang HANYA ada di Sheets dan sudah berstatus
+      Batal (transaksi) atau aktif:false (master) adalah baris yang
+      sudah dihapus, bukan baris baru. Baris dengan ID yang sama
+      tetapi isi berbeda (misalnya lokal Aktif, Sheets Batal karena
+      dihapus dari perangkat lain) tetap masuk daftar "berubah" —
+      itu perbedaan nyata dan tetap dibandingkan.
+   ============================================================ */
+function sheetRowIsTombstone(tab,row){
+  if(!row) return false;
+  if(tab==='stok_masuk'||tab==='stok_keluar'||tab==='pemasukan'||tab==='pengeluaran'||tab==='servis'){
+    return String(row.status===undefined||row.status===null?'':row.status).trim()==='Batal';
+  }
+  if(tab==='barang'||tab==='jasa_baku'||tab==='mekanik'||tab==='akun'){
+    return !sheetBoolVal(row.aktif);
+  }
+  return false;
+}
+function diffSyncIsi(webRows,sheetTabs){
+  var d=diffSync(webRows,sheetTabs);
+  var out={tabs:{},totBaru:0,totBerubah:0,totSheetsOnly:0,conflicts:[]};
+  SHEET_TABS.forEach(function(tab){
+    if(tab==='jurnal'){ out.tabs[tab]={baru:[],berubah:[],sheetsOnly:[]}; return; }
+    var t=d.tabs[tab];
+    var so=t.sheetsOnly.filter(function(r){ return !sheetRowIsTombstone(tab,r); });
+    out.tabs[tab]={baru:t.baru.slice(),berubah:t.berubah.slice(),sheetsOnly:so};
+    out.totBaru+=t.baru.length; out.totBerubah+=t.berubah.length; out.totSheetsOnly+=so.length;
+    t.berubah.forEach(function(x){ out.conflicts.push({tab:tab,id:pullKeyOf(tab,x.row),nama:sheetRowName(tab,x.row),beda:x.beda}); });
+    so.forEach(function(r){ out.conflicts.push({tab:tab,id:pullKeyOf(tab,r),nama:sheetRowName(tab,r),beda:null}); });
+  });
+  return out;
+}
+
 function openSyncMsg(title,msg,goSettings){
   openModal(modalHead(title)+'<p class="small">'+esc(msg)+'</p><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" onclick="closeModal()">Tutup</button>'+(goSettings?'<button class="btn btn-primary" id="syncGoSettings">Ke Pengaturan</button>':'')+'</div>');
   if(goSettings){ document.getElementById('syncGoSettings').addEventListener('click',function(){ closeModal(); go('pengaturan'); }); }
@@ -5083,17 +5127,18 @@ function startTarikUlang(){
     if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
     noteScriptVersion(res);
     noteSheetIdMax(res.tabs);
-    pullCtx={sheetTabs:res.tabs,diff:diffSync(buildSheetRows(),res.tabs)};
+    pullCtx={sheetTabs:res.tabs,diff:diffSyncIsi(buildSheetRows(),res.tabs)};
     showPullGate();
   }).catch(function(){
     pullCtx=null;
     openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 4 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik Ulang dibatalkan dan tidak ada data yang berubah. Silakan coba lagi.');
   });
 }
-/* Pratinjau Perbandingan: daftar baris hasil diffSync diratakan
-   menjadi entri per baris. "beda" = ID sama, isi berbeda (punya
-   daftar kolom yang berbeda); "baru" = hanya ada di Sheets;
-   "lokal" = hanya ada di perangkat ini. Pilihan awal setiap baris
+/* Pratinjau Perbandingan: daftar baris hasil diffSyncIsi (perbandingan
+   isi yang sudah difilter: tanpa tab jurnal, tanpa baris tombstone
+   Sheets) diratakan menjadi entri per baris. "beda" = ID sama, isi
+   berbeda (punya daftar kolom yang berbeda); "baru" = hanya ada di
+   Sheets; "lokal" = hanya ada di perangkat ini. Pilihan awal setiap baris
    yang bisa dipilih adalah Pakai Sheets; pengguna mengubahnya
    per baris lewat radio, atau borongan lewat tombol di atas daftar. */
 function pullKeyOf(tab,row){ return tab==='akun'? String((row&&row.kode)||'') : String((row&&row.id)||''); }
@@ -5408,8 +5453,12 @@ function applyPullChoices(){
    last_auto_sync dari cekSync) dengan waktu Sync terakhir
    perangkat ini. Banner di Dashboard hanya muncul bila Sheets
    memang lebih baru DAN ada baris Sheets yang belum ada atau
-   berbeda di sini — bukan setiap aplikasi dibuka. Waktu lokal
-   TIDAK diperbarui dari hasil pemeriksaan ini, supaya
+   berbeda di sini — bukan setiap aplikasi dibuka. Perbandingan
+   isinya memakai diffSyncIsi() (tanpa tab jurnal, tanpa baris
+   tombstone Sheets), dan banner gugur bila tulisan terakhir di
+   Sheets berasal dari perangkat ini sendiri (sync_perangkat di
+   jawaban cekSync sama dengan deviceLabel() perangkat ini).
+   Waktu lokal TIDAK diperbarui dari hasil pemeriksaan ini, supaya
    perbandingannya tetap jujur pada pemeriksaan berikutnya.
    ============================================================ */
 var sheetsCheckInFlight=false, sheetsCheckLastAt=0;
@@ -5436,19 +5485,42 @@ function checkSheetsNewer(){
        HP yang datanya kedaluwarsa. Sekarang: bila memang ada baris
        Sheets yang belum ada / berbeda di sini dan perangkat ini
        tidak punya perubahan yang belum terkirim, perangkat ini
-       kedaluwarsa — banner tampil. */
-    var diff=diffSync(buildSheetRows(),res.tabs);
+       kedaluwarsa — banner tampil.
+       Perbandingan isinya memakai diffSyncIsi(): tab jurnal dan
+       baris tombstone Sheets tidak dihitung, jadi banner tidak
+       terpicu oleh turunan jurnal maupun baris yang sudah dihapus. */
+    var diff=diffSyncIsi(buildSheetRows(),res.tabs);
     if(diff.totSheetsOnly+diff.totBerubah===0){
       if(state.sheetsNewer){ state.sheetsNewer=false; if(state.view==='dashboard') renderView(); }
       return;
     }
-    /* Sinyal waktu hanya dipercaya bila stempel Sheets tidak jauh
-       di masa depan (lihat sheetsNewerByTime): stempel sisa bug
-       zona waktu script lama bisa 7 jam di depan jam sebenarnya,
-       dan banner tidak boleh muncul hanya karena selisih itu —
-       keputusan akhirnya dari perbandingan isi data di atas. */
-    var newerByTime=sheetsNewerByTime(sheetLatest);
-    if(!newerByTime && state.pendingSync>0) return; /* perbedaan bisa jadi perubahan lokal sendiri */
+    /* Sinyal penulis terakhir: jawaban cekSync membawa sync_perangkat
+       (perangkat yang terakhir Sync, dikirim sebagai perangkat:
+       deviceLabel() saat Sync). Bila nilainya sama dengan label
+       perangkat ini, tulisan terakhir di Sheets adalah tulisan
+       perangkat ini sendiri — biasanya Sync otomatis barusan — jadi
+       banner TIDAK boleh muncul karenanya, dan banner yang terlanjur
+       tampil harus hilang. Bila sync_perangkat kosong / tidak ada di
+       jawaban (script lama), keputusan memakai logika stempel waktu
+       lama di bawah sebagai cadangan. */
+    var lastWriter=(res.sync_perangkat===undefined||res.sync_perangkat===null)?'':String(res.sync_perangkat).trim();
+    if(lastWriter){
+      if(lastWriter===deviceLabel()){
+        if(state.sheetsNewer){ state.sheetsNewer=false; if(state.view==='dashboard') renderView(); }
+        return;
+      }
+      /* Penulis terakhir adalah perangkat lain: perbedaan isi yang
+         sudah difilter di atas memang berasal dari sana — banner
+         tampil, tanpa perlu menunggu sinyal waktu. */
+    } else {
+      /* Sinyal waktu hanya dipercaya bila stempel Sheets tidak jauh
+         di masa depan (lihat sheetsNewerByTime): stempel sisa bug
+         zona waktu script lama bisa 7 jam di depan jam sebenarnya,
+         dan banner tidak boleh muncul hanya karena selisih itu —
+         keputusan akhirnya dari perbandingan isi data di atas. */
+      var newerByTime=sheetsNewerByTime(sheetLatest);
+      if(!newerByTime && state.pendingSync>0) return; /* perbedaan bisa jadi perubahan lokal sendiri */
+    }
     var futureStamp=sheetLatest && stampAheadMinutes(sheetLatest)>60;
     state.sheetsNewer=true; state.sheetsNewerAt=futureStamp? (latestSyncStr()||localNowStr()) : (sheetLatest||latestSyncStr()||localNowStr()); state.sheetsNewerDismissed=false;
     if(state.view==='dashboard') renderView();
