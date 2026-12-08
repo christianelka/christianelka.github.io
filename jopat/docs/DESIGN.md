@@ -33,7 +33,7 @@ Sistem ini dipakai di area kerja bengkel: tangan bisa kotor, layar sering terken
 - Satu jenis huruf sans-serif yang bersih untuk semua teks.
 - Angka uang dan stok tampil lebih besar dan tebal daripada teks biasa.
 - Format uang selalu Rupiah penuh, contoh: Rp 150.000.
-- Tanggal selalu tampil lengkap, contoh: 8 Desember 2026.
+- Tanggal selalu tampil lengkap, contoh: 8 Desember 2026. Tanggal kosong atau tidak terbaca tampil sebagai strip, bukan Invalid Date.
 
 ## Komponen
 
@@ -44,6 +44,14 @@ Sistem ini dipakai di area kerja bengkel: tangan bisa kotor, layar sering terken
 - Setiap tindakan menghapus atau membatalkan meminta konfirmasi sekali.
 - Daftar yang masih kosong menampilkan kalimat penjelas dan satu tombol tindakan, contoh: belum ada data servis, dengan tombol Servis Baru.
 - Halaman butuh penanda memuat yang jelas dan pesan gagal beserta tombol Coba Lagi.
+- Status Sync di Dashboard dan Pengaturan: lencana Terhubung ke Sheets dengan waktu Tersinkron terakhir, atau lencana Menunggu Sync dengan jumlah perubahan yang belum terkirim bila internet mati atau Apps Script gagal.
+- Tombol Kirim Nota via WhatsApp: tombol hijau dengan ikon chat, di daftar Servis di samping tombol Nota, dan di modal Nota Servis. Labelnya: Kirim Nota via WhatsApp.
+- Layar Ringkasan Sync: tabel per tab (Baru di Web, Berubah, Hanya di Sheets), daftar conflict, dan tiga tombol pilihan: Batalkan Sync, Lanjutkan Pakai Data Web, Tarik Data dari Sheets ke Web. Bila web masih kosong, Tarik Data menjadi tombol utama.
+
+## Login
+
+- Halaman Login tampil tiap kali halaman dimuat ulang, karena status login hanya disimpan di memori halaman dan tidak diingat antar refresh. Itu keputusan pemilik 8 Desember 2026, bukan bug.
+- Satu kolom PIN, satu tombol Masuk, dan catatan PIN bersama.
 
 ## Ukuran Sentuh
 
@@ -61,7 +69,7 @@ Sistem ini dipakai di area kerja bengkel: tangan bisa kotor, layar sering terken
 
 ## Halaman yang Sudah Diperiksa
 
-- Dashboard: empat kartu angka, daftar stok kritis, daftar servis berjalan, daftar piutang, grafik pemasukan 7 hari.
-- Servis: formulir jasa dan part, status pengerjaan dan status bayar terpisah, nota atau kwitansi.
+- Dashboard: empat kartu angka, daftar stok kritis, daftar servis berjalan, daftar piutang, grafik pemasukan 7 hari, status Sync.
+- Servis: formulir jasa dan part, status pengerjaan dan status bayar terpisah, nota atau kwitansi, tombol Kirim Nota via WhatsApp.
 - Inventaris, Stok Masuk, Stok Keluar, Pemasukan, Pengeluaran: tabel atau kartu, formulir, dan saringan.
-- Pengaturan: URL Apps Script, kode Apps Script, struktur tab Sheets, daftar Jasa Baku, profil, tombol Sync, tombol Isi Data Dummy, tombol Hapus Semua Data.
+- Pengaturan: URL Apps Script, kode Apps Script, struktur tab Sheets, daftar Jasa Baku, profil, tombol Sync, tombol Isi Data Dummy, tombol Hapus Semua Data, peringatan mode otomatis.

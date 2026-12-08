@@ -2,7 +2,7 @@
 
 ## Ringkasan
 
-Ada tiga langkah deploy: push file ke GitHub Pages, buat file Google Sheets, lalu sambungkan keduanya lewat Google Apps Script. Setelah itu lakukan Sync pertama.
+Ada tiga langkah deploy: push file ke GitHub Pages, buat file Google Sheets, lalu sambungkan keduanya lewat Google Apps Script. Setelah itu data terkirim otomatis ke Sheets tiap ada perubahan.
 
 ## 1. Deploy Web ke GitHub Pages
 
@@ -25,13 +25,13 @@ File sudah dibuat pada 8 Desember 2026. Bila perlu membuat ulang, ikuti langkah 
 2. Buat 8 tab dengan nama persis: barang, stok_masuk, stok_keluar, servis, servis_rincian, pemasukan, pengeluaran, pengaturan.
 3. Isi baris pertama tiap tab dengan judul kolom sesuai tabel di `ARCHITECTURE.md`.
 4. Bekukan baris pertama tiap tab.
-5. Isi tab pengaturan dengan kunci dan nilai: `nama_bengkel` (JPT Garage), `pin` (1234), `mekanik`, `kategori_pengeluaran`, baris `jasa_baku`, `last_sync`, `sync_perangkat`, dan `sync_keterangan`.
+5. Isi tab pengaturan dengan kunci dan nilai: `nama_bengkel` (JPT Garage), `pin` (1234), `mekanik`, `kategori_pengeluaran`, 14 baris `jasa_baku`, `last_sync`, `last_auto_sync`, `sync_perangkat`, dan `sync_keterangan`.
 6. Jangan ubah nama tab atau urutan kolom setelah sistem berjalan.
 
 ## 3. Sambungkan Lewat Google Apps Script
 
 1. Buka file Sheets, lalu klik Extensions, Apps Script.
-2. Hapus semua isi editor yang ada.
+2. Hapus semua isi editor yang ada. Bila project sudah punya dua file yang berisi kode yang sama, hapus salah satunya. Kode yang ditempel dua kali membuat deployment error `Identifier 'HEADERS' has already been declared`.
 3. Buka web JPT Garage, masuk dengan PIN, buka Pengaturan, scroll ke Kode Apps Script, klik Salin Kode.
 4. Tempel kode itu di editor Apps Script, lalu simpan.
 5. Pilih fungsi `setupSheets()` di kotak atas editor, klik Run. Bila muncul minta izin, pilih akun Google yang punya file Sheets, klik Advanced, lalu Go to, lalu Allow. Langkah ini sekali saja dan membuat 8 tab beserta judul kolom otomatis.
@@ -41,16 +41,17 @@ File sudah dibuat pada 8 Desember 2026. Bila perlu membuat ulang, ikuti langkah 
 9. Kembali ke web JPT Garage, buka Pengaturan, tempel URL itu di kolom URL Web App Google Apps Script, klik Simpan URL, lalu klik Tes Koneksi.
 10. Bila berhasil, badge berubah menjadi Terhubung ke Sheets.
 
-Catatan: kode Apps Script versi 2 (untuk tombol Sync) harus ditempel ulang dan di-deploy ulang. Kode lama hanya bisa tambah baris, tidak bisa memperbarui baris lama berdasarkan ID. Setelah deploy ulang, URL Web App bisa berubah. Tempel URL baru di Pengaturan dan uji lagi dengan Tes Koneksi.
+Catatan: kode Apps Script versi 2 sudah ter-deploy dan berfungsi di URL `https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec`. Deployment dengan ID `AKfycbwrmh...` rusak dan jangan dipakai. Bila kode Apps Script di Pengaturan diperbarui lagi (misalnya penanda `last_auto_sync` terpisah), tempel ulang seluruh kode dan deploy ulang. Bila memakai Manage deployments lalu Edit lalu New version, URL tetap sama. Bila memakai New deployment, URL berubah dan harus ditempel ulang di Pengaturan.
 
-## 4. Sync Pertama
+## 4. Sync Pertama dan Cara Kerja Sekarang
 
 1. Pastikan data di web sudah benar. Bila masih ada data dummy review, tekan Hapus Semua Data dulu di Pengaturan, lalu input data asli.
-2. Tekan Sync ke Sheets di Dashboard atau Pengaturan.
-3. Baca ringkasan sebelum kirim: baris baru, baris berubah, dan baris yang ada di Sheets tapi tidak ada di web.
-4. Bila ada conflict antar perangkat, pilih manual per baris. Jangan lanjutkan bila ragu.
-5. Setelah Sync berhasil, periksa tanggal dan jam Sync terakhir, lalu buka Sheets dan periksa beberapa baris di tab barang, servis, pemasukan, dan pengeluaran.
-6. Ingat batasnya: Sync yang berhasil hanya 1 kali per hari kalender.
+2. Setelah URL Web App tersimpan dan Tes Koneksi berhasil, perubahan data terkirim otomatis ke Sheets sekitar 2 detik setelah disimpan. Tidak perlu menekan tombol Sync untuk pengiriman harian.
+3. Tombol Sync ke Sheets di Dashboard atau Pengaturan dipakai untuk pemeriksaan penuh dan Tarik Data dari Sheets. Baca ringkasan sebelum kirim: baris baru, baris berubah, dan baris yang ada di Sheets tapi tidak ada di web.
+4. Bila web masih kosong dan Sheets sudah berisi data, pilih Tarik Data dari Sheets ke Web di layar Sync. Tarik yang berhasil dihitung sebagai Sync manual hari itu.
+5. Bila ada conflict antar perangkat, pilih satu dari tiga: Lanjutkan Pakai Data Web, Batalkan Sync, atau Tarik Data dari Sheets. Jangan lanjutkan bila ragu.
+6. Setelah Sync manual berhasil, periksa tanggal dan jam Sync terakhir, lalu buka Sheets dan periksa beberapa baris di tab barang, servis, pemasukan, dan pengeluaran.
+7. Ingat batasnya: Sync manual penuh yang berhasil hanya 1 kali per hari kalender. Pengiriman otomatis tidak memakai jatah itu.
 
 ## Troubleshooting
 
@@ -74,22 +75,34 @@ Pesan yang muncul: "Maaf, saat ini tidak dapat membuka file. Periksa alamatnya, 
 - Periksa URL ditempel lengkap dan berakhiran `/exec`.
 - Periksa deployment Web App sudah dibuat dengan Who has access Anyone.
 - Periksa kode Apps Script sudah disimpan dan di-deploy ulang setelah perubahan terakhir.
+- Periksa project Apps Script hanya punya satu file kode. Kode yang ditempel dua kali membuat Web App mengembalikan halaman Error, bukan JSON.
 - Periksa internet. Tanpa internet, web tidak bisa memanggil Apps Script.
+- Catatan: Tes Koneksi hanya memeriksa Apps Script merespons. Tes Koneksi yang berhasil tidak berarti endpoint cek Sync sudah ada. Bila URL masih mengarah ke deployment kode lama, Sync manual gagal walau Tes Koneksi berhasil.
 
-### Push Git Gagal: could not read Username
+### Sync Manual Gagal atau Data Sheets Tidak Bisa Ditarik
 
-- Penyebab: `credential.helper=store` ditulis di `~/.gitconfig`, tetapi git wrapper di VM memakai config global di `/var/lib/hatch/git/config`.
-- Perbaikan: jalankan `git config --global credential.helper store`, lalu push lagi.
-- Jangan set credential helper di config repo lokal. Wrapper akan menyingkirkannya.
+- Periksa URL di Pengaturan adalah URL deployment kode versi 2 yang berfungsi, bukan deployment `AKfycbwrmh...` yang rusak.
+- Periksa kode versi 2 sudah ditempel ulang dan di-deploy ulang, lalu tunggu sekitar 1 menit sebelum mencoba lagi.
+- Sync yang gagal tidak dihitung sebagai Sync hari itu. Silakan coba lagi.
+
+### Status Menunggu Sync Tidak Berubah Menjadi Tersinkron
+
+- Periksa internet di perangkat itu. Perubahan mengantre di perangkat sampai internet kembali.
+- Periksa URL Web App masih benar dan Tes Koneksi berhasil.
+- Buka lagi aplikasi atau buat satu perubahan kecil, supaya percobaan kirim otomatis berjalan lagi.
 
 ### Data di Web dan Sheets Tidak Sama
 
-- Periksa kapan terakhir Sync berhasil. Data web hanya pindah ke Sheets saat Sync ditekan dan berhasil.
+- Periksa status Sync di Dashboard: Tersinkron atau Menunggu Sync, dan kapan terakhir terkirim.
 - Periksa apakah ada yang mengubah data langsung di Sheets. Itu dilarang. Semua perubahan hanya lewat sistem web.
-- Periksa apakah dua perangkat dipakai bergantian tanpa Sync di antaranya. Lakukan Sync dari perangkat yang datanya paling lengkap, lalu periksa conflict sebelum menimpa.
-- Jangan tekan Hapus Semua Data di web bila data asli belum pernah Sync ke Sheets.
+- Periksa apakah dua perangkat dipakai bergantian tanpa kirim otomatis di antaranya. Bila web kosong dan Sheets berisi data, pakai Tarik Data dari Sheets di layar Sync manual.
+- Jangan tekan Hapus Semua Data di web bila data asli belum pernah terkirim ke Sheets.
 
 ### Data Hilang Setelah Ganti HP atau Bersihkan Browser
 
-- Data web tersimpan di localStorage perangkat itu saja. Ganti HP atau bersihkan data browser berarti data lokal hilang bila belum Sync.
-- Bila data sudah pernah Sync ke Sheets, data masih ada di Sheets sebagai laporan. Input ulang data yang hilang lewat web, lalu Sync lagi.
+- Data web tersimpan di localStorage perangkat itu saja. Ganti HP atau bersihkan data browser berarti data lokal hilang bila belum terkirim.
+- Bila data sudah pernah terkirim ke Sheets, data masih ada di Sheets sebagai laporan. Pakai Tarik Data dari Sheets di layar Sync manual untuk menariknya kembali ke web, atau input ulang data yang hilang lewat web.
+
+### Setiap Refresh Minta PIN Lagi
+
+- Itu keputusan pemilik, bukan bug. Status login hanya disimpan di memori halaman. Jangan ubah tanpa persetujuan pemilik.

@@ -6,7 +6,7 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 
 - Jangan uji dengan data asli sebelum sistem siap dipakai. Pakai tombol Isi Data Dummy di Pengaturan.
 - Isi dataset: 14 barang, 6 servis SRV-2601 sampai SRV-2606 tanggal 2 sampai 8 Desember 2026, 3 stok masuk, 6 stok keluar, 8 pemasukan, 8 pengeluaran.
-- Dataset ini ada di dua tempat dengan isi yang sama: di Google Sheets dan di tombol Isi Data Dummy prototipe. Perhatian: ID baris di kedua tempat memakai format yang berbeda (prototipe memakai ID berawalan d, contoh BRG-d01; Sheets memakai BRG-001). Isi dan jumlahnya sama, ID-nya tidak sama persis.
+- Dataset ini ada di dua tempat dengan isi dan ID yang sama persis: di Google Sheets dan di tombol Isi Data Dummy prototipe. ID-nya sudah disamakan, contoh `BRG-001`, `SRV-2601`, `SM-101`, `SK-SRV-2601-1`, `PM-101`, `PG-101`. Perbandingan Sync berdasarkan ID sekarang menghasilkan 0 perbedaan untuk dataset yang sama.
 - Setelah selesai menguji, tekan Hapus Semua Data di Pengaturan untuk kembali kosong. Periksa bahwa Jasa Baku dan Pengaturan (nama bengkel, PIN, URL Apps Script) tidak ikut terhapus.
 
 ## Cara Reset
@@ -24,6 +24,7 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 - [ ] Buka https://christianelka.github.io/jopat/ dan halaman Login tampil.
 - [ ] Masukkan PIN salah: sistem menolak dan tetap di halaman Login.
 - [ ] Masukkan PIN 1234 (atau PIN baru bila sudah diganti): masuk ke Dashboard.
+- [ ] Muat ulang halaman: sistem minta PIN lagi. Itu keputusan pemilik, bukan bug.
 - [ ] Tidak ada tulisan yang menyebut siapa pemakainya secara eksplisit di layar Login atau sidebar.
 
 ### Dashboard
@@ -34,6 +35,7 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 - [ ] Daftar piutang tampil: servis Selesai yang Belum Lunas, lengkap dengan total tagihan dan total semua piutang.
 - [ ] Grafik pemasukan 7 hari tampil.
 - [ ] Tombol cepat Servis Baru, Stok Masuk, dan Catat Pengeluaran berfungsi.
+- [ ] Status Sync tampil: Tersinkron dengan waktu terakhir, atau Menunggu Sync bila ada perubahan yang belum terkirim.
 
 ### Servis / Order Kerja
 
@@ -45,6 +47,16 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 - [ ] Tekan Tandai Lunas dan pilih metode bayar Transfer, QRIS, atau Tunai. Periksa satu baris Pemasukan tercipta otomatis dengan jumlah dan metode yang sama, dan piutang berkurang.
 - [ ] Cari servis berdasarkan nomor polisi atau nama pelanggan.
 - [ ] Status pengerjaan berurutan: Masuk, Dikerjakan, Menunggu Part, Selesai.
+
+### Kirim Nota via WhatsApp
+
+- [ ] Buka daftar Servis. Tombol Kirim Nota via WhatsApp tampil di samping tombol Nota tiap baris.
+- [ ] Buka modal Nota satu servis. Tombol yang sama tampil di bawah modal.
+- [ ] Tekan tombol untuk servis yang nomor HP-nya terisi. WhatsApp terbuka ke nomor pelanggan itu, dengan pesan nota yang sudah terisi: nama bengkel, kode servis, pelanggan, motor dan nomor polisi, keluhan, rincian jasa dan part, Total Jasa, Total Part, Total Tagihan, Status Servis, dan Status Bayar.
+- [ ] Periksa nomor HP dinormalisasi: `08xx` menjadi `62xx` di tautan wa.me.
+- [ ] Periksa pesan untuk servis Belum Lunas berisi baris silakan bayar via Transfer atau QRIS, dan untuk servis Lunas berisi metode bayarnya.
+- [ ] Tekan tombol untuk servis yang nomor HP-nya kosong. Sistem menampilkan pesan isi nomor HP dulu, dengan tombol ke formulir servis itu.
+- [ ] Periksa data servis tidak berubah setelah tombol ditekan, dan pesan tidak terkirim sendiri tanpa ditekan kirim di WhatsApp.
 
 ### Inventaris
 
@@ -87,20 +99,31 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 ### Pengaturan
 
 - [ ] Nama bengkel tampil sebagai JPT Garage di semua halaman.
-- [ ] Daftar Jasa Baku tampil dan bisa ditambah atau dihapus.
+- [ ] Daftar Jasa Baku tampil dan bisa ditambah atau dihapus. Periksa ada 14 item, termasuk Stel Klep Rp45.000 dan Cuci Motor Rp15.000.
 - [ ] Ganti PIN, lalu keluar dan masuk lagi dengan PIN baru.
 - [ ] URL Web App Apps Script tersimpan dan Tes Koneksi berhasil.
 - [ ] Kode Apps Script bisa disalin.
 - [ ] Struktur 8 tab Sheets tampil dengan kolom yang benar.
 - [ ] Tombol Isi Data Dummy mengisi semua halaman. Tombol Hapus Semua Data mengosongkan transaksi dan barang, tanpa menghapus Jasa Baku dan Pengaturan.
+- [ ] Peringatan mode otomatis tampil di Pengaturan: bila dua perangkat mengubah data yang sama, yang terakhir disimpan yang dipakai.
 
-### Sync Satu Arah (Sedang Dibangun)
+### Sync Otomatis
+
+- [ ] Tambah satu barang baru. Tunggu sekitar 2 detik. Periksa status menjadi Tersinkron dan baris itu muncul di Sheets.
+- [ ] Ubah satu servis, lalu hapus satu pemasukan manual. Periksa perubahan terkirim tanpa menekan tombol Sync.
+- [ ] Matikan internet, tambah satu pengeluaran, lalu nyalakan internet lagi. Periksa status sempat Menunggu Sync dengan jumlah perubahan yang belum terkirim, lalu berubah menjadi Tersinkron dan baris itu muncul di Sheets.
+- [ ] Periksa kirim otomatis tidak mengurangi jatah Sync manual hari itu: setelah kirim otomatis berhasil, tombol Sync manual masih bisa dipakai.
+- [ ] Periksa tanggal di ringkasan dan daftar tidak pernah tampil Invalid Date. Tanggal kosong tampil sebagai strip.
+
+### Sync Manual dan Tarik Data
 
 - [ ] Tekan Sync ke Sheets. Periksa ringkasan sebelum kirim: baris baru, baris berubah, dan baris yang ada di Sheets tapi tidak ada di web.
-- [ ] Sync berhasil. Periksa tanggal dan jam Sync terakhir tampil, dan data di Sheets sama dengan data web.
-- [ ] Tekan Sync lagi di hari yang sama. Sistem harus menolak dan menampilkan pesan sudah Sync hari ini, bisa Sync lagi besok.
-- [ ] Sync yang gagal atau dibatalkan tidak dihitung sebagai Sync hari itu.
-- [ ] Buat conflict antar perangkat (data berbeda di dua perangkat), lalu tekan Sync. Sistem harus berhenti dan menampilkan daftar conflict untuk dipilih manual, bukan menimpa diam-diam.
+- [ ] Sync manual berhasil. Periksa tanggal dan jam Sync terakhir tampil, dan data di Sheets sama dengan data web.
+- [ ] Tekan Sync manual lagi di hari yang sama. Sistem harus menolak dan menampilkan pesan sudah Sync hari ini, bisa Sync lagi besok. Periksa kirim otomatis tetap jalan walau Sync manual sudah dipakai.
+- [ ] Sync manual yang gagal atau dibatalkan tidak dihitung sebagai Sync hari itu.
+- [ ] Kosongkan web dengan Hapus Semua Data, lalu tekan Sync. Periksa tombol Tarik Data dari Sheets ke Web menjadi tombol utama. Tekan tombol itu. Periksa 57 baris dummy masuk ke web (14 barang, 3 stok masuk, 6 stok keluar, 6 servis, 12 rincian servis, 8 pemasukan, 8 pengeluaran), lalu Dashboard tampil dengan data terisi.
+- [ ] Tekan Sync manual setelah Tarik Data berhasil di hari yang sama. Sistem harus menolak, karena Tarik Data dihitung sebagai Sync manual hari itu.
+- [ ] Buat conflict antar perangkat (data berbeda di dua perangkat), lalu tekan Sync. Sistem harus berhenti dan menampilkan tiga pilihan (Lanjutkan Pakai Data Web, Batalkan Sync, Tarik Data dari Sheets), bukan menimpa diam-diam.
 
 ### Mobile 360px dan Drawer Burger
 
@@ -118,7 +141,14 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 - [ ] Semua menu bisa diklik dan status aktif terlihat jelas.
 - [ ] Tidak ada overflow horizontal.
 
-## Uji yang Belum Bisa Dilakukan
+## Uji yang Belum Dilakukan Live
 
-- Sync satu arah belum selesai dibangun saat dokumen ini ditulis. Checklist Sync di atas hanya bisa diuji setelah build Sync selesai dan kode Apps Script versi 2 ditempel ulang dan di-deploy ulang.
-- Tes Koneksi saat ini hanya memeriksa Apps Script merespons. Web tidak otomatis memuat isi Sheets saat dibuka.
+Yang di bawah ini sudah dibangun dan sudah diuji di sumber atau di sandbox oleh pembangun, tapi belum diuji langsung oleh pemilik di HP atau laptopnya. Jangan tulis lolos sebelum pemilik melaporkan hasilnya.
+
+- Tarik 57 baris dummy dari Sheets ke web kosong, lalu periksa semua halaman terisi benar.
+- Sync otomatis end-to-end: tambah, ubah, dan hapus data di web, lalu periksa Sheets berubah tanpa menekan tombol Sync, termasuk saat internet sempat mati.
+- Tombol Kirim Nota via WhatsApp live: tekan untuk satu servis, periksa WhatsApp terbuka ke nomor pelanggan yang benar dengan pesan nota yang benar.
+- Periksa kode Apps Script terbaru (penanda `last_auto_sync` terpisah) sudah ditempel ulang dan di-deploy ulang, atau catat bila masih memakai kode lama.
+- Periksa drawer burger di HP pemilik setelah commit `b665ecb`.
+- Periksa data dummy sudah dihapus dari perangkat pemilik sebelum data asli dipakai.
+- Periksa PIN default 1234 sudah diganti setelah sistem mulai dipakai sungguhan.

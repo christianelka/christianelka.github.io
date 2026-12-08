@@ -6,6 +6,8 @@ Panduan kerja agen di repo ini. Repo: `christianelka/christianelka.github.io`, f
 
 JPT Garage adalah sistem inventaris dan keuangan bengkel motor. Satu file HTML statis di GitHub Pages, Google Sheets sebagai database, Google Apps Script sebagai perantara. Pemakai: pemilik dan istri pemilik, satu PIN bersama. Detail produk ada di `PRD.md`, arsitektur di `ARCHITECTURE.md`.
 
+Status 8 Desember 2026: Sync sudah otomatis tiap ada perubahan, Tarik Data dari Sheets sudah ada, dan tombol Kirim Nota via WhatsApp sudah dibangun. Lihat `TASK_INSTRUCTIONS.md` untuk status lengkap dan daftar yang belum diuji live.
+
 ## Lokasi File
 
 | Path | Isi |
@@ -47,7 +49,8 @@ JPT Garage adalah sistem inventaris dan keuangan bengkel motor. Satu file HTML s
 - Jangan mengarang nama, tanggal, atau angka di dokumentasi. Tulis hanya yang ada di sumber: brief final, `index.html`, atau Sheets yang sudah dibuat.
 - Jangan menyimpan token, kunci API, PIN, atau kredensial apa pun di git, di `index.html`, atau di file docs.
 - Jangan mengubah PIN default 1234 atau nama bengkel JPT Garage tanpa persetujuan pemilik.
-- Jangan membangunkan fitur Tahap 2 (WhatsApp, Pelanggan dan Kendaraan, Laporan) sebelum pemilik menyuruh.
+- Jangan mengubah cara login (PIN diminta lagi tiap refresh) tanpa persetujuan pemilik. Itu keputusan pemilik 8 Desember 2026.
+- Jangan membangunkan fitur Tahap 2 yang masih pending (Pelanggan dan Kendaraan, Laporan) sebelum pemilik menyuruh. Tombol Kirim Nota via WhatsApp sudah dibangun dan bukan lagi pending, lihat `TASK_INSTRUCTIONS.md`.
 
 ## Copy dan Bahasa
 
