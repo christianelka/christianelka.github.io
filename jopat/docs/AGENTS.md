@@ -6,7 +6,7 @@ Panduan kerja agen di repo ini. Repo: `christianelka/christianelka.github.io`, f
 
 JPT Garage adalah sistem inventaris dan keuangan bengkel motor. Satu file HTML statis di GitHub Pages, Google Sheets sebagai database, Google Apps Script sebagai perantara. Pemakai: pemilik dan istri pemilik, satu PIN bersama. Detail produk ada di `PRD.md`, arsitektur di `ARCHITECTURE.md`.
 
-Status 8 Desember 2026: Sync sudah otomatis tiap ada perubahan, Tarik Data dari Sheets sudah ada, dan tombol Kirim Nota via WhatsApp sudah dibangun. Lihat `TASK_INSTRUCTIONS.md` untuk status lengkap dan daftar yang belum diuji live.
+Status 9 Desember 2026: QA jilid 1 selesai (237 kasus: Lulus 184, Gagal 12, Tidak Dapat Diuji 41) dan SEMUA temuannya sudah diperbaiki dalam 19 commit (F3–F21, lihat `TASK_INSTRUCTIONS.md` dan `~/workspace/your_files/qa-jpt-garage/FIX-LOG.md`). Yang masih menunggu verifikasi live oleh pemilik: alur Buat PIN perangkat baru, Modal Sync Wajib, pratinjau beda dua sisi, dan nomor jurnal beku di Sheets. QA jilid 2 direncanakan sesudah verifikasi live itu.
 
 ## Lokasi File
 
@@ -24,6 +24,18 @@ Status 8 Desember 2026: Sync sudah otomatis tiap ada perubahan, Tarik Data dari 
 3. Jelaskan rencana dengan bahasa sederhana sebelum membangun. Pemilik memutuskan dengan satu kata.
 4. Satu perubahan, satu commit. Jangan kirim dua rilis sekaligus dan jangan push sebelum pemilik menguji hasil sebelumnya bila ia sedang menguji.
 5. Setelah selesai, laporkan apa yang berubah, file yang disentuh, dan apa yang belum terverifikasi.
+
+## Aturan dari Perbaikan QA (9 Desember 2026, Jangan Dilanggar)
+
+Aturan ini lahir dari QA jilid 1 dan perbaikannya (F3–F21). Detail tiap perbaikan ada di `~/workspace/your_files/qa-jpt-garage/FIX-LOG.md`.
+
+- Hapus baris dicatat tombstone (`DB.terhapus`): saat Sync, baris yang dihapus dikirim ke Sheets sebagai Batal (transaksi) atau aktif:false (master). ID yang sudah dipakai TIDAK BOLEH dipakai ulang: counter per jenis tersimpan persisten di perangkat, dan ID baru memakai max(counter lokal, nomor tertinggi di Sheets dari cekSync terakhir) + 1.
+- Nomor jurnal (`JU-YYMM-NNN`) ditetapkan sekali saat jurnal dibuat dan SIMPAN persisten (peta `DB.nomorJurnal` dan `m.noJurnal` untuk jurnal manual). Render tidak pernah menghitung ulang nomor. Storno mendapat nomornya sendiri.
+- Hapus baris manual Pemasukan/Pengeluaran TIDAK menghapus keras: baris ditandai Batal dan jurnalnya dibalik dengan storno (seperti Batalkan). Baris Batal tidak dihitung di total mana pun.
+- Stok Keluar manual punya jurnal otomatis: Terjual 5101/1104, alasan lain 5106/1104, sebesar jumlah × harga beli master. Baris Stok Keluar yang terhubung ke servis JANGAN dijurnal sendiri (HPP-nya sudah ada di jurnal servis).
+- Modal Sync Wajib muncul sekali tiap aplikasi dibuka sesudah login (kecuali perangkat kosong, yang diserahkan ke tarik otomatis). Modal terkunci sampai data sama atau Sync/Tarik berhasil; diagnosis bila Sheets tidak terjangkau. Satu-satunya pengecualian penutup adalah mode lokal tanpa URL. Keputusan ini masih menunggu konfirmasi pemilik untuk pengecualian tersebut.
+- Pratinjau Tarik Ulang: perbandingan isi (`diffSyncIsi`) mengabaikan tab jurnal dan baris tombstone; Sync otomatis dijeda selama pratinjau terbuka; servis dan rinciannya satu kesatuan pilihan; baris jurnal TIDAK PERNAH diimpor lewat pratinjau.
+- URL Apps Script bawaan di kode sudah dikosongkan (perubahan di luar cakupan pada commit `8f75cd9`): perangkat baru mulai tanpa URL dan harus menempel URL sekali di Pengaturan sebelum Sync jalan. Perangkat yang sudah menyimpan URL tidak terpengaruh. Keputusan mempertahankan pengosongan ini atau mengembalikan URL bawaan masih menunggu pemilik.
 
 ## Konvensi Git
 
@@ -48,7 +60,7 @@ Status 8 Desember 2026: Sync sudah otomatis tiap ada perubahan, Tarik Data dari 
 - Jangan mengarang data pemilik: jangan karang nomor WhatsApp, alamat, nama pelanggan sungguhan, testimoni, atau angka keuangan.
 - Jangan mengarang nama, tanggal, atau angka di dokumentasi. Tulis hanya yang ada di sumber: brief final, `index.html`, atau Sheets yang sudah dibuat.
 - Jangan menyimpan token, kunci API, PIN, atau kredensial apa pun di git, di `index.html`, atau di file docs.
-- Jangan mengubah PIN default 1234 atau nama bengkel JPT Garage tanpa persetujuan pemilik.
+- Jangan menulis nilai PIN apa pun ke dalam kode, log, toast, atau dokumentasi. Sejak perbaikan 9 Desember 2026 (commit `b24b7ab`) tidak ada lagi PIN bawaan di kode: perangkat baru membuat PIN sendiri (minimal 4 digit) sebelum bisa masuk, dan perangkat yang sudah punya PIN tetap memakai PIN-nya. Peringatan "PIN masih bawaan" di Pengaturan memakai penanda `pinChanged`, bukan perbandingan terhadap nilai lama. Jangan mengubah nama bengkel JPT Garage tanpa persetujuan pemilik.
 - Jangan mengubah cara login (PIN diminta lagi tiap refresh) tanpa persetujuan pemilik. Itu keputusan pemilik 8 Desember 2026.
 - Jangan membangunkan fitur Tahap 2 yang masih pending (Pelanggan dan Kendaraan, Laporan) sebelum pemilik menyuruh. Tombol Kirim Nota via WhatsApp sudah dibangun dan bukan lagi pending, lihat `TASK_INSTRUCTIONS.md`.
 

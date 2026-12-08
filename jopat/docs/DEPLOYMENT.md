@@ -22,10 +22,10 @@ Catatan: GitHub Pages mengambil dari cabang `main`. Tidak ada langkah build. Fil
 File sudah dibuat pada 8 Desember 2026. Bila perlu membuat ulang, ikuti langkah ini:
 
 1. Buat file Google Sheets baru dengan nama "JPT Garage - Sistem Inventaris".
-2. Buat 8 tab dengan nama persis: barang, stok_masuk, stok_keluar, servis, servis_rincian, pemasukan, pengeluaran, pengaturan.
+2. Buat 12 tab dengan nama persis: barang, stok_masuk, stok_keluar, servis, servis_rincian, pemasukan, pengeluaran, akun, jurnal, jasa_baku, mekanik, pengaturan.
 3. Isi baris pertama tiap tab dengan judul kolom sesuai tabel di `ARCHITECTURE.md`.
 4. Bekukan baris pertama tiap tab.
-5. Isi tab pengaturan dengan kunci dan nilai: `nama_bengkel` (JPT Garage), `pin` (1234), `mekanik`, `kategori_pengeluaran`, 14 baris `jasa_baku`, `last_sync`, `last_auto_sync`, `sync_perangkat`, dan `sync_keterangan`.
+5. Isi tab pengaturan dengan kunci dan nilai: `nama_bengkel` (JPT Garage), `mekanik`, `kategori_pengeluaran`, 14 baris `jasa_baku`, `last_sync`, `last_auto_sync`, `sync_perangkat`, dan `sync_keterangan`. Baris `pin` lama di tab ini sudah tidak dipakai lagi oleh web sejak 9 Desember 2026 (PIN hanya tersimpan per perangkat).
 6. Jangan ubah nama tab atau urutan kolom setelah sistem berjalan.
 
 ## 3. Sambungkan Lewat Google Apps Script
@@ -34,14 +34,16 @@ File sudah dibuat pada 8 Desember 2026. Bila perlu membuat ulang, ikuti langkah 
 2. Hapus semua isi editor yang ada. Bila project sudah punya dua file yang berisi kode yang sama, hapus salah satunya. Kode yang ditempel dua kali membuat deployment error `Identifier 'HEADERS' has already been declared`.
 3. Buka web JPT Garage, masuk dengan PIN, buka Pengaturan, scroll ke Kode Apps Script, klik Salin Kode.
 4. Tempel kode itu di editor Apps Script, lalu simpan.
-5. Pilih fungsi `setupSheets()` di kotak atas editor, klik Run. Bila muncul minta izin, pilih akun Google yang punya file Sheets, klik Advanced, lalu Go to, lalu Allow. Langkah ini sekali saja dan membuat 8 tab beserta judul kolom otomatis.
+5. Pilih fungsi `setupSheets()` di kotak atas editor, klik Run. Bila muncul minta izin, pilih akun Google yang punya file Sheets, klik Advanced, lalu Go to, lalu Allow. Langkah ini sekali saja dan membuat 12 tab beserta judul kolom otomatis.
 6. Klik Deploy, New deployment, pilih Web app.
 7. Isi Execute as: Me, Who has access: Anyone, lalu Deploy dan Allow lagi.
 8. Salin URL Web App yang muncul. URL berakhiran `/exec`.
 9. Kembali ke web JPT Garage, buka Pengaturan, tempel URL itu di kolom URL Web App Google Apps Script, klik Simpan URL, lalu klik Tes Koneksi.
 10. Bila berhasil, badge berubah menjadi Terhubung ke Sheets.
 
-Catatan: kode Apps Script versi 2 sudah ter-deploy dan berfungsi di URL `https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec`. Deployment dengan ID `AKfycbwrmh...` rusak dan jangan dipakai. Bila kode Apps Script di Pengaturan diperbarui lagi (misalnya penanda `last_auto_sync` terpisah), tempel ulang seluruh kode dan deploy ulang. Bila memakai Manage deployments lalu Edit lalu New version, URL tetap sama. Bila memakai New deployment, URL berubah dan harus ditempel ulang di Pengaturan.
+Catatan: kode Apps Script versi 4-WIB sudah ter-deploy dan berfungsi di URL `https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec`. Deployment dengan ID `AKfycbwrmh...` rusak dan jangan dipakai. Bila kode Apps Script di Pengaturan diperbarui lagi, tempel ulang seluruh kode dan deploy ulang. Bila memakai Manage deployments lalu Edit lalu New version, URL tetap sama. Bila memakai New deployment, URL berubah dan harus ditempel ulang di Pengaturan.
+
+Catatan: sejak 9 Desember 2026 kode web tidak lagi membawa URL bawaan. Perangkat baru mulai tanpa URL (mode lokal) dan harus menempel URL sekali di Pengaturan sebelum Sync jalan. Perangkat yang sudah menyimpan URL tidak terpengaruh. Keputusan mempertahankan keadaan ini atau mengembalikan URL bawaan masih menunggu pemilik.
 
 ## 4. Sync Pertama dan Cara Kerja Sekarang
 
@@ -81,8 +83,8 @@ Pesan yang muncul: "Maaf, saat ini tidak dapat membuka file. Periksa alamatnya, 
 
 ### Sync Manual Gagal atau Data Sheets Tidak Bisa Ditarik
 
-- Periksa URL di Pengaturan adalah URL deployment kode versi 2 yang berfungsi, bukan deployment `AKfycbwrmh...` yang rusak.
-- Periksa kode versi 2 sudah ditempel ulang dan di-deploy ulang, lalu tunggu sekitar 1 menit sebelum mencoba lagi.
+- Periksa URL di Pengaturan adalah URL deployment kode versi 4-WIB yang berfungsi, bukan deployment `AKfycbwrmh...` yang rusak.
+- Periksa kode versi 4-WIB sudah ditempel ulang dan di-deploy ulang, lalu tunggu sekitar 1 menit sebelum mencoba lagi.
 - Sync yang gagal tidak dihitung sebagai Sync hari itu. Silakan coba lagi.
 
 ### Status Menunggu Sync Tidak Berubah Menjadi Tersinkron
@@ -103,6 +105,14 @@ Pesan yang muncul: "Maaf, saat ini tidak dapat membuka file. Periksa alamatnya, 
 - Data web tersimpan di localStorage perangkat itu saja. Ganti HP atau bersihkan data browser berarti data lokal hilang bila belum terkirim.
 - Bila data sudah pernah terkirim ke Sheets, data masih ada di Sheets sebagai laporan. Pakai Tarik Data dari Sheets di layar Sync manual untuk menariknya kembali ke web, atau input ulang data yang hilang lewat web.
 
+### Modal Sync Wajib Tidak Bisa Ditutup
+
+- Itu memang desainnya sejak 9 Desember 2026: modal terkunci sampai data perangkat sudah sama dengan Sheets atau Sync sudah dilakukan.
+- Bila modal menampilkan diagnosis, ikuti daftar periksa di dalamnya: periksa URL di Pengaturan, periksa deployment masih aktif, periksa kode sudah di-deploy ulang sebagai versi baru, periksa spreadsheet masih ada dan aksesnya tidak dicabut, lalu tekan Coba Lagi.
+- Bila perangkat belum punya URL (mode lokal), modal menampilkan tombol Lanjutkan Tanpa Sync. Itu satu-satunya jalan keluar tanpa Sync, dan hanya muncul bila URL memang kosong.
+- Bila perangkat kosong saat dibuka, modal tidak muncul dan aplikasi langsung menawarkan tarik data dari Sheets.
+
 ### Setiap Refresh Minta PIN Lagi
 
 - Itu keputusan pemilik, bukan bug. Status login hanya disimpan di memori halaman. Jangan ubah tanpa persetujuan pemilik.
+- Perangkat baru tidak membuka halaman Masuk, melainkan alur Buat PIN (PIN baru minimal 4 digit, diisi dua kali). Setelah PIN dibuat, perangkat itu memakai PIN tersebut seperti biasa.

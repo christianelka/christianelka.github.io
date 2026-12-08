@@ -23,7 +23,7 @@ Sistem ini dipakai di area kerja bengkel: tangan bisa kotor, layar sering terken
 
 - Latar utama putih dan abu terang.
 - Teks utama hitam keabuan `#14181B` untuk kontras tinggi.
-- Warna aksen oranye `#E8710A` hanya untuk tombol utama dan angka penting.
+- Warna aksen merah `#C8102E` (terang) atau `#F26D7D` (gelap) hanya untuk tombol utama dan angka penting. Hijau hanya untuk sukses (Lunas, Tersinkron, pemasukan), amber untuk piutang dan stok kritis, tombol hapus atau batal merah marun gelap `#7F1D1D` dibedakan dari tombol utama.
 - Hijau untuk pemasukan dan status selesai atau Lunas.
 - Merah untuk pengeluaran, stok kritis, status batal, dan Belum Lunas.
 - Warna tidak pernah menjadi satu-satunya penanda. Status selalu disertai teks.
@@ -51,7 +51,7 @@ Sistem ini dipakai di area kerja bengkel: tangan bisa kotor, layar sering terken
 ## Login
 
 - Halaman Login tampil tiap kali halaman dimuat ulang, karena status login hanya disimpan di memori halaman dan tidak diingat antar refresh. Itu keputusan pemilik 8 Desember 2026, bukan bug.
-- Satu kolom PIN, satu tombol Masuk, dan catatan PIN bersama.
+- Satu kolom PIN dan satu tombol Masuk pada perangkat yang sudah punya PIN; perangkat baru membuka alur Buat PIN (PIN baru minimal 4 digit, diisi dua kali dan harus sama) sebelum bisa masuk. Catatan PIN bersama.
 
 ## Ukuran Sentuh
 
@@ -72,4 +72,13 @@ Sistem ini dipakai di area kerja bengkel: tangan bisa kotor, layar sering terken
 - Dashboard: empat kartu angka, daftar stok kritis, daftar servis berjalan, daftar piutang, grafik pemasukan 7 hari, status Sync.
 - Servis: formulir jasa dan part, status pengerjaan dan status bayar terpisah, nota atau kwitansi, tombol Kirim Nota via WhatsApp.
 - Inventaris, Stok Masuk, Stok Keluar, Pemasukan, Pengeluaran: tabel atau kartu, formulir, dan saringan.
-- Pengaturan: URL Apps Script, kode Apps Script, struktur tab Sheets, daftar Jasa Baku, profil, tombol Sync, tombol Isi Data Dummy, tombol Hapus Semua Data, peringatan mode otomatis.
+- Pembukuan: Bagan Akun, Jurnal Umum, Buku Besar, Neraca Saldo, Laba Rugi, Neraca. Nomor jurnal beku (`JU-YYMM-NNN`) tampil apa adanya dan tidak pernah berubah saat transaksi baru masuk.
+- Pengaturan: URL Apps Script, kode Apps Script, struktur tab Sheets, daftar Jasa Baku, profil, tombol Sync, tombol Isi Data Dummy, tombol Hapus Semua Data, peringatan mode otomatis, peringatan PIN masih bawaan.
+- QA jilid 1 selesai 9 Desember 2026 (237 kasus) dan semua temuannya diperbaiki (F3–F21). Verifikasi live oleh pemilik masih menunggu untuk: alur Buat PIN perangkat baru, Modal Sync Wajib, pratinjau beda dua sisi, dan nomor jurnal beku di Sheets. QA jilid 2 direncanakan sesudah itu.
+
+## Aturan Anti-Slop
+
+- Satu aksen (merah) untuk seluruh antarmuka; tanpa emoji di UI; tanpa gradien atau glow; radius seragam (kontrol 10px, kartu 12px, modal dan login 16px); tombol minimal 44px; angka uang memakai tabular-nums.
+- Copy Bahasa Indonesia Title Case, tanpa em-dash. Satu label yang dikoreksi berarti seluruh label sejenis ikut diaudit.
+- Modal: judul menempel di atas dan tombol Batal/Simpan menempel di bawah saat isi di-scroll (sticky di semua lebar layar).
+- Modal Sync Wajib tampil terkunci sesudah login: tanpa tombol X, tanpa klik backdrop, dengan diagnosis bila Sheets tidak terjangkau.

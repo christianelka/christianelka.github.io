@@ -23,7 +23,7 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 
 - [ ] Buka https://christianelka.github.io/jopat/ dan halaman Login tampil.
 - [ ] Masukkan PIN salah: sistem menolak dan tetap di halaman Login.
-- [ ] Masukkan PIN 1234 (atau PIN baru bila sudah diganti): masuk ke Dashboard.
+- [ ] Masukkan PIN perangkat (perangkat baru membuka alur Buat PIN, bukan halaman Masuk): masuk ke Dashboard.
 - [ ] Muat ulang halaman: sistem minta PIN lagi. Itu keputusan pemilik, bukan bug.
 - [ ] Tidak ada tulisan yang menyebut siapa pemakainya secara eksplisit di layar Login atau sidebar.
 
@@ -103,7 +103,7 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 - [ ] Ganti PIN, lalu keluar dan masuk lagi dengan PIN baru.
 - [ ] URL Web App Apps Script tersimpan dan Tes Koneksi berhasil.
 - [ ] Kode Apps Script bisa disalin.
-- [ ] Struktur 8 tab Sheets tampil dengan kolom yang benar.
+- [ ] Struktur 12 tab Sheets tampil dengan kolom yang benar.
 - [ ] Tombol Isi Data Dummy mengisi semua halaman. Tombol Hapus Semua Data mengosongkan transaksi dan barang, tanpa menghapus Jasa Baku dan Pengaturan.
 - [ ] Peringatan mode otomatis tampil di Pengaturan: bila dua perangkat mengubah data yang sama, yang terakhir disimpan yang dipakai.
 
@@ -141,6 +141,44 @@ Pengujian dilakukan manual, karena aplikasi ini satu file HTML tanpa test otomat
 - [ ] Semua menu bisa diklik dan status aktif terlihat jelas.
 - [ ] Tidak ada overflow horizontal.
 
+## Daftar Uji Perbaikan QA Jilid 1 (9 Desember 2026)
+
+QA jilid 1 selesai: 237 kasus, Lulus 184, Gagal 12, Tidak Dapat Diuji 41. Semua temuan diperbaiki dalam 19 commit (F3–F21) dan diverifikasi dengan harness Node atas fungsi asli (rincian di `~/workspace/your_files/qa-jpt-garage/FIX-LOG.md`). Daftar uji di bawah ini adalah yang harus dicek live oleh pemilik untuk tiap perbaikan.
+
+### Buat PIN Perangkat Baru
+
+- [ ] Buka aplikasi di perangkat atau browser yang belum pernah dipakai: halaman Buat PIN muncul (bukan halaman Masuk).
+- [ ] Buat PIN 2 digit: ditolak. Buat PIN dengan dua isian berbeda: ditolak. Buat PIN 4 digit yang sama dua kali: berhasil dan langsung masuk.
+- [ ] Muat ulang halaman: sistem minta PIN yang baru dibuat, bukan Buat PIN lagi.
+- [ ] Buka Pengaturan di perangkat lama yang PIN-nya belum pernah diganti: peringatan "PIN masih bawaan, ganti demi keamanan." tampil. Ganti PIN, peringatan hilang.
+
+### Ubah dan Hapus
+
+- [ ] Ubah Stok Masuk tunai menjadi utang: stok benar, Pengeluaran otomatis lama Batal, tidak ada Pengeluaran baru, Jurnal Umum mengkredit 2101.
+- [ ] Ubah Stok Masuk dengan jumlah baru melebihi stok: ditolak dan tidak ada data yang berubah.
+- [ ] Ubah Pemasukan manual dan Ubah Pengeluaran manual: nilai baru tampil di Jurnal Umum dan Buku Besar, nilai lama tidak tertinggal, ID dan nomor jurnal tidak berubah.
+- [ ] Baris otomatis (Pemasukan dari servis, Pengeluaran dari Stok Masuk) tidak punya tombol Ubah atau Hapus.
+- [ ] Hapus Pemasukan manual dan Hapus Pengeluaran manual: baris tetap ada dengan status Batal, Jurnal Umum menampilkan asal dan storno yang saling meniadakan, total bulan tidak menghitung baris Batal, Sheets menerima status Batal setelah Sync.
+- [ ] Hapus barang Inventaris yang belum pernah dipakai: baris hilang di web dan menjadi nonaktif di Sheets setelah Sync. Hapus barang yang pernah dipakai: ditolak dengan pesan yang menyarankan Nonaktifkan.
+- [ ] Akun yang sudah dipakai di jurnal atau Saldo Awalnya tidak nol tidak menampilkan tombol Hapus.
+
+### Jurnal dan Piutang
+
+- [ ] Stok Keluar manual Terjual: Jurnal Umum menampilkan debit 5101 dan kredit 1104 sebesar jumlah × harga beli. Alasan Rusak: debit 5106 dan kredit 1104. Stok Keluar yang terhubung ke servis tidak membuat jurnal sendiri.
+- [ ] Total Piutang di Dashboard sama dengan daftar piutang, termasuk servis Belum Lunas yang status kerjanya belum Selesai.
+- [ ] Servis Batal tampil di tabel dengan lencana Batal dan bisa dipilih di filter Status Kerja.
+- [ ] Nomor jurnal (`JU-YYMM-NNN`) tidak berubah saat transaksi baru ditambahkan; buka Jurnal Umum dua kali dan bandingkan. Periksa juga nomor yang sama tampil di tab jurnal Sheets.
+
+### Pratinjau, Banner, dan Modal Sync Wajib
+
+- [ ] Edit data di web, lalu segera Tarik Ulang: pratinjau menampilkan baris beda (bukan "Data sudah sama").
+- [ ] Edit data selama pratinjau terbuka: perubahan mengantre dan terkirim setelah pratinjau ditutup.
+- [ ] Tarik Ulang saat data sudah sama: tampil "Data sudah sama, tidak ada yang perlu ditarik" (tidak ada lagi 35 baris jurnal yatim).
+- [ ] Banner "Data di Sheets Lebih Baru" tidak muncul sendiri setelah Sync otomatis perangkat ini.
+- [ ] Tarik Ulang servis yang beda di dua perangkat: pilihan header dan rincian bergerak bersama (satu kesatuan), hasil gabungan utuh dari satu sisi, tidak ada duplikat jurnal manual.
+- [ ] Buka aplikasi sesudah login: Modal Sync Wajib muncul dan tidak bisa ditutup dengan X atau klik backdrop. Pilih Sync atau Tarik Data, modal tertutup setelah data sama.
+- [ ] Matikan internet lalu buka aplikasi yang sudah terbuka: modal menampilkan diagnosis yang jelas dengan tombol Coba Lagi dan Buka Pengaturan.
+
 ## Uji yang Belum Dilakukan Live
 
 Yang di bawah ini sudah dibangun dan sudah diuji di sumber atau di sandbox oleh pembangun, tapi belum diuji langsung oleh pemilik di HP atau laptopnya. Jangan tulis lolos sebelum pemilik melaporkan hasilnya.
@@ -151,4 +189,4 @@ Yang di bawah ini sudah dibangun dan sudah diuji di sumber atau di sandbox oleh 
 - Periksa kode Apps Script terbaru (penanda `last_auto_sync` terpisah) sudah ditempel ulang dan di-deploy ulang, atau catat bila masih memakai kode lama.
 - Periksa drawer burger di HP pemilik setelah commit `b665ecb`.
 - Periksa data dummy sudah dihapus dari perangkat pemilik sebelum data asli dipakai.
-- Periksa PIN default 1234 sudah diganti setelah sistem mulai dipakai sungguhan.
+- Periksa pemilik sudah mengganti PIN di perangkatnya sendiri lewat Pengaturan (peringatan "PIN masih bawaan" hilang setelah diganti).

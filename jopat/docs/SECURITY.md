@@ -6,12 +6,12 @@ Sistem ini cukup untuk bengkel kecil yang dipakai dua orang yang saling percaya.
 
 ## PIN Bersama
 
-- Masuk memakai satu PIN bersama. PIN default 1234 dan bisa diganti di Pengaturan.
+- Masuk memakai satu PIN bersama per perangkat. Sejak 9 Desember 2026 (commit `b24b7ab`) tidak ada lagi PIN bawaan di kode: perangkat baru membuat PIN sendiri (minimal 4 digit) sebelum bisa masuk, dan perangkat yang sudah punya PIN tetap memakai PIN-nya.
 - PIN ini pengaman sederhana. Ia hanya menahan orang iseng yang membuka HP atau laptop bengkel.
 - PIN bukan enkripsi. Siapa pun yang bisa membuka file HTML atau localStorage di perangkat bisa membaca data.
 - Jangan pakai PIN yang sama dengan PIN bank, PIN HP, atau kata sandi akun penting lain.
-- Ganti PIN default 1234 setelah sistem mulai dipakai sungguhan.
-- Jangan tulis PIN di nota, di Sheets, atau di tempat yang terlihat pelanggan. Tab pengaturan Sheets saat ini berisi kunci `pin` dengan nilai 1234. Ganti nilai itu bila PIN diganti, dan sadari bahwa siapa pun yang bisa membuka Sheets bisa membaca PIN itu.
+- Perangkat yang PIN-nya belum pernah diganti menampilkan peringatan "PIN masih bawaan, ganti demi keamanan." di Pengaturan. Pemilik mengganti PIN di perangkatnya sendiri lewat Pengaturan; peringatan hilang setelah PIN diganti.
+- Jangan tulis nilai PIN apa pun di nota, di Sheets, di kode, di log, atau di dokumentasi. Baris `pin` lama di tab pengaturan Sheets sudah tidak dipakai lagi oleh web sejak 9 Desember 2026 (PIN hanya tersimpan per perangkat di localStorage).
 - Status login hanya disimpan di memori halaman. Setiap refresh halaman minta PIN lagi. Itu keputusan pemilik 8 Desember 2026, supaya HP yang dipakai sebentar oleh orang lain tidak langsung membuka data. Jangan ubah menjadi ingat login tanpa persetujuan pemilik.
 
 ## Google Apps Script: Akses Anyone
@@ -19,7 +19,7 @@ Sistem ini cukup untuk bengkel kecil yang dipakai dua orang yang saling percaya.
 - Web App di-deploy dengan Execute as Me dan Who has access Anyone. Artinya siapa pun yang punya URL Web App bisa memanggilnya.
 - URL Web App adalah kunci akses ke Sheets. Jangan sebarkan URL itu ke orang luar, jangan tempel di tempat umum, dan jangan commit ke git.
 - URL Web App yang berfungsi saat ini ada di `ARCHITECTURE.md`. Deployment dengan ID `AKfycbwrmh...` rusak (kode ditempel dua kali) dan jangan dipakai lagi.
-- Apps Script versi 2 punya cek Sync dan push Sync dengan upsert berdasarkan ID. Kirim otomatis ditandai terpisah dan dicatat sebagai `last_auto_sync`.
+- Apps Script versi 4-WIB punya cek Sync dan push Sync dengan upsert berdasarkan ID. Kirim otomatis ditandai terpisah dan dicatat sebagai `last_auto_sync`.
 - Bila URL Web App bocor, buat deployment baru dan ganti URL di Pengaturan. Deployment lama bisa dihapus dari Apps Script.
 
 ## Google Sheets
@@ -54,7 +54,7 @@ Sistem ini cukup untuk bengkel kecil yang dipakai dua orang yang saling percaya.
 
 | Risiko | Dampak | Mitigasi |
 | --- | --- | --- |
-| PIN diketahui orang luar | Orang luar bisa membuka data bengkel | Ganti PIN default, jangan tulis PIN di tempat terlihat, kunci HP atau laptop saat ditinggal. Login minta PIN lagi tiap refresh |
+| PIN diketahui orang luar | Orang luar bisa membuka data bengkel | Ganti PIN di perangkat itu lewat Pengaturan, jangan tulis PIN di tempat terlihat, kunci HP atau laptop saat ditinggal. Login minta PIN lagi tiap refresh |
 | URL Web App bocor | Orang luar bisa membaca atau menulis Sheets lewat Apps Script | Jangan sebarkan URL, buat deployment baru bila bocor, ganti URL di Pengaturan |
 | Dua perangkat mengubah ID yang sama hampir bersamaan | Data dari satu perangkat bisa menimpa data perangkat lain, karena yang terakhir disimpan yang dipakai | Peringatan mode otomatis di Pengaturan, cek conflict di Sync manual sebelum kirim, pilih manual bila ada conflict |
 | Data lokal hilang sebelum terkirim | Transaksi hari itu hilang | Periksa status Tersinkron atau Menunggu Sync, jangan bersihkan data browser sebelum terkirim |
