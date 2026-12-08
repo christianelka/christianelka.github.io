@@ -2428,7 +2428,7 @@ function bindMekanik(){
          namanya adalah bagian dari riwayat servis. */
       var dipakai=DB.servis.some(function(s){ return s.mekanik===mh.nama; });
       if(dipakai){ toast('"'+mh.nama+'" sudah pernah dipakai di servis, jadi tidak bisa dihapus. Nonaktifkan saja: namanya hilang dari pilihan Servis, tapi riwayat servis lamanya tetap terbaca.',true); return; }
-      confirmDangerModal('Hapus Mekanik?','Mekanik "'+mh.nama+'" akan dihapus dari daftar. Mekanik ini belum pernah dipakai di servis mana pun.','Ya, Hapus',function(){ MEKANIK.splice(ih,1); render(); toast('Mekanik "'+mh.nama+'" dihapus.'); });
+      confirmDangerModal('Hapus Mekanik?','Mekanik "'+mh.nama+'" akan dihapus dari daftar. Mekanik ini belum pernah dipakai di servis mana pun.','Ya, Hapus',function(){ catatTombstone('mekanik',{id:mh.id,nama:mh.nama,aktif:!!mh.aktif}); MEKANIK.splice(ih,1); render(); toast('Mekanik "'+mh.nama+'" dihapus.'); });
     }
   };
   el.addEventListener('click',el._mekAct);
@@ -2942,7 +2942,7 @@ function viewInventaris(){
     '<td data-label="Status">'+statusBadge+'</td>'+
     '<td data-label="Harga Beli" class="money num" data-order="'+b.hargaBeli+'">'+fmtRp(b.hargaBeli)+'</td>'+
     '<td data-label="Harga Jual" class="money num" data-order="'+b.hargaJual+'">'+fmtRp(b.hargaJual)+'</td>'+
-    '<td data-label="Aksi"><div class="row-actions"><button class="btn btn-ghost btn-sm" data-editb="'+b.id+'">Ubah</button>'+(b.aktif?'<button class="btn btn-danger-ghost btn-sm" data-nonaktif="'+b.id+'">Nonaktifkan</button>':'<button class="btn btn-ghost btn-sm" data-aktif="'+b.id+'">Aktifkan</button>')+'</div></td></tr>';
+    '<td data-label="Aksi"><div class="row-actions"><button class="btn btn-ghost btn-sm" data-editb="'+b.id+'">Ubah</button>'+(b.aktif?'<button class="btn btn-danger-ghost btn-sm" data-nonaktif="'+b.id+'">Nonaktifkan</button>':'<button class="btn btn-ghost btn-sm" data-aktif="'+b.id+'">Aktifkan</button>')+'<button class="btn btn-danger-ghost btn-sm" data-hapusb="'+b.id+'">Hapus</button></div></td></tr>';
   }).join('');
   var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtInventaris"><thead><tr><th data-priority="1">Barang</th><th data-priority="4">Kategori</th><th data-priority="2">Stok</th><th data-priority="3">Status</th><th class="money" data-priority="5">Harga Beli</th><th class="money" data-priority="2">Harga Jual</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.barang.length?'Tidak ada barang yang cocok':'Belum ada barang di inventaris')+'</b>'+(DB.barang.length?'Coba ubah pencarian atau saringan di atas.':'Tambah barang pertama, misalnya oli, busi, atau kampas rem, supaya bisa dipakai di servis dan stok masuk. Tekan tombol <b>Tambah Barang</b> di kanan atas.')+'</div>';
@@ -2963,6 +2963,22 @@ function bindInventaris(){
   el.querySelectorAll('[data-editb]').forEach(function(b){ b.addEventListener('click',function(){ openBarangForm(barangById(this.getAttribute('data-editb'))); }); });
   el.querySelectorAll('[data-nonaktif]').forEach(function(b){ b.addEventListener('click',function(){ var it=barangById(this.getAttribute('data-nonaktif')); confirmDangerModal('Nonaktifkan Barang?','"'+it.nama+'" tidak akan muncul lagi di pilihan servis dan stok, tapi riwayat lamanya tetap terbaca.','Ya, Nonaktifkan',function(){ it.aktif=false; render(); toast('Barang dinonaktifkan.'); }); }); });
   el.querySelectorAll('[data-aktif]').forEach(function(b){ b.addEventListener('click',function(){ barangById(this.getAttribute('data-aktif')).aktif=true; render(); toast('Barang diaktifkan lagi.'); }); });
+  el.querySelectorAll('[data-hapusb]').forEach(function(b){ b.addEventListener('click',function(){
+    var it=barangById(this.getAttribute('data-hapusb')); if(!it) return;
+    /* Barang yang sudah pernah dipakai tidak boleh dihapus:
+       namanya adalah bagian dari riwayat transaksi. Semua baris
+       dihitung, termasuk yang Batal, karena riwayatnya tetap
+       menampilkan nama barang ini. */
+    var dipakai=DB.servis.some(function(s){ return (s.parts||[]).some(function(p){ return p.barangId===it.id; }); })
+      || DB.stokMasuk.some(function(m){ return m.barangId===it.id; })
+      || DB.stokKeluar.some(function(k){ return k.barangId===it.id; });
+    if(dipakai){ toast('"'+it.nama+'" sudah pernah dipakai di transaksi, jadi tidak bisa dihapus. Nonaktifkan saja: barangnya hilang dari pilihan servis dan stok, tapi riwayat lamanya tetap terbaca.',true); return; }
+    confirmDangerModal('Hapus Barang?','Barang "'+it.nama+'" akan dihapus dari daftar. Barang ini belum pernah dipakai di transaksi mana pun.','Ya, Hapus',function(){
+      catatTombstone('barang',{id:it.id,kode:it.kode,nama:it.nama,kategori:it.kategori,merek:it.merek,satuan:it.satuan,stok:it.stok,stok_minimum:it.stokMin,harga_beli:it.hargaBeli,harga_jual:it.hargaJual,lokasi_rak:it.rak,aktif:!!it.aktif});
+      DB.barang=DB.barang.filter(function(b2){ return b2.id!==it.id; });
+      render(); toast('Barang "'+it.nama+'" dihapus.');
+    });
+  }); });
   /* DataTables diinisialisasi SETELAH tombol aksi diikat, supaya node
      baris yang dipindah paging tetap membawa listenernya. Bila aktif,
      kotak Cari DataTables menggantikan kotak cari manual (tidak ada
