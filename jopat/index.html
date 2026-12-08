@@ -18,8 +18,8 @@
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.8/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/datatables.net-responsive@2.5.0/js/dataTables.responsive.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.default.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <!-- SheetJS (xlsx) untuk tombol Unduh Excel di halaman Pembukuan.
          Pemakaiannya dijaga if (window.XLSX): bila CDN gagal dimuat,
@@ -433,7 +433,7 @@
            disembunyikan karena labelnya menempel di placeholder. */
         .dyn-head{display:none}
         .dyn-row{grid-template-columns:1fr 1fr 44px}
-        .dyn-row>select,.dyn-row>.select2-container{grid-column:1/-1}
+        .dyn-row>select,.dyn-row>.ts-wrapper{grid-column:1/-1}
         .modal-back{padding:.6rem;overflow:hidden;align-items:center}
         .modal{padding:1.1rem;margin:0;max-height:calc(100dvh - 1.2rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
         /* Modal di HP bergulir di dalam dirinya sendiri: kepala modal
@@ -528,29 +528,32 @@
       }
     </style>
     <style>
-      /* ---------- Select2: tema JPT (merah, radius seragam, terang + gelap) ----------
+      /* ---------- Tom Select: tema JPT (merah, radius seragam, terang + gelap) ----------
          Semua warna mengikuti variabel tema, jadi mode Gelap ikut
-         berubah tanpa aturan terpisah. Tidak ada biru bawaan Select2. */
-      .select2-container{width:100%!important;max-width:100%;min-width:0;font-size:15px}
-      .select2-container--default .select2-selection--single{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;min-height:44px;height:auto}
-      .select2-container--default .select2-selection--single .select2-selection__rendered{color:var(--ink);line-height:42px;padding-left:.7rem;padding-right:2.1rem}
-      .select2-container--default .select2-selection--single .select2-selection__placeholder{color:var(--muted)}
-      .select2-container--default .select2-selection--single .select2-selection__arrow{height:42px;width:30px}
-      .select2-container--default .select2-selection--single .select2-selection__arrow b{border-color:var(--muted) transparent transparent transparent}
-      .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b{border-color:transparent transparent var(--muted) transparent}
-      .select2-container--default.select2-container--focus .select2-selection--single{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
-      .select2-container--open .select2-dropdown{z-index:1200}
-      .select2-dropdown{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;color:var(--ink);overflow:hidden;box-shadow:var(--shadow);max-width:calc(100vw - 16px)}
-      /* Dropdown yang menempel ke modal tidak boleh lebih lebar dari
-         modalnya, seberapa pun lebar select pemicunya. */
-      .modal .select2-dropdown{max-width:100%}
-      .select2-container--default .select2-search--dropdown{padding:.55rem}
-      .select2-container--default .select2-search--dropdown .select2-search__field{border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:.5rem .6rem;font-size:16px;width:100%}
-      .select2-container--default .select2-search--dropdown .select2-search__field:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
-      .select2-results__option{padding:.55rem .7rem}
-      .select2-container--default .select2-results__option--highlighted[aria-selected]{background:var(--accent);color:var(--on-accent)}
-      .select2-container--default .select2-results__option[aria-selected="true"]{background:var(--accent-soft);color:var(--accent-dark)}
-      .select2-container--default .select2-results__message{color:var(--muted)}
+         berubah tanpa aturan terpisah. Tidak ada biru bawaan library. */
+      .ts-wrapper{width:100%;max-width:100%;min-width:0;font-size:15px}
+      .ts-wrapper.single .ts-control{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;min-height:44px;height:auto;padding:.5rem 2.1rem .5rem .7rem;color:var(--ink);box-shadow:none;align-items:center}
+      .ts-wrapper.single .ts-control input{font-size:inherit;color:var(--ink)}
+      .ts-wrapper.single .ts-control input::placeholder{color:var(--muted);opacity:1}
+      .ts-wrapper.single .ts-control .item{color:var(--ink)}
+      .ts-wrapper.single .ts-control:after{border-color:var(--muted) transparent transparent transparent}
+      .ts-wrapper.single.dropdown-active .ts-control:after{border-color:transparent transparent var(--muted)}
+      .ts-wrapper.focus .ts-control{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px;box-shadow:none}
+      /* Tema bawaan Tom Select memaksa latar putih saat kontrol
+         aktif mengetik (.input-active) — di mode Gelap itu jadi
+         kotak putih menyilaukan. Kembalikan ke warna permukaan tema. */
+      .ts-wrapper.single.input-active .ts-control,.ts-wrapper.full .ts-control{background:var(--surface)}
+      .ts-wrapper.dropdown-active .ts-control{border-color:var(--accent)}
+      /* Dropdown Tom Select selalu digambar DI BAWAH select-nya
+         (library ini tidak pernah membalik dropdown ke atas), di
+         dalam lapisan modal yang membukanya, selebar select
+         pemicunya, dan tidak pernah lebih lebar dari layar. */
+      .ts-dropdown{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;color:var(--ink);box-shadow:var(--shadow);z-index:1200;max-width:calc(100vw - 16px);margin-top:.3rem;font-size:15px}
+      .modal .ts-dropdown{max-width:100%}
+      .ts-dropdown .option{padding:.55rem .7rem;min-height:44px;display:flex;align-items:center}
+      .ts-dropdown .option.selected{background:var(--accent-soft);color:var(--accent-dark)}
+      .ts-dropdown .option.active{background:var(--accent);color:var(--on-accent)}
+      .ts-dropdown .no-results,.ts-dropdown .optgroup-header{color:var(--muted);padding:.55rem .7rem}
       /* ---------- Input tanggal di dalam modal ----------
          Input tanggal bawaan browser punya lebar bawaan sendiri dan
          bisa melebar keluar modal di HP. Kunci lebarnya ke wadahnya,
@@ -558,14 +561,12 @@
       input[type="date"]{min-width:0;-webkit-appearance:none;appearance:none}
       input[type="date"]::-webkit-date-and-time-value{text-align:left;min-width:0}
       input[type="date"]::-webkit-calendar-picker-indicator{flex:none;margin-left:auto}
-      /* ---------- Select2 di HP: dropdown menempel ke modal ----------
-         Dropdown dirender di dalam modal yang membukanya
-         (dropdownParent), lebarnya mengikuti lebar select pemicunya,
-         dan lapisannya di atas isi modal. Kotak cari adalah kotak cari
-         bawaan Select2 DI DALAM dropdown — tidak ada kotak cari
-         terpisah di atas select. Hasil bisa digulir dan diketuk. */
-      .modal .select2-dropdown{width:auto}
-      .select2-results__options{max-height:min(46vh,320px)}
+      /* ---------- Tom Select: daftar opsi bisa digulir ----------
+         Dropdown dirender di dalam wadah select-nya sendiri, jadi
+         ikut di dalam modal yang membukanya dan selalu terbuka ke
+         bawah. Pencarian dilakukan dengan mengetik langsung di
+         kotak select (sejak 0 karakter), lalu mengetuk opsinya. */
+      .ts-dropdown-content{max-height:min(46vh,320px)}
     </style>
     <style>
       /* ---------- Ringkasan Bisnis (Dashboard) ---------- */
@@ -687,7 +688,7 @@
       @media (max-width:800px){
         .jrn-head{display:none}
         .jrn-row{grid-template-columns:1fr 1fr 44px}
-        .jrn-row>select,.jrn-row>.select2-container{grid-column:1/-1}
+        .jrn-row>select,.jrn-row>.ts-wrapper{grid-column:1/-1}
         .month-pick{max-width:none}
       }
     </style>
@@ -934,8 +935,8 @@ var DEFAULT_APPS_URL='https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q
    Gunanya praktis: bila HP masih memuat salinan lama dari cache
    GitHub Pages, nomor/waktu build di HP akan berbeda dari yang
    terbaru — pengguna bisa memastikan HP-nya sudah memuat versi ini
-   (Select2 di semua perangkat + waktu Sync Asia/Jakarta). */
-var BUILD_VERSION='Build 8 Desember 2026, Pukul 20.47 WIB';
+   (Tom Select menggantikan Select2 + waktu Sync Asia/Jakarta). */
+var BUILD_VERSION='Build 8 Desember 2026, Pukul 21.03 WIB';
 var hadSavedRecord=false;
 /* Foto data terakhir yang tersimpan di perangkat. Bila isi DB berbeda
    dari foto ini saat saveData() dipanggil, berarti ada perubahan data
@@ -1160,7 +1161,7 @@ function renderView(){
   if(typeof destroyCharts==='function') destroyCharts();
   if(typeof destroyDataTables==='function') destroyDataTables();
   var el=document.getElementById('view'); if(!el) return;
-  if(typeof destroySelect2==='function') destroySelect2(el);
+  if(typeof destroySearchSelects==='function') destroySearchSelects(el);
   if(state.view==='dashboard') el.innerHTML=viewDashboard(), bindDashboard();
   else if(state.view==='servis') el.innerHTML=viewServis(), bindServis();
   else if(state.view==='inventaris') el.innerHTML=viewInventaris(), bindInventaris();
@@ -1370,49 +1371,51 @@ window.addEventListener('resize',function(){
   if(state.loggedIn) renderView();
 });
 
-/* ---------- Select2: hanya select beropsi banyak yang bisa dicari ----------
-   Dijaga select2Ready(): bila CDN Select2 gagal dimuat, select
-   tetap select bawaan browser dan berfungsi penuh seperti semula.
-   Hanya select yang sedang tampil yang diinisialisasi (isi #view
-   halaman aktif atau isi modal yang terbuka); instance dihancurkan
-   saat modal ditutup atau halaman berganti supaya tidak menumpuk.
+/* ---------- Tom Select: hanya select beropsi banyak yang bisa dicari ----------
+   Dijaga tomSelectReady(): bila CDN Tom Select gagal dimuat,
+   select tetap select bawaan browser dan berfungsi penuh seperti
+   semula (fallback offline). Hanya select yang sedang tampil yang
+   diinisialisasi (isi #view halaman aktif atau isi modal yang
+   terbuka); instance dihancurkan saat modal ditutup atau halaman
+   berganti supaya tidak menumpuk.
    Select di dalam .dataTables_wrapper (pilihan jumlah baris
    DataTables / pengendali kartu) sengaja dibiarkan asli.
-   Aturan pemakaian: Select2 hanya untuk select yang pilihannya
+   Aturan pemakaian: Tom Select hanya untuk select yang pilihannya
    banyak — 5 opsi nyata atau lebih (opsi kosong di depan dan opsi
    "Semua" pada saringan tidak dihitung) — atau select pemilih
    entitas bertanda .sel-search (pilihan part, jasa, mekanik,
    barang) yang daftarnya memang harus bisa dicari walau isinya
    sedang sedikit. Select beropsi sedikit (Status Bayar, Status
    Kerja, Metode Bayar, Alasan Keluar, dst.) tetap select biasa:
-   Select2 pada select kecil terbukti membuat tampilannya
+   widget pencarian pada select kecil membuat tampilannya
    bertumpuk keluar layar di HP. */
-function select2Ready(){ return !!(window.jQuery&&jQuery.fn&&jQuery.fn.select2); }
-/* Select2 dipakai di SEMUA perangkat — desktop, tablet, dan HP.
-   Pengganti Select2 khusus HP (kotak cari terpisah di atas select
-   bawaan) sudah dihapus: tampilannya dobel dan membingungkan.
-   Glitch Select2 di HP diperbaiki dengan cara yang benar di
-   enhanceSelects(): dropdown menempel ke modal yang membukanya
-   (dropdownParent), lebar dropdown mengikuti lebar select, lapisan
-   dropdown di atas modal (CSS z-index 1200), dan satu select tidak
-   pernah diinisialisasi dua kali. Pencarian dilakukan dengan
-   mengetik di kotak cari bawaan Select2 DI DALAM dropdown, lalu
-   mengetuk opsinya — berlaku seragam di semua halaman lewat
+function tomSelectReady(){ return typeof window.TomSelect==='function'; }
+/* Tom Select dipakai di SEMUA perangkat — desktop, tablet, dan HP.
+   Dropdown-nya selalu terbuka ke BAWAH (library ini tidak pernah
+   membalik dropdown ke atas seperti Select2 dulu), dirender di
+   dalam wadah select-nya sendiri sehingga ikut di dalam modal
+   yang membukanya, tidak tertutup backdrop, dan tidak terpotong
+   keluar modal. Pencarian dilakukan dengan mengetik langsung di
+   kotak select — sejak 0 karakter semua pilihan tampil — lalu
+   mengetuk opsinya. Pilihan mengisi nilai select aslinya dan
+   memicu event change bawaan, jadi semua listener lama (harga
+   part/jasa terisi otomatis, saringan, dst.) bekerja persis
+   seperti select biasa. Berlaku seragam di semua halaman lewat
    enhanceSelects(): Servis, Stok Masuk, Stok Keluar, Inventaris,
    dan halaman lain yang memakai select beropsi banyak. */
-function destroySelect2(scope){
+function destroySearchSelects(scope){
   if(!scope||!scope.querySelectorAll) return;
   /* Sisa kotak cari terpisah dari versi lama (bila sesi ini masih
      memuatnya) ikut dibersihkan supaya tidak tampil dobel. */
   scope.querySelectorAll('.msearch-input').forEach(function(el){ el.remove(); });
-  if(!select2Ready()) return;
-  scope.querySelectorAll('select.select2-hidden-accessible').forEach(function(sel){
-    try{ jQuery(sel).select2('destroy'); }catch(e){}
+  if(!tomSelectReady()) return;
+  scope.querySelectorAll('select').forEach(function(sel){
+    if(sel.tomselect){ try{ sel.tomselect.destroy(); }catch(e){} }
   });
 }
 function enhanceSelects(scope){
   if(!scope||!scope.querySelectorAll) return;
-  scope.querySelectorAll('select:not(.select2-hidden-accessible)').forEach(function(sel){
+  scope.querySelectorAll('select').forEach(function(sel){
     if(sel.closest&&sel.closest('.dataTables_wrapper')) return;
     /* Hitung opsi nyata: lewati opsi pertama yang kosong (tempat
        placeholder) atau berteks "Semua" (penyetel ulang saringan). */
@@ -1423,91 +1426,48 @@ function enhanceSelects(scope){
       nyata++;
     }
     if(nyata<5&&!sel.classList.contains('sel-search')) return;
-    if(!select2Ready()) return;
-    /* Jangan pernah menginisialisasi Select2 dua kali untuk select
-       yang sama: enhanceSelects bisa dipanggil ulang untuk cakupan
-       yang sama (modal dibuka, baris dinamis ditambah, halaman
-       digambar ulang). Select yang sudah punya instance dilewati;
-       sisa kotak cari terpisah versi lama juga dibersihkan. */
-    if(sel.classList.contains('select2-hidden-accessible')) return;
-    try{ if(jQuery(sel).data('select2')) return; }catch(e){}
+    if(!tomSelectReady()) return;
+    /* Jangan pernah menginisialisasi Tom Select dua kali untuk
+       select yang sama: enhanceSelects bisa dipanggil ulang untuk
+       cakupan yang sama (modal dibuka, baris dinamis ditambah,
+       halaman digambar ulang). Select yang sudah punya instance
+       dilewati; sisa kotak cari terpisah versi lama juga
+       dibersihkan. */
+    if(sel.tomselect) return;
     if(sel.previousElementSibling&&sel.previousElementSibling.classList&&sel.previousElementSibling.classList.contains('msearch-input')) sel.previousElementSibling.remove();
     try{
       var cfg={
-        width:'100%',
-        dropdownAutoWidth:false,
-        minimumInputLength:0,
-        language:{
-          noResults:function(){ return 'Tidak ada pilihan yang cocok'; },
-          searching:function(){ return 'Mencari…'; }
+        /* Pencarian aktif sejak 0 karakter: dropdown yang terbuka
+           langsung menampilkan semua pilihan, mengetik menyaring. */
+        shouldLoad:function(){ return true; },
+        render:{
+          no_results:function(){ return '<div class="no-results">Tidak ada pilihan yang cocok</div>'; }
         }
       };
+      /* Saat dropdown dibuka di dalam modal, gulir modal sampai
+         select berada di tengah area terlihat, supaya daftar opsi
+         di bawahnya tampil penuh — tidak terpotong tepi bawah
+         modal dan tidak tertutup baris tombol aksi. Yang digulir
+         adalah pembungkus Tom Select yang terlihat (tsBox, diisi
+         sesudah instance dibuat), BUKAN select aslinya: select
+         asli disembunyikan Tom Select sebagai elemen 1px absolut
+         yang posisinya tidak bisa diandalkan untuk scrollIntoView. */
+      var tsBox=null;
+      if(sel.closest&&sel.closest('.modal')){
+        cfg.onDropdownOpen=function(){
+          if(!tsBox) return;
+          try{ tsBox.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}); }
+          catch(e){ try{ tsBox.scrollIntoView(); }catch(e2){} }
+        };
+      }
+      /* Placeholder Bahasa Indonesia dari atribut data-placeholder
+         select ("Cari dan pilih part...", dst.). Tom Select tidak
+         menyalinnya menjadi atribut title, jadi tidak ada tooltip
+         hitam bawaan browser yang melayang di atas modal. */
       var ph=sel.getAttribute('data-placeholder');
       if(ph) cfg.placeholder=ph;
-      /* Di dalam modal, dropdown MENEMPEL ke modal yang membukanya
-         (dropdownParent ke elemen .modal): dropdown ikut di dalam
-         lapisan modal, tidak tertutup backdrop, tidak terpotong
-         keluar modal, dan ketukan pada opsi sampai ke Select2 —
-         termasuk di HP. Lebarnya mengikuti lebar select pemicunya
-         (width:'100%' + dropdownAutoWidth:false). Di luar modal
-         dropdown menempel ke body seperti biasa. */
-      var modal=sel.closest? sel.closest('.modal') : null;
-      cfg.dropdownParent= modal? jQuery(modal) : jQuery(document.body);
-      jQuery(sel).select2(cfg);
-      /* Pilihan Select2 memicu event jQuery; teruskan sebagai event
-         change bawaan supaya semua listener lama (addEventListener)
-         menerima perubahan persis seperti select biasa. */
-      jQuery(sel).on('select2:select.s2bridge select2:unselect.s2bridge select2:clear.s2bridge',function(){
-        sel.dispatchEvent(new Event('change',{bubbles:true}));
-      });
-      /* Dropdown Select2 di dalam modal SELALU terbuka ke BAWAH,
-         tidak pernah ke atas. Bawaan Select2 membalik dropdown ke
-         atas bila ruang viewport di bawah select dirasa kurang —
-         di modal Servis (select Part/Jasa dekat bagian bawah
-         modal) itu membuat daftar opsi menutupi isi modal dan
-         terpotong tepi atas layar. Dua lapis perbaikan:
-         (1) sesaat sebelum dropdown dibuka, gulir modal otomatis
-         sampai select berada di tengah area terlihat, sehingga
-         ruang di bawahnya cukup dan Select2 sendiri memilih arah
-         bawah; (2) bila dropdown tetap terlanjur digambar di
-         atas, paksa pindah ke bawah select dengan menggeser
-         posisi wadahnya sejauh tinggi select + tinggi dropdown. */
-      if(modal){
-        jQuery(sel).on('select2:opening.s2down',function(){
-          var cont=sel.nextElementSibling;
-          var target=(cont&&cont.classList&&cont.classList.contains('select2-container'))?cont:sel;
-          try{ target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}); }
-          catch(e){ try{ target.scrollIntoView(); }catch(e2){} }
-        });
-        jQuery(sel).on('select2:open.s2down',function(){
-          try{
-            var dd=modal.querySelector('.select2-dropdown--above');
-            if(!dd||!dd.parentElement) return;
-            var wrap=dd.parentElement;
-            var cont=sel.nextElementSibling;
-            var cur=parseFloat(wrap.style.top)||0;
-            var delta=(cont?cont.offsetHeight:0)+(dd.offsetHeight||0);
-            dd.classList.remove('select2-dropdown--above');
-            dd.classList.add('select2-dropdown--below');
-            wrap.style.top=(cur+delta)+'px';
-          }catch(e){}
-        });
-      }
-      /* Select2 menyalin teks placeholder ("Cari dan pilih
-         part...") menjadi atribut title pada tampilannya, dan
-         browser menggambarnya sebagai tooltip hitam bawaan yang
-         melayang menutupi isi modal saat kursor berhenti di atas
-         select. Buang atribut title itu — saat inisialisasi dan
-         setiap kali pilihan berubah (Select2 menggambar ulang
-         judulnya setiap pilihan berganti). */
-      function stripS2Title(){
-        var cont=sel.nextElementSibling;
-        if(!cont||!cont.classList||!cont.classList.contains('select2-container')) return;
-        cont.removeAttribute('title');
-        cont.querySelectorAll('[title]').forEach(function(n){ n.removeAttribute('title'); });
-      }
-      stripS2Title();
-      jQuery(sel).on('select2:select.s2title select2:unselect.s2title select2:clear.s2title',stripS2Title);
+      var ts=new TomSelect(sel,cfg);
+      tsBox=ts.wrapper||sel.nextElementSibling;
     }catch(e){ /* gagal mempercantik: select bawaan tetap berfungsi */ }
   });
 }
@@ -1948,7 +1908,7 @@ function tagModalActions(box){
 }
 function closeModal(){
   var box=document.getElementById('modalBox');
-  if(typeof destroySelect2==='function') destroySelect2(box);
+  if(typeof destroySearchSelects==='function') destroySearchSelects(box);
   document.getElementById('modalBack').classList.remove('open'); box.innerHTML='';
 }
 document.getElementById('modalBack').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
@@ -2641,7 +2601,7 @@ function openBarangForm(b){
    STOK MASUK
    ============================================================ */
 function barangOptions(sel,aktifOnly){
-  /* Opsi kosong di depan: tempat placeholder Select2 ("Cari dan
+  /* Opsi kosong di depan: tempat placeholder Tom Select ("Cari dan
      pilih barang...") dan penanda bahwa barang belum dipilih;
      kedua formulir pemakai sudah memeriksa pilihan kosong. */
   return '<option value=""></option>'+DB.barang.filter(function(b){ return !aktifOnly||b.aktif; }).map(function(b){ return '<option value="'+b.id+'"'+(b.id===sel?' selected':'')+'>'+esc(b.nama)+' (Stok '+b.stok+')</option>'; }).join('');
