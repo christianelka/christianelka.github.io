@@ -3034,7 +3034,7 @@ function viewStokMasuk(){
     '<td data-label="Total" class="money num" data-order="'+(m.hargaBeli*m.jumlah)+'">'+fmtRp(m.hargaBeli*m.jumlah)+'</td>'+
     '<td data-label="Supplier">'+esc(m.supplier||'-')+'<br><span class="tiny muted">Nota: '+(m.noNota?esc(m.noNota):'tidak ada')+'</span></td>'+
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
-    '<td data-label="Aksi">'+(batal?'':'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-batalsm="'+m.id+'">Batalkan</button></div>')+'</td></tr>';
+    '<td data-label="Aksi">'+(batal?'':'<div class="row-actions"><button class="btn btn-ghost btn-sm" data-ubahsm="'+m.id+'">Ubah</button><button class="btn btn-danger-ghost btn-sm" data-batalsm="'+m.id+'">Batalkan</button></div>')+'</td></tr>';
   }).join('');
   var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtStokMasuk"><thead><tr><th data-priority="3">Tanggal</th><th data-priority="1">Barang</th><th data-priority="2">Jumlah</th><th class="money" data-priority="5">Harga Beli</th><th class="money" data-priority="2">Total</th><th data-priority="4">Supplier</th><th data-priority="3">Status</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>Belum ada riwayat stok masuk</b>Catat barang pertama yang datang dari supplier lewat tombol <b>Catat Stok Masuk</b> di kanan atas.</div>';
@@ -3042,8 +3042,12 @@ function viewStokMasuk(){
   '<p class="small muted" style="margin:0 0 .9rem">Setiap entri menambah stok otomatis. Bila pembayaran ditandai <b>Lunas Tunai</b>, satu baris Pengeluaran kategori Pembelian Stok ikut tercatat. Nomor nota supplier <b>boleh kosong</b>.</p>'+body;
 }
 function bindStokMasuk(){
-  document.getElementById('btnNew').addEventListener('click',openStokMasukForm);
-  var b2=document.getElementById('btnNew2'); if(b2) b2.addEventListener('click',openStokMasukForm);
+  document.getElementById('btnNew').addEventListener('click',function(){ openStokMasukForm(); });
+  var b2=document.getElementById('btnNew2'); if(b2) b2.addEventListener('click',function(){ openStokMasukForm(); });
+  document.getElementById('view').querySelectorAll('[data-ubahsm]').forEach(function(x){ x.addEventListener('click',function(){
+    var m=null; DB.stokMasuk.forEach(function(y){ if(y.id===x.getAttribute('data-ubahsm')) m=y; });
+    if(m&&m.status!=='Batal') openStokMasukForm(m);
+  }); });
   document.getElementById('view').querySelectorAll('[data-batalsm]').forEach(function(x){ x.addEventListener('click',function(){
     var m=null; DB.stokMasuk.forEach(function(y){ if(y.id===x.getAttribute('data-batalsm')) m=y; });
     var b=barangById(m.barangId);
@@ -3055,28 +3059,62 @@ function bindStokMasuk(){
   }); });
   initDataTable('dtStokMasuk',{responsive:{details:{type:'inline',target:1}}});
 }
-function openStokMasukForm(){
-  if(!DB.barang.some(function(b){return b.aktif;})){
+function openStokMasukForm(edit){
+  var isEdit=!!(edit&&edit.id);
+  if(!isEdit&&!DB.barang.some(function(b){return b.aktif;})){
     openModal(modalHead('Belum Ada Barang di Inventaris')+'<p class="small">Tambah barang pertama dulu di halaman Inventaris, setelah itu stok masuk dari supplier bisa dicatat untuk barang tersebut.</p><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Tutup</button><button class="btn btn-primary" id="goInv1">Ke Inventaris</button></div>');
     document.getElementById('goInv1').addEventListener('click',function(){ closeModal(); go('inventaris'); });
     return;
   }
-  openModal(modalHead('Catat Stok Masuk','Barang datang dari supplier')+
+  /* Cara bayar yang sedang berlaku pada entri yang diubah: tunai
+     bila masih ada Pengeluaran otomatis Aktif yang terhubung. */
+  var duluTunai=isEdit&&DB.pengeluaran.some(function(p){ return p.stokMasukId===edit.id&&p.status!=='Batal'; });
+  openModal(modalHead(isEdit?'Ubah Stok Masuk':'Catat Stok Masuk', isEdit?'Barang terkunci; jumlah, harga, dan pembayaran bisa diubah':'Barang datang dari supplier')+
   '<form id="smForm"><div class="form-grid">'+
-  '<div><label for="smTanggal">Tanggal</label><input id="smTanggal" type="date" value="'+todayISO()+'" required></div>'+
-  '<div><label for="smBarang">Nama Barang</label><select id="smBarang" class="sel-search" data-placeholder="Cari dan pilih barang...">'+barangOptions('',true)+'</select></div>'+
-  '<div><label for="smJumlah">Jumlah Masuk</label><input id="smJumlah" type="number" min="1" step="1" value="1" required></div>'+
-  '<div><label for="smHarga">Harga Beli per Item (Rp)</label><input id="smHarga" type="number" min="0" step="500" value="0" required></div>'+
-  '<div><label for="smSupplier">Supplier / Toko</label><input id="smSupplier" placeholder="Contoh: Toko Sinar Jaya Motor"></div>'+
-  '<div><label for="smNota">Nomor Nota Supplier (Boleh Kosong)</label><input id="smNota" placeholder="Kosongkan bila tidak ada nota"></div>'+
-  '<div><label for="smBayar">Pembayaran ke Supplier</label><select id="smBayar"><option value="tunai">Lunas Tunai: Catat Pengeluaran Otomatis</option><option value="utang">Utang Supplier: Belum Dicatat sebagai Pengeluaran</option></select></div>'+
-  '<div><label for="smKet">Keterangan</label><input id="smKet" placeholder="Boleh kosong"></div>'+
-  '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Stok Masuk</button></div></form>');
+  '<div><label for="smTanggal">Tanggal</label><input id="smTanggal" type="date" value="'+(isEdit?esc(edit.tanggal):todayISO())+'" required></div>'+
+  (isEdit
+    ? '<div><label for="smBarang">Nama Barang</label><select id="smBarang" class="sel-plain" disabled>'+barangOptions(edit.barangId,false)+'</select><div class="field-note">Barang terkunci dan tidak bisa diganti. Bila barangnya salah, batalkan entri ini lalu catat ulang.</div></div>'
+    : '<div><label for="smBarang">Nama Barang</label><select id="smBarang" class="sel-search" data-placeholder="Cari dan pilih barang...">'+barangOptions('',true)+'</select></div>')+
+  '<div><label for="smJumlah">Jumlah Masuk</label><input id="smJumlah" type="number" min="1" step="1" value="'+(isEdit?edit.jumlah:1)+'" required></div>'+
+  '<div><label for="smHarga">Harga Beli per Item (Rp)</label><input id="smHarga" type="number" min="0" step="500" value="'+(isEdit?edit.hargaBeli:0)+'" required></div>'+
+  '<div><label for="smSupplier">Supplier / Toko</label><input id="smSupplier" placeholder="Contoh: Toko Sinar Jaya Motor" value="'+(isEdit?esc(edit.supplier||''):'')+'"></div>'+
+  '<div><label for="smNota">Nomor Nota Supplier (Boleh Kosong)</label><input id="smNota" placeholder="Kosongkan bila tidak ada nota" value="'+(isEdit?esc(edit.noNota||''):'')+'"></div>'+
+  '<div><label for="smBayar">Pembayaran ke Supplier</label><select id="smBayar"><option value="tunai"'+(isEdit&&duluTunai?' selected':'')+'>Lunas Tunai: Catat Pengeluaran Otomatis</option><option value="utang"'+(isEdit&&!duluTunai?' selected':'')+'>Utang Supplier: Belum Dicatat sebagai Pengeluaran</option></select></div>'+
+  '<div><label for="smKet">Keterangan</label><input id="smKet" placeholder="Boleh kosong" value="'+(isEdit?esc(edit.keterangan||''):'')+'"></div>'+
+  '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">'+(isEdit?'Simpan Perubahan':'Simpan Stok Masuk')+'</button></div></form>');
   var sel=document.getElementById('smBarang');
   function syncHarga(){ var b=barangById(sel.value); if(b) document.getElementById('smHarga').value=b.hargaBeli; }
-  sel.addEventListener('change',syncHarga); syncHarga();
+  if(!isEdit){ sel.addEventListener('change',syncHarga); syncHarga(); }
   document.getElementById('smForm').addEventListener('submit',function(e){
     e.preventDefault();
+    if(isEdit){
+      var eb=barangById(edit.barangId);
+      if(!eb){ toast('Barang untuk entri ini tidak ditemukan.',true); return; }
+      var jumlahBaru=Math.max(1,+document.getElementById('smJumlah').value||0);
+      var hargaBaru=+document.getElementById('smHarga').value||0;
+      /* Efek lama ditarik kembali lebih dulu: stok sekarang harus
+         cukup menampung penarikan jumlah lama, kalau tidak stok
+         menjadi minus. Bila tidak cukup, tolak dan jangan ubah
+         apa pun. */
+      if(eb.stok<edit.jumlah){ toast('Tidak bisa diubah: stok "'+eb.nama+'" sekarang hanya '+eb.stok+', sedangkan entri ini dulu menambah '+edit.jumlah+'. Sebagian stok sudah terpakai, jadi jumlah lama tidak bisa ditarik kembali.',true); return; }
+      var jumlahLama=edit.jumlah;
+      /* Pengeluaran otomatis lama dibatalkan, bukan dihapus, supaya
+         riwayatnya tetap terlihat. Nilai baru lalu diterapkan pada
+         baris yang sama: ID baris (dan kunci jurnalnya) tidak
+         berubah, jadi nomor JU yang sudah dibekukan tetap. */
+      DB.pengeluaran.forEach(function(p){ if(p.stokMasukId===edit.id&&p.status!=='Batal') p.status='Batal'; });
+      edit.tanggal=document.getElementById('smTanggal').value||edit.tanggal;
+      edit.jumlah=jumlahBaru; edit.hargaBeli=hargaBaru;
+      edit.supplier=document.getElementById('smSupplier').value.trim();
+      edit.noNota=document.getElementById('smNota').value.trim();
+      edit.keterangan=document.getElementById('smKet').value.trim();
+      eb.stok=eb.stok-jumlahLama+jumlahBaru;
+      if(document.getElementById('smBayar').value==='tunai'){
+        DB.pengeluaran.push({id:uid('PG'),tanggal:edit.tanggal,kategori:'Pembelian Stok',keterangan:'Pembelian stok: '+eb.nama+' × '+jumlahBaru+(edit.supplier?' dari '+edit.supplier:''),metode:'Tunai',jumlah:hargaBaru*jumlahBaru,penerima:edit.supplier,stokMasukId:edit.id,otomatis:true,status:'Aktif'});
+      }
+      closeModal(); render(); toast('Stok masuk "'+eb.nama+'" diubah. Stok sekarang '+eb.stok+'.');
+      return;
+    }
     var b=barangById(sel.value); if(!b){ toast('Pilih barang dulu.',true); return; }
     var jumlah=Math.max(1,+document.getElementById('smJumlah').value||0);
     var harga=+document.getElementById('smHarga').value||0;
@@ -3231,17 +3269,20 @@ function jurnalOtomatis(){
         [{akun:kasAkunDariMetode(s.metodeBayar),debit:tot,kredit:0},{akun:'1103',debit:0,kredit:tot}],batal);
     }
   });
-  /* Stok Masuk: Persediaan melawan Kas (bila dulu dibayar tunai,
-     ditandai adanya Pengeluaran Pembelian Stok yang terhubung)
-     atau Utang Usaha (bila belum dibayar). */
+  /* Stok Masuk: Persediaan melawan Kas (bila dibayar tunai,
+     ditandai adanya Pengeluaran Pembelian Stok AKTIF yang
+     terhubung) atau Utang Usaha (bila belum dibayar). Pengeluaran
+     terhubung yang sudah Batal tidak dihitung: sesudah entri
+     diubah dari tunai menjadi utang, pengeluaran lamanya Batal
+     dan jurnal harus beralih mengkredit Utang Usaha. */
   DB.stokMasuk.forEach(function(m){
     var total=(+m.jumlah||0)*(+m.hargaBeli||0);
     if(total<=0) return;
-    var pernahTunai=DB.pengeluaran.some(function(p){ return p.stokMasukId===m.id; });
+    var dibayarTunai=DB.pengeluaran.some(function(p){ return p.stokMasukId===m.id&&p.status!=='Batal'; });
     var b=barangById(m.barangId);
     var ket='Stok masuk '+(b?b.nama:m.barangId)+' × '+(+m.jumlah||0)+(m.supplier?' dari '+m.supplier:'')+(m.noNota?' (Nota '+m.noNota+')':'');
     withStorno(m.id+'#stokmasuk',m.tanggal,ket,m.id,
-      [{akun:'1104',debit:total,kredit:0},{akun:pernahTunai?'1101':'2101',debit:0,kredit:total}],m.status==='Batal');
+      [{akun:'1104',debit:total,kredit:0},{akun:dibayarTunai?'1101':'2101',debit:0,kredit:total}],m.status==='Batal');
   });
   /* Pengeluaran: akun beban sesuai kategori melawan Kas/Bank.
      Kategori Pembelian Stok dilewati: jurnalnya sudah dibuat dari
