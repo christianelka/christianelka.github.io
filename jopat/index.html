@@ -255,13 +255,43 @@ function pad(n){ return (n<10?'0':'')+n; }
 function toISO(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 function todayISO(){ return toISO(new Date()); }
 function offISO(days){ var d=new Date(); d.setDate(d.getDate()+days); return toISO(d); }
+/* Parser tanggal serbaguna: menerima string yyyy-MM-dd, objek Date,
+   teks tanggal (Inggris/Indonesia, dd/mm/yyyy), dan string ISO datetime.
+   Mengembalikan Date lokal atau null bila kosong / tidak terbaca,
+   supaya tidak ada lagi tampilan "Invalid Date". */
+var MONTH_NAMES={januari:0,january:0,jan:0,februari:1,february:1,feb:1,maret:2,march:2,mar:2,april:3,apr:3,mei:4,may:4,juni:5,june:5,jun:5,juli:6,july:6,jul:6,agustus:7,august:7,agu:7,aug:7,september:8,sep:8,sept:8,oktober:9,october:9,okt:9,oct:9,november:10,nov:10,desember:11,december:11,des:11,dec:11};
+function parseAnyDate(v){
+  if(v===null||v===undefined||v==='') return null;
+  if(v instanceof Date) return isNaN(v.getTime())?null:new Date(v.getTime());
+  if(typeof v==='number'){
+    if(v>20000&&v<90000){ var ed=new Date(Math.round((v-25569)*86400*1000)); return isNaN(ed.getTime())?null:ed; }
+    var nd=new Date(v); return isNaN(nd.getTime())?null:nd;
+  }
+  var s=String(v).trim(); if(!s) return null;
+  var m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if(m){
+    var hasTime=m[4]!==undefined && !(m[4]==='00'&&m[5]==='00');
+    if(hasTime && /([zZ]|[+-]\d{2}:?\d{2})$/.test(s)){ var ad=new Date(s); if(!isNaN(ad.getTime())) return ad; }
+    return new Date(+m[1],+m[2]-1,+m[3]);
+  }
+  m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if(m) return new Date(+m[3],+m[2]-1,+m[1]);
+  m=s.match(/^(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})/);
+  if(m && MONTH_NAMES[m[2].toLowerCase()]!==undefined) return new Date(+m[3],MONTH_NAMES[m[2].toLowerCase()],+m[1]);
+  var gd=new Date(s); return isNaN(gd.getTime())?null:gd;
+}
+function normalizeISODate(v){
+  var d=parseAnyDate(v); if(!d) return '';
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
 function fmtDate(iso){
-  if(!iso) return '-';
-  var d=new Date(iso+'T00:00:00');
+  var d=parseAnyDate(iso);
+  if(!d) return '-';
   return d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
 }
 function fmtDayShort(iso){
-  var d=new Date(iso+'T00:00:00');
+  var d=parseAnyDate(iso);
+  if(!d) return '-';
   return d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
 }
 function monthKey(iso){ return (iso||'').slice(0,7); }
@@ -645,7 +675,7 @@ function applyStokKeluarServis(s){
   for(var i=0;i<s.parts.length;i++){ var b=barangById(s.parts[i].barangId); if(b && b.stok < s.parts[i].qty) return 'Stok '+b.nama+' tidak cukup (sisa '+b.stok+'). Kurangi jumlah part atau catat Stok Masuk dulu.'; }
   s.parts.forEach(function(p,idx){
     var b=barangById(p.barangId); if(b) b.stok-=p.qty;
-    DB.stokKeluar.push({id:'SK-S'+s.kode+'-'+Date.now()+'-'+idx,tanggal:todayISO(),barangId:p.barangId,jumlah:p.qty,alasan:'Servis',servisKode:s.kode,keterangan:'Dipakai pada servis '+s.kode+' — '+s.pelanggan,status:'Aktif'});
+    DB.stokKeluar.push({id:'SK-'+s.kode+'-'+(idx+1),tanggal:todayISO(),barangId:p.barangId,jumlah:p.qty,alasan:'Servis',servisKode:s.kode,keterangan:'Dipakai pada servis '+s.kode+' — '+s.pelanggan,status:'Aktif'});
   });
   s.stokKeluarDone=true; return '';
 }
@@ -1219,11 +1249,16 @@ function buildSheetRows(){
   });
   DB.servis.forEach(function(s){
     rows.servis.push({id:s.id,tanggal:s.tanggal,pelanggan:s.pelanggan,no_hp:s.noHp||'',kendaraan:s.kendaraan,no_polisi:s.noPolisi,keluhan:s.keluhan||'',mekanik:s.mekanik,status:(s.status==='Batal'?'Batal':s.statusKerja),total_jasa:totalJasa(s),total_part:totalPart(s),total_tagihan:totalServis(s),status_bayar:s.statusBayar,metode_bayar:s.metodeBayar||'',tanggal_lunas:s.tanggalLunas||''});
-    s.jasa.forEach(function(j,i){
-      rows.servis_rincian.push({id:s.id+'-J'+(i+1),servis_id:s.id,jenis:'Jasa',nama_item:j.nama,barang_id:'',jumlah:1,harga:j.harga,subtotal:j.harga});
+    /* ID rincian memakai pola SR-2601-1, SR-2601-2, … (jasa dulu, lalu part,
+       nomor urut berlanjut) — sama persis dengan ID rincian di Sheets. */
+    var rBase=String(s.kode||s.id).replace('SRV','SR'), rSeq=0;
+    s.jasa.forEach(function(j){
+      rSeq++;
+      rows.servis_rincian.push({id:rBase+'-'+rSeq,servis_id:s.id,jenis:'Jasa',nama_item:j.nama,barang_id:'',jumlah:1,harga:j.harga,subtotal:j.harga});
     });
-    s.parts.forEach(function(p,i){
-      rows.servis_rincian.push({id:s.id+'-P'+(i+1),servis_id:s.id,jenis:'Part',nama_item:p.nama,barang_id:p.barangId,jumlah:p.qty,harga:p.harga,subtotal:(+p.harga||0)*(+p.qty||0)});
+    s.parts.forEach(function(p){
+      rSeq++;
+      rows.servis_rincian.push({id:rBase+'-'+rSeq,servis_id:s.id,jenis:'Part',nama_item:p.nama,barang_id:p.barangId,jumlah:p.qty,harga:p.harga,subtotal:(+p.harga||0)*(+p.qty||0)});
     });
   });
   DB.pemasukan.forEach(function(p){
@@ -1237,7 +1272,22 @@ function buildSheetRows(){
 
 function normRow(row,head){
   var o={};
-  head.forEach(function(h){ var v=row?row[h]:''; if(v===undefined||v===null) v=''; o[h]=String(v).trim(); });
+  head.forEach(function(h){
+    var v=row?row[h]:'';
+    if(v===undefined||v===null) v='';
+    if(h==='tanggal'||h==='tanggal_lunas'){
+      /* Tanggal dari Sheets bisa berupa teks yyyy-MM-dd, objek Date, atau
+         teks tanggal lain — samakan ke yyyy-MM-dd supaya perbandingannya
+         adil dan tampilannya tidak pernah "Invalid Date". */
+      o[h]=normalizeISODate(v)||String(v).trim();
+    } else if(v instanceof Date){
+      o[h]=normalizeISODate(v);
+    } else if(h==='aktif'){
+      o[h]=(v===true||v===1||/^(true|1|ya)$/i.test(String(v).trim()))?'true':'false';
+    } else {
+      o[h]=String(v).trim();
+    }
+  });
   return o;
 }
 function sheetRowName(tab,row){
@@ -1296,7 +1346,7 @@ function startSync(){
     }
     var web=buildSheetRows();
     var diff=diffSync(web,res.tabs);
-    syncCtx={web:web,diff:diff};
+    syncCtx={web:web,diff:diff,sheetTabs:res.tabs};
     showSyncSummary();
   }).catch(function(){
     openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi 2, akses belum diatur ke "Anyone", atau internet sedang bermasalah. Sync yang gagal tidak dihitung sebagai Sync hari ini — silakan coba lagi.');
@@ -1331,11 +1381,29 @@ function showSyncSummary(){
     }).join('');
     html+='<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Peringatan Conflict Antar Perangkat</b><p class="small" style="margin:.3rem 0 0">Sync berhenti dulu. Ada <b>'+d.conflicts.length+' baris</b> yang berbeda antara perangkat ini dan Sheets — bisa jadi data dari perangkat lain yang belum ada di sini. Periksa daftarnya, lalu putuskan. Tidak ada data yang ditimpa sebelum kamu memilih.</p></div>'+
     '<div style="max-height:300px;overflow-y:auto;margin-top:.4rem">'+items+(d.conflicts.length>60?'<p class="tiny muted">…dan '+(d.conflicts.length-60)+' baris berbeda lainnya.</p>':'')+'</div>'+
-    '<p class="small muted" style="margin-top:.7rem">Bila lanjut dengan data web: baris baru ditambahkan, baris yang berubah ditimpa data web berdasarkan ID. Baris yang hanya ada di Sheets <b>tidak dihapus</b> — tetap tersimpan di Sheets sebagai riwayat.</p>'+
-    '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="syncCancel">Batalkan Sync</button><button class="btn btn-primary" id="syncGo">Lanjutkan, Pakai Data Web</button></div>';
+    '<p class="small muted" style="margin-top:.7rem">Bila lanjut dengan data web: baris baru ditambahkan, baris yang berubah ditimpa data web berdasarkan ID. Baris yang hanya ada di Sheets <b>tidak dihapus</b> — tetap tersimpan di Sheets sebagai riwayat.</p>';
+    /* Pilihan Tarik Data dari Sheets ke Web — selalu ditawarkan bila Sheets
+       punya baris yang belum ada di web. Bila web masih kosong, pilihan ini
+       menjadi tombol utama; bila web sudah berisi, ia menjadi pilihan ketiga
+       dengan penjelasan bahwa data web tidak ikut terhapus. */
+    var webKosong=webIsEmpty(), sheetTabsNow=(syncCtx&&syncCtx.sheetTabs)||{};
+    var sheetsAdaIsi=SHEET_TABS.some(function(t){ return ((sheetTabsNow[t]||[]).length)>0; });
+    if(sheetsAdaIsi && (d.totSheetsOnly>0||d.totBerubah>0||webKosong)){
+      if(webKosong){
+        html+='<div style="background:var(--green-bg);color:var(--green);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Perangkat Ini Masih Kosong — Tarik Data dari Sheets</b><p class="small" style="margin:.3rem 0 0">Di perangkat ini belum ada barang, servis, pemasukan, maupun pengeluaran sama sekali, sedangkan Sheets sudah berisi data. Tekan tombol <b>Tarik Data dari Sheets ke Web</b> di bawah: semua data dari Sheets akan masuk ke perangkat ini, dan setelah itu web dan Sheets menjadi sama.</p></div>'+
+        '<p class="small" style="background:var(--red-bg);color:var(--red);border-radius:10px;padding:.55rem .8rem;margin-top:.7rem"><b>Peringatan untuk tombol Lanjutkan, Pakai Data Web:</b> web di perangkat ini tidak punya data untuk dikirim, jadi melanjutkan dengan data web tidak akan mengisi perangkat ini — data yang hanya ada di Sheets tetap hanya ada di Sheets.</p>'+
+        '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="syncCancel">Batalkan Sync</button><button class="btn btn-ghost" id="syncGo">Lanjutkan, Pakai Data Web</button><button class="btn btn-primary" id="syncPull">Tarik Data dari Sheets ke Web</button></div>';
+      } else {
+        html+='<div style="background:var(--blue-bg);color:var(--blue);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Pilihan Ketiga: Tarik Data dari Sheets ke Web</b><p class="small" style="margin:.3rem 0 0">Data di web yang tidak ada di Sheets <b>akan tetap tersimpan</b> di perangkat ini — tidak ada data web yang dihapus. Data dari Sheets akan <b>ditambahkan</b> ke web, dan hanya baris dengan ID yang sama yang diperbarui mengikuti versi Sheets.</p></div>'+
+        '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="syncCancel">Batalkan Sync</button><button class="btn btn-primary" id="syncGo">Lanjutkan, Pakai Data Web</button><button class="btn btn-ghost" id="syncPull">Tarik Data dari Sheets ke Web</button></div>';
+      }
+    } else {
+      html+='<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="syncCancel">Batalkan Sync</button><button class="btn btn-primary" id="syncGo">Lanjutkan, Pakai Data Web</button></div>';
+    }
     openModal(html,true);
     document.getElementById('syncCancel').addEventListener('click',function(){ syncCtx=null; closeModal(); toast('Sync dibatalkan. Tidak ada data yang dikirim dan Sync hari ini belum terpakai.'); });
     document.getElementById('syncGo').addEventListener('click',doPushSync);
+    var pullBtn=document.getElementById('syncPull'); if(pullBtn) pullBtn.addEventListener('click',doPullFromSheets);
     return;
   }
   html+='<p class="small muted" style="margin-top:.9rem">Tidak ada conflict. Baris baru akan ditambahkan ke Sheets dan tidak ada baris lama yang berubah. Kirim sekarang? Sync yang berhasil hanya bisa 1 kali hari ini.</p>'+
@@ -1373,6 +1441,138 @@ function doPushSync(){
     '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Selesai</button></div>');
   }).catch(function(){
     openSyncMsg('Sync Gagal Dikirim','Pengiriman ke Sheets gagal di tengah jalan. Sync ini tidak dihitung sebagai Sync hari ini, jadi kamu bisa mencoba lagi. Periksa koneksi internet dan pastikan Apps Script sudah memakai kode versi 2 dan di-deploy ulang sebagai Web App.');
+  });
+}
+
+/* ============================================================
+   TARIK DATA — SHEETS ke WEB
+   Jalan keluar saat Sheets sudah berisi data tetapi perangkat ini
+   masih kosong (atau tertinggal dari perangkat lain): semua baris
+   dari endpoint cekSync dipetakan kembali ke format data web lalu
+   disimpan di perangkat ini. Tarik yang berhasil dicatat sebagai
+   Sync hari itu (last_sync diperbarui di perangkat dan di Sheets,
+   lewat endpoint sync tanpa data), jadi tetap terhitung dalam
+   batas 1 kali per hari. Tarik yang gagal tidak dihitung.
+   ============================================================ */
+function webIsEmpty(){
+  return !DB.barang.length && !DB.servis.length && !DB.pemasukan.length && !DB.pengeluaran.length;
+}
+function sheetNum(v){ var n=Number(v); return isNaN(n)?0:n; }
+function sheetBoolVal(v){
+  if(typeof v==='boolean') return v;
+  if(typeof v==='number') return v!==0;
+  return /^(true|1|ya)$/i.test(String(v==null?'':v).trim());
+}
+function sheetStrVal(v){ return (v===undefined||v===null)?'':String(v); }
+
+function buildWebDataFromSheets(tabs){
+  tabs=tabs||{};
+  function rowsOf(t){ return (tabs[t]||[]).filter(function(r){ return r && sheetStrVal(r.id)!==''; }); }
+  var out={barang:[],stokMasuk:[],stokKeluar:[],pemasukan:[],pengeluaran:[],servis:[],rincianCount:0};
+  rowsOf('barang').forEach(function(r){
+    out.barang.push({id:sheetStrVal(r.id),kode:sheetStrVal(r.kode),nama:sheetStrVal(r.nama),kategori:sheetStrVal(r.kategori),merek:sheetStrVal(r.merek),satuan:sheetStrVal(r.satuan),stok:sheetNum(r.stok),stokMin:sheetNum(r.stok_minimum),hargaBeli:sheetNum(r.harga_beli),hargaJual:sheetNum(r.harga_jual),rak:sheetStrVal(r.lokasi_rak),aktif:sheetBoolVal(r.aktif)});
+  });
+  rowsOf('stok_masuk').forEach(function(r){
+    out.stokMasuk.push({id:sheetStrVal(r.id),tanggal:normalizeISODate(r.tanggal),barangId:sheetStrVal(r.barang_id),jumlah:sheetNum(r.jumlah),hargaBeli:sheetNum(r.harga_beli),supplier:sheetStrVal(r.supplier),noNota:sheetStrVal(r.no_nota),keterangan:sheetStrVal(r.keterangan),status:sheetStrVal(r.status)||'Aktif'});
+  });
+  rowsOf('stok_keluar').forEach(function(r){
+    out.stokKeluar.push({id:sheetStrVal(r.id),tanggal:normalizeISODate(r.tanggal),barangId:sheetStrVal(r.barang_id),jumlah:sheetNum(r.jumlah),alasan:sheetStrVal(r.alasan),servisKode:sheetStrVal(r.servis_id),keterangan:sheetStrVal(r.keterangan),status:sheetStrVal(r.status)||'Aktif'});
+  });
+  rowsOf('pemasukan').forEach(function(r){
+    out.pemasukan.push({id:sheetStrVal(r.id),tanggal:normalizeISODate(r.tanggal),sumber:sheetStrVal(r.sumber),keterangan:sheetStrVal(r.keterangan),metode:sheetStrVal(r.metode_bayar),jumlah:sheetNum(r.jumlah),servisKode:sheetStrVal(r.servis_id),otomatis:!!sheetStrVal(r.servis_id),status:sheetStrVal(r.status)||'Aktif'});
+  });
+  rowsOf('pengeluaran').forEach(function(r){
+    out.pengeluaran.push({id:sheetStrVal(r.id),tanggal:normalizeISODate(r.tanggal),kategori:sheetStrVal(r.kategori),keterangan:sheetStrVal(r.keterangan),metode:sheetStrVal(r.metode_bayar),jumlah:sheetNum(r.jumlah),penerima:sheetStrVal(r.penerima),stokMasukId:sheetStrVal(r.stok_masuk_id),otomatis:!!sheetStrVal(r.stok_masuk_id),status:sheetStrVal(r.status)||'Aktif'});
+  });
+  /* Rincian servis disusun kembali per servis: jenis Jasa menjadi daftar
+     jasa, jenis Part menjadi daftar part, urutan mengikuti urutan di Sheets. */
+  var rincianByServis={};
+  rowsOf('servis_rincian').forEach(function(r){
+    var sid=sheetStrVal(r.servis_id); if(!sid) return;
+    if(!rincianByServis[sid]) rincianByServis[sid]=[];
+    rincianByServis[sid].push(r);
+    out.rincianCount++;
+  });
+  var statusKerjaValid=['Masuk','Dikerjakan','Menunggu Part','Selesai'];
+  rowsOf('servis').forEach(function(r){
+    var sid=sheetStrVal(r.id), jasa=[], parts=[];
+    (rincianByServis[sid]||[]).forEach(function(rc){
+      if(String(rc.jenis||'').toLowerCase()==='jasa'){
+        jasa.push({nama:sheetStrVal(rc.nama_item),harga:sheetNum(rc.harga)});
+      } else if(String(rc.jenis||'').toLowerCase()==='part'){
+        parts.push({barangId:sheetStrVal(rc.barang_id),nama:sheetStrVal(rc.nama_item),qty:sheetNum(rc.jumlah)||1,harga:sheetNum(rc.harga)});
+      }
+    });
+    var batal=sheetStrVal(r.status)==='Batal';
+    var kerja=batal?'Selesai':(statusKerjaValid.indexOf(sheetStrVal(r.status))>=0?sheetStrVal(r.status):'Masuk');
+    var bayar=sheetStrVal(r.status_bayar)||'Belum Lunas';
+    out.servis.push({
+      id:sid, kode:sid, tanggal:normalizeISODate(r.tanggal),
+      pelanggan:sheetStrVal(r.pelanggan), noHp:sheetStrVal(r.no_hp), kendaraan:sheetStrVal(r.kendaraan),
+      noPolisi:sheetStrVal(r.no_polisi), keluhan:sheetStrVal(r.keluhan), mekanik:sheetStrVal(r.mekanik),
+      statusKerja:kerja, statusBayar:bayar, metodeBayar:sheetStrVal(r.metode_bayar), tanggalLunas:normalizeISODate(r.tanggal_lunas),
+      jasa:jasa, parts:parts,
+      stokKeluarDone:kerja==='Selesai',
+      pemasukanDone:bayar==='Lunas',
+      status:batal?'Batal':'Aktif'
+    });
+  });
+  return out;
+}
+
+function doPullFromSheets(){
+  openModal(modalHead('Menarik Data dari Sheets')+'<p class="small">Sedang mengambil semua data dari Google Sheets lewat endpoint cek Sync. Belum ada data yang diubah di perangkat ini.</p>');
+  var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
+  fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
+    if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
+    var pulled=buildWebDataFromSheets(res.tabs);
+    /* Catat dulu sebagai Sync hari ini di Sheets (endpoint sync tanpa data
+       hanya memperbarui last_sync dan sync_perangkat). Bila langkah ini
+       gagal, tarik dibatalkan dan tidak dihitung sebagai Sync. */
+    return fetch(state.appsUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'sync',perangkat:deviceLabel(),data:{}})})
+    .then(function(r){ return r.json(); }).then(function(sres){
+      if(!sres||!sres.ok){ throw new Error('bad'); }
+      var totallyEmpty=webIsEmpty() && !DB.stokMasuk.length && !DB.stokKeluar.length;
+      function mergeInto(arr,rows,keysOf){
+        rows.forEach(function(row){
+          var idx=-1;
+          for(var i=0;i<arr.length;i++){
+            var ks=keysOf(arr[i]);
+            for(var j=0;j<ks.length;j++){ if(ks[j]&&ks[j]===row.id){ idx=i; break; } }
+            if(idx>=0) break;
+          }
+          if(idx>=0) arr[idx]=row; else arr.push(row);
+        });
+      }
+      if(totallyEmpty){
+        DB.barang=pulled.barang; DB.stokMasuk=pulled.stokMasuk; DB.stokKeluar=pulled.stokKeluar;
+        DB.pemasukan=pulled.pemasukan; DB.pengeluaran=pulled.pengeluaran; DB.servis=pulled.servis;
+      } else {
+        var byId=function(x){ return [x.id]; };
+        mergeInto(DB.barang,pulled.barang,byId);
+        mergeInto(DB.stokMasuk,pulled.stokMasuk,byId);
+        mergeInto(DB.stokKeluar,pulled.stokKeluar,byId);
+        mergeInto(DB.pemasukan,pulled.pemasukan,byId);
+        mergeInto(DB.pengeluaran,pulled.pengeluaran,byId);
+        mergeInto(DB.servis,pulled.servis,function(x){ return [x.id,x.kode]; });
+      }
+      state.lastSync=String(sres.last_sync||'')||localNowStr();
+      state.mode='live';
+      syncCtx=null;
+      go('dashboard');
+      var countRows=[['Barang',pulled.barang.length],['Stok Masuk',pulled.stokMasuk.length],['Stok Keluar',pulled.stokKeluar.length],['Servis',pulled.servis.length],['Rincian Servis',pulled.rincianCount],['Pemasukan',pulled.pemasukan.length],['Pengeluaran',pulled.pengeluaran.length]];
+      var totalMasuk=countRows.reduce(function(a,c){ return a+c[1]; },0);
+      var rowsHtml=countRows.map(function(c){
+        return '<div class="list-row"><div class="grow"><b>'+esc(c[0])+'</b></div><b class="num">'+c[1]+' baris</b></div>';
+      }).join('');
+      openModal(modalHead('Tarik Data Berhasil','Data dari Sheets sekarang tersimpan di perangkat ini')+
+      '<p class="small" style="margin:0 0 .4rem">Total <b>'+totalMasuk+' baris</b> masuk ke perangkat ini:</p>'+rowsHtml+
+      '<p class="small muted" style="margin-top:.8rem">Tarik data ini tercatat sebagai Sync hari ini pada <b>'+esc(fmtSync(state.lastSync))+'</b> dari perangkat '+esc(deviceLabel())+', jadi Sync berikutnya bisa dilakukan besok — sesuai batas 1 kali per hari. Kamu sekarang berada di Dashboard dengan data yang sudah terisi.</p>'+
+      '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Selesai</button></div>');
+      toast('Data dari Sheets berhasil ditarik ke perangkat ini.');
+    });
+  }).catch(function(){
+    openSyncMsg('Tarik Data Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi 2, akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik yang gagal tidak dihitung sebagai Sync hari ini — silakan coba lagi.');
   });
 }
 
@@ -1518,73 +1718,73 @@ function dummyData(){
   }
   return {
     barang:[
-      B('BRG-d01','OLI-MPX1','Oli Mesin MPX1 0,8 Liter','Oli','AHM','Botol',18,5,42000,55000,'A1'),
-      B('BRG-d02','OLI-YML','Oli Yamalube Super Matic','Oli','Yamaha','Botol',12,5,48000,62000,'A1'),
-      B('BRG-d03','OLI-GRD','Oli Gardan AHM','Oli','AHM','Botol',20,5,14000,20000,'A2'),
-      B('BRG-d04','BSI-NGK','Busi NGK CPR8EA-9','Pengapian','NGK','Pcs',24,6,17000,25000,'B1'),
-      B('BRG-d05','KRM-DPN','Kampas Rem Depan Honda Beat/Vario','Rem','AHM','Set',4,5,38000,55000,'B2'),
-      B('BRG-d06','KRM-BLK','Kampas Rem Belakang Tromol','Rem','AHM','Set',9,4,32000,48000,'B2'),
-      B('BRG-d07','AKI-GTZ5S','Aki GS GTZ-5S','Kelistrikan','GS Astra','Pcs',3,2,185000,245000,'C1'),
-      B('BRG-d08','BAN-FDR','Ban Luar FDR 80/90-14','Ban','FDR','Pcs',6,3,165000,210000,'D1'),
-      B('BRG-d09','BDL-IRC','Ban Dalam IRC 80/90-14','Ban','IRC','Pcs',2,3,28000,40000,'D1'),
-      B('BRG-d10','RNT-SUPRA','Rantai dan Gir Set Supra X 125','Penggerak','AHM','Set',5,2,145000,195000,'C2'),
-      B('BRG-d11','FLT-VARIO','Filter Udara Vario 125','Mesin','AHM','Pcs',7,3,32000,45000,'B3'),
-      B('BRG-d12','MRM-DOT4','Minyak Rem DOT 4','Rem','Prestone','Botol',11,4,22000,32000,'A2'),
-      B('BRG-d13','LMP-LED','Lampu Depan LED Osram','Kelistrikan','Osram','Pcs',0,2,45000,65000,'C1'),
-      B('BRG-d14','KBL-GAS','Kabel Gas Beat','Mesin','AHM','Pcs',8,3,25000,38000,'B3')
+      B('BRG-001','OLI-MPX1','Oli Mesin MPX1 0,8 Liter','Oli','AHM','Botol',18,5,42000,55000,'A1'),
+      B('BRG-002','OLI-YML','Oli Yamalube Super Matic','Oli','Yamaha','Botol',12,5,48000,62000,'A1'),
+      B('BRG-003','OLI-GRD','Oli Gardan AHM','Oli','AHM','Botol',20,5,14000,20000,'A2'),
+      B('BRG-004','BSI-NGK','Busi NGK CPR8EA-9','Pengapian','NGK','Pcs',24,6,17000,25000,'B1'),
+      B('BRG-005','KRM-DPN','Kampas Rem Depan Honda Beat/Vario','Rem','AHM','Set',4,5,38000,55000,'B2'),
+      B('BRG-006','KRM-BLK','Kampas Rem Belakang Tromol','Rem','AHM','Set',9,4,32000,48000,'B2'),
+      B('BRG-007','AKI-GTZ5S','Aki GS GTZ-5S','Kelistrikan','GS Astra','Pcs',3,2,185000,245000,'C1'),
+      B('BRG-008','BAN-FDR','Ban Luar FDR 80/90-14','Ban','FDR','Pcs',6,3,165000,210000,'D1'),
+      B('BRG-009','BDL-IRC','Ban Dalam IRC 80/90-14','Ban','IRC','Pcs',2,3,28000,40000,'D1'),
+      B('BRG-010','RNT-SUPRA','Rantai dan Gir Set Supra X 125','Penggerak','AHM','Set',5,2,145000,195000,'C2'),
+      B('BRG-011','FLT-VARIO','Filter Udara Vario 125','Mesin','AHM','Pcs',7,3,32000,45000,'B3'),
+      B('BRG-012','MRM-DOT4','Minyak Rem DOT 4','Rem','Prestone','Botol',11,4,22000,32000,'A2'),
+      B('BRG-013','LMP-LED','Lampu Depan LED Osram','Kelistrikan','Osram','Pcs',0,2,45000,65000,'C1'),
+      B('BRG-014','KBL-GAS','Kabel Gas Beat','Mesin','AHM','Pcs',8,3,25000,38000,'B3')
     ],
     servis:[
-      {id:'SRV-d2601',kode:'SRV-2601',tanggal:'2026-12-02',pelanggan:'Budi Santoso',noHp:'0812-3456-7801',kendaraan:'Honda Beat',noPolisi:'AB 4521 KJ',keluhan:'Servis berkala, mesin terasa berat, sekalian ganti oli mesin',mekanik:'Rian',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'Transfer',tanggalLunas:'2026-12-03',
+      {id:'SRV-2601',kode:'SRV-2601',tanggal:'2026-12-02',pelanggan:'Budi Santoso',noHp:'0812-3456-7801',kendaraan:'Honda Beat',noPolisi:'AB 4521 KJ',keluhan:'Servis berkala, mesin terasa berat, sekalian ganti oli mesin',mekanik:'Rian',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'Transfer',tanggalLunas:'2026-12-03',
        jasa:[{nama:'Servis Ringan / Tune Up',harga:75000},{nama:'Ganti Oli Mesin (Jasa)',harga:15000}],
-       parts:[{barangId:'BRG-d01',nama:'Oli Mesin MPX1 0,8 Liter',qty:1,harga:55000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'},
-      {id:'SRV-d2602',kode:'SRV-2602',tanggal:'2026-12-08',pelanggan:'Sari Wulandari',noHp:'0813-9876-5402',kendaraan:'Vario 125',noPolisi:'AB 6732 PL',keluhan:'Rem depan bunyi dan kurang pakem, ganti kampas rem depan',mekanik:'Dedi',statusKerja:'Dikerjakan',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
+       parts:[{barangId:'BRG-001',nama:'Oli Mesin MPX1 0,8 Liter',qty:1,harga:55000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'},
+      {id:'SRV-2602',kode:'SRV-2602',tanggal:'2026-12-08',pelanggan:'Sari Wulandari',noHp:'0813-9876-5402',kendaraan:'Vario 125',noPolisi:'AB 6732 PL',keluhan:'Rem depan bunyi dan kurang pakem, ganti kampas rem depan',mekanik:'Dedi',statusKerja:'Dikerjakan',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
        jasa:[{nama:'Ganti Kampas Rem Depan (Jasa)',harga:25000}],
-       parts:[{barangId:'BRG-d05',nama:'Kampas Rem Depan Honda Beat/Vario',qty:1,harga:55000}],stokKeluarDone:false,pemasukanDone:false,status:'Aktif'},
-      {id:'SRV-d2603',kode:'SRV-2603',tanggal:'2026-12-08',pelanggan:'Agus Prasetyo',noHp:'0857-1122-3303',kendaraan:'Supra X 125',noPolisi:'AB 2210 TR',keluhan:'Rantai kendur dan bunyi berisik saat jalan',mekanik:'Bima',statusKerja:'Masuk',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
+       parts:[{barangId:'BRG-005',nama:'Kampas Rem Depan Honda Beat/Vario',qty:1,harga:55000}],stokKeluarDone:false,pemasukanDone:false,status:'Aktif'},
+      {id:'SRV-2603',kode:'SRV-2603',tanggal:'2026-12-08',pelanggan:'Agus Prasetyo',noHp:'0857-1122-3303',kendaraan:'Supra X 125',noPolisi:'AB 2210 TR',keluhan:'Rantai kendur dan bunyi berisik saat jalan',mekanik:'Bima',statusKerja:'Masuk',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
        jasa:[{nama:'Stel dan Lumasi Rantai',harga:20000}],
        parts:[],stokKeluarDone:false,pemasukanDone:false,status:'Aktif'},
-      {id:'SRV-d2604',kode:'SRV-2604',tanggal:'2026-12-04',pelanggan:'Dewi Lestari',noHp:'0821-4455-6604',kendaraan:'Scoopy',noPolisi:'AB 5108 MN',keluhan:'Tarikan berat, servis CVT dan ganti oli gardan',mekanik:'Bima',statusKerja:'Selesai',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
+      {id:'SRV-2604',kode:'SRV-2604',tanggal:'2026-12-04',pelanggan:'Dewi Lestari',noHp:'0821-4455-6604',kendaraan:'Scoopy',noPolisi:'AB 5108 MN',keluhan:'Tarikan berat, servis CVT dan ganti oli gardan',mekanik:'Bima',statusKerja:'Selesai',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',
        jasa:[{nama:'Servis CVT (Matic)',harga:60000}],
-       parts:[{barangId:'BRG-d03',nama:'Oli Gardan AHM',qty:1,harga:20000}],stokKeluarDone:true,pemasukanDone:false,status:'Aktif'},
-      {id:'SRV-d2605',kode:'SRV-2605',tanggal:'2026-12-06',pelanggan:'Rudi Hartono',noHp:'0819-7788-9905',kendaraan:'NMAX',noPolisi:'AB 3345 QW',keluhan:'Motor susah starter, aki sudah lemah',mekanik:'Rian',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'QRIS',tanggalLunas:'2026-12-06',
+       parts:[{barangId:'BRG-003',nama:'Oli Gardan AHM',qty:1,harga:20000}],stokKeluarDone:true,pemasukanDone:false,status:'Aktif'},
+      {id:'SRV-2605',kode:'SRV-2605',tanggal:'2026-12-06',pelanggan:'Rudi Hartono',noHp:'0819-7788-9905',kendaraan:'NMAX',noPolisi:'AB 3345 QW',keluhan:'Motor susah starter, aki sudah lemah',mekanik:'Rian',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'QRIS',tanggalLunas:'2026-12-06',
        jasa:[{nama:'Ganti Aki (Jasa)',harga:15000}],
-       parts:[{barangId:'BRG-d07',nama:'Aki GS GTZ-5S',qty:1,harga:245000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'},
-      {id:'SRV-d2606',kode:'SRV-2606',tanggal:'2026-12-07',pelanggan:'Fitri Rahmawati',noHp:'0856-2233-4406',kendaraan:'Mio M3',noPolisi:'AB 7890 ZX',keluhan:'Servis rutin, motor brebet, cek dan ganti busi',mekanik:'Dedi',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'Tunai',tanggalLunas:'2026-12-07',
+       parts:[{barangId:'BRG-007',nama:'Aki GS GTZ-5S',qty:1,harga:245000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'},
+      {id:'SRV-2606',kode:'SRV-2606',tanggal:'2026-12-07',pelanggan:'Fitri Rahmawati',noHp:'0856-2233-4406',kendaraan:'Mio M3',noPolisi:'AB 7890 ZX',keluhan:'Servis rutin, motor brebet, cek dan ganti busi',mekanik:'Dedi',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'Tunai',tanggalLunas:'2026-12-07',
        jasa:[{nama:'Servis Ringan / Tune Up',harga:75000},{nama:'Ganti Busi (Jasa)',harga:10000}],
-       parts:[{barangId:'BRG-d04',nama:'Busi NGK CPR8EA-9',qty:1,harga:25000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'}
+       parts:[{barangId:'BRG-004',nama:'Busi NGK CPR8EA-9',qty:1,harga:25000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'}
     ],
     stokMasuk:[
-      {id:'SM-d01',tanggal:'2026-12-02',barangId:'BRG-d01',jumlah:12,hargaBeli:42000,supplier:'Toko Sinar Jaya Motor',noNota:'INV/2026/1202-011',keterangan:'Restok oli mesin untuk stok bulan Desember',status:'Aktif'},
-      {id:'SM-d02',tanggal:'2026-12-04',barangId:'BRG-d05',jumlah:6,hargaBeli:38000,supplier:'CV Berkah Partindo',noNota:'',keterangan:'Restok kampas rem depan, pembayaran utang ke supplier',status:'Aktif'},
-      {id:'SM-d03',tanggal:'2026-12-07',barangId:'BRG-d04',jumlah:10,hargaBeli:17000,supplier:'Toko Sinar Jaya Motor',noNota:'INV/2026/1207-004',keterangan:'',status:'Aktif'}
+      {id:'SM-101',tanggal:'2026-12-02',barangId:'BRG-001',jumlah:12,hargaBeli:42000,supplier:'Toko Sinar Jaya Motor',noNota:'INV/2026/1202-011',keterangan:'Restok oli mesin untuk stok bulan Desember',status:'Aktif'},
+      {id:'SM-102',tanggal:'2026-12-04',barangId:'BRG-005',jumlah:6,hargaBeli:38000,supplier:'CV Berkah Partindo',noNota:'',keterangan:'Restok kampas rem depan, pembayaran utang ke supplier',status:'Aktif'},
+      {id:'SM-103',tanggal:'2026-12-07',barangId:'BRG-004',jumlah:10,hargaBeli:17000,supplier:'Toko Sinar Jaya Motor',noNota:'INV/2026/1207-004',keterangan:'',status:'Aktif'}
     ],
     stokKeluar:[
-      {id:'SK-d01',tanggal:'2026-12-02',barangId:'BRG-d01',jumlah:1,alasan:'Servis',servisKode:'SRV-2601',keterangan:'Dipakai pada servis SRV-2601 — Budi Santoso',status:'Aktif'},
-      {id:'SK-d02',tanggal:'2026-12-04',barangId:'BRG-d03',jumlah:1,alasan:'Servis',servisKode:'SRV-2604',keterangan:'Dipakai pada servis SRV-2604 — Dewi Lestari',status:'Aktif'},
-      {id:'SK-d03',tanggal:'2026-12-06',barangId:'BRG-d07',jumlah:1,alasan:'Servis',servisKode:'SRV-2605',keterangan:'Dipakai pada servis SRV-2605 — Rudi Hartono',status:'Aktif'},
-      {id:'SK-d04',tanggal:'2026-12-07',barangId:'BRG-d04',jumlah:1,alasan:'Servis',servisKode:'SRV-2606',keterangan:'Dipakai pada servis SRV-2606 — Fitri Rahmawati',status:'Aktif'},
-      {id:'SK-d05',tanggal:'2026-12-03',barangId:'BRG-d09',jumlah:1,alasan:'Terjual',servisKode:'',keterangan:'Dijual langsung ke pelanggan tanpa servis',status:'Aktif'},
-      {id:'SK-d06',tanggal:'2026-12-05',barangId:'BRG-d12',jumlah:1,alasan:'Rusak',servisKode:'',keterangan:'Botol bocor saat penyimpanan di rak',status:'Aktif'}
+      {id:'SK-SRV-2601-1',tanggal:'2026-12-02',barangId:'BRG-001',jumlah:1,alasan:'Servis',servisKode:'SRV-2601',keterangan:'Dipakai pada servis SRV-2601 — Budi Santoso',status:'Aktif'},
+      {id:'SK-SRV-2604-1',tanggal:'2026-12-04',barangId:'BRG-003',jumlah:1,alasan:'Servis',servisKode:'SRV-2604',keterangan:'Dipakai pada servis SRV-2604 — Dewi Lestari',status:'Aktif'},
+      {id:'SK-SRV-2605-1',tanggal:'2026-12-06',barangId:'BRG-007',jumlah:1,alasan:'Servis',servisKode:'SRV-2605',keterangan:'Dipakai pada servis SRV-2605 — Rudi Hartono',status:'Aktif'},
+      {id:'SK-SRV-2606-1',tanggal:'2026-12-07',barangId:'BRG-004',jumlah:1,alasan:'Servis',servisKode:'SRV-2606',keterangan:'Dipakai pada servis SRV-2606 — Fitri Rahmawati',status:'Aktif'},
+      {id:'SK-101',tanggal:'2026-12-03',barangId:'BRG-009',jumlah:1,alasan:'Terjual',servisKode:'',keterangan:'Dijual langsung ke pelanggan tanpa servis',status:'Aktif'},
+      {id:'SK-102',tanggal:'2026-12-05',barangId:'BRG-012',jumlah:1,alasan:'Rusak',servisKode:'',keterangan:'Botol bocor saat penyimpanan di rak',status:'Aktif'}
     ],
     pemasukan:[
-      {id:'PM-d01',tanggal:'2026-12-03',sumber:'Servis',keterangan:'Pembayaran SRV-2601 — Budi Santoso (Honda Beat)',metode:'Transfer',jumlah:145000,servisKode:'SRV-2601',otomatis:true,status:'Aktif'},
-      {id:'PM-d02',tanggal:'2026-12-06',sumber:'Servis',keterangan:'Pembayaran SRV-2605 — Rudi Hartono (NMAX)',metode:'QRIS',jumlah:260000,servisKode:'SRV-2605',otomatis:true,status:'Aktif'},
-      {id:'PM-d03',tanggal:'2026-12-07',sumber:'Servis',keterangan:'Pembayaran SRV-2606 — Fitri Rahmawati (Mio M3)',metode:'Tunai',jumlah:110000,servisKode:'SRV-2606',otomatis:true,status:'Aktif'},
-      {id:'PM-d04',tanggal:'2026-12-02',sumber:'Penjualan Part',keterangan:'Penjualan langsung oli gardan AHM ke pelanggan',metode:'Tunai',jumlah:20000,servisKode:'',otomatis:false,status:'Aktif'},
-      {id:'PM-d05',tanggal:'2026-12-03',sumber:'Penjualan Part',keterangan:'Penjualan langsung ban dalam IRC 80/90-14',metode:'Tunai',jumlah:40000,servisKode:'',otomatis:false,status:'Aktif'},
-      {id:'PM-d06',tanggal:'2026-12-05',sumber:'Penjualan Part',keterangan:'Penjualan langsung filter udara Vario 125',metode:'Transfer',jumlah:45000,servisKode:'',otomatis:false,status:'Aktif'},
-      {id:'PM-d07',tanggal:'2026-12-06',sumber:'Penjualan Part',keterangan:'Penjualan langsung kabel gas Beat',metode:'QRIS',jumlah:38000,servisKode:'',otomatis:false,status:'Aktif'},
-      {id:'PM-d08',tanggal:'2026-12-08',sumber:'Lain-lain',keterangan:'Tambal ban motor pelanggan tanpa servis',metode:'Tunai',jumlah:15000,servisKode:'',otomatis:false,status:'Aktif'}
+      {id:'PM-101',tanggal:'2026-12-03',sumber:'Servis',keterangan:'Pembayaran SRV-2601 — Budi Santoso (Honda Beat)',metode:'Transfer',jumlah:145000,servisKode:'SRV-2601',otomatis:true,status:'Aktif'},
+      {id:'PM-102',tanggal:'2026-12-06',sumber:'Servis',keterangan:'Pembayaran SRV-2605 — Rudi Hartono (NMAX)',metode:'QRIS',jumlah:260000,servisKode:'SRV-2605',otomatis:true,status:'Aktif'},
+      {id:'PM-103',tanggal:'2026-12-07',sumber:'Servis',keterangan:'Pembayaran SRV-2606 — Fitri Rahmawati (Mio M3)',metode:'Tunai',jumlah:110000,servisKode:'SRV-2606',otomatis:true,status:'Aktif'},
+      {id:'PM-104',tanggal:'2026-12-02',sumber:'Penjualan Part',keterangan:'Penjualan langsung oli gardan AHM ke pelanggan',metode:'Tunai',jumlah:20000,servisKode:'',otomatis:false,status:'Aktif'},
+      {id:'PM-105',tanggal:'2026-12-03',sumber:'Penjualan Part',keterangan:'Penjualan langsung ban dalam IRC 80/90-14',metode:'Tunai',jumlah:40000,servisKode:'',otomatis:false,status:'Aktif'},
+      {id:'PM-106',tanggal:'2026-12-05',sumber:'Penjualan Part',keterangan:'Penjualan langsung filter udara Vario 125',metode:'Transfer',jumlah:45000,servisKode:'',otomatis:false,status:'Aktif'},
+      {id:'PM-107',tanggal:'2026-12-06',sumber:'Penjualan Part',keterangan:'Penjualan langsung kabel gas Beat',metode:'QRIS',jumlah:38000,servisKode:'',otomatis:false,status:'Aktif'},
+      {id:'PM-108',tanggal:'2026-12-08',sumber:'Lain-lain',keterangan:'Tambal ban motor pelanggan tanpa servis',metode:'Tunai',jumlah:15000,servisKode:'',otomatis:false,status:'Aktif'}
     ],
     pengeluaran:[
-      {id:'PG-d01',tanggal:'2026-12-02',kategori:'Pembelian Stok',keterangan:'Pembelian stok: Oli Mesin MPX1 0,8 Liter × 12 dari Toko Sinar Jaya Motor',metode:'Tunai',jumlah:504000,penerima:'Toko Sinar Jaya Motor',stokMasukId:'SM-d01',otomatis:true,status:'Aktif'},
-      {id:'PG-d02',tanggal:'2026-12-07',kategori:'Pembelian Stok',keterangan:'Pembelian stok: Busi NGK CPR8EA-9 × 10 dari Toko Sinar Jaya Motor',metode:'Tunai',jumlah:170000,penerima:'Toko Sinar Jaya Motor',stokMasukId:'SM-d03',otomatis:true,status:'Aktif'},
-      {id:'PG-d03',tanggal:'2026-12-02',kategori:'Konsumsi',keterangan:'Konsumsi dan air minum untuk bengkel',metode:'Tunai',jumlah:50000,penerima:'Warung Bu Tini',stokMasukId:'',otomatis:false,status:'Aktif'},
-      {id:'PG-d04',tanggal:'2026-12-03',kategori:'Listrik dan Air',keterangan:'Token listrik bengkel',metode:'Transfer',jumlah:200000,penerima:'PLN',stokMasukId:'',otomatis:false,status:'Aktif'},
-      {id:'PG-d05',tanggal:'2026-12-04',kategori:'Peralatan',keterangan:'Beli kunci pas set dan obeng',metode:'Tunai',jumlah:175000,penerima:'Toko Perkakas Jaya',stokMasukId:'',otomatis:false,status:'Aktif'},
-      {id:'PG-d06',tanggal:'2026-12-05',kategori:'Transportasi',keterangan:'Bensin motor operasional untuk ambil part',metode:'Tunai',jumlah:50000,penerima:'',stokMasukId:'',otomatis:false,status:'Aktif'},
-      {id:'PG-d07',tanggal:'2026-12-06',kategori:'Gaji',keterangan:'Gaji mingguan tim mekanik',metode:'Tunai',jumlah:750000,penerima:'Rian, Dedi, Bima',stokMasukId:'',otomatis:false,status:'Aktif'},
-      {id:'PG-d08',tanggal:'2026-12-08',kategori:'Sewa',keterangan:'Sewa ruko bengkel bulan Desember 2026',metode:'Transfer',jumlah:1500000,penerima:'Pemilik Ruko',stokMasukId:'',otomatis:false,status:'Aktif'}
+      {id:'PG-101',tanggal:'2026-12-02',kategori:'Pembelian Stok',keterangan:'Pembelian stok: Oli Mesin MPX1 0,8 Liter × 12 dari Toko Sinar Jaya Motor',metode:'Tunai',jumlah:504000,penerima:'Toko Sinar Jaya Motor',stokMasukId:'SM-101',otomatis:true,status:'Aktif'},
+      {id:'PG-102',tanggal:'2026-12-07',kategori:'Pembelian Stok',keterangan:'Pembelian stok: Busi NGK CPR8EA-9 × 10 dari Toko Sinar Jaya Motor',metode:'Tunai',jumlah:170000,penerima:'Toko Sinar Jaya Motor',stokMasukId:'SM-103',otomatis:true,status:'Aktif'},
+      {id:'PG-103',tanggal:'2026-12-02',kategori:'Konsumsi',keterangan:'Konsumsi dan air minum untuk bengkel',metode:'Tunai',jumlah:50000,penerima:'Warung Bu Tini',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-104',tanggal:'2026-12-03',kategori:'Listrik dan Air',keterangan:'Token listrik bengkel',metode:'Transfer',jumlah:200000,penerima:'PLN',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-105',tanggal:'2026-12-04',kategori:'Peralatan',keterangan:'Beli kunci pas set dan obeng',metode:'Tunai',jumlah:175000,penerima:'Toko Perkakas Jaya',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-106',tanggal:'2026-12-05',kategori:'Transportasi',keterangan:'Bensin motor operasional untuk ambil part',metode:'Tunai',jumlah:50000,penerima:'',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-107',tanggal:'2026-12-06',kategori:'Gaji',keterangan:'Gaji mingguan tim mekanik',metode:'Tunai',jumlah:750000,penerima:'Rian, Dedi, Bima',stokMasukId:'',otomatis:false,status:'Aktif'},
+      {id:'PG-108',tanggal:'2026-12-08',kategori:'Sewa',keterangan:'Sewa ruko bengkel bulan Desember 2026',metode:'Transfer',jumlah:1500000,penerima:'Pemilik Ruko',stokMasukId:'',otomatis:false,status:'Aktif'}
     ]
   };
 }
