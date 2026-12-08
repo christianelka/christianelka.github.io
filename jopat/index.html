@@ -16,19 +16,19 @@
     <style>
       :root{
         --bg:#F3F4F1; --surface:#FFFFFF; --surface-2:#EBEDE8; --ink:#14181B; --muted:#5C6670;
-        --line:#DCE0DA; --accent:#177245; --accent-dark:#0F5C36; --accent-soft:#E4F4EA; --on-accent:#FFFFFF;
-        --green:#177245; --green-bg:#E4F4EA; --red:#B3261E; --red-bg:#FBEAE8;
-        --amber:#9A6206; --amber-bg:#FBF0D3; --blue:#1D4ED8; --blue-bg:#E7EEFC;
+        --line:#DCE0DA; --accent:#C8102E; --accent-dark:#9E0C24; --accent-soft:#FBEAED; --on-accent:#FFFFFF;
+        --green:#177245; --green-bg:#E4F4EA; --red:#7F1D1D; --red-bg:#F9E9E4;
+        --amber:#9A6206; --amber-bg:#FBF0D3;
         --sidebar:#16191C; --sidebar-ink:#E9ECEA; --sidebar-muted:#9aa3ab;
         --shadow:0 10px 30px rgba(20,24,27,.10);
-        --radius:14px;
+        --radius:12px;
       }
       @media (prefers-color-scheme: dark){
         :root{
           --bg:#0F1214; --surface:#1A1F22; --surface-2:#23292D; --ink:#EDF0EE; --muted:#9AA5AD;
-          --line:#2E363B; --accent:#4CC07E; --accent-dark:#4CC07E; --accent-soft:#173325; --on-accent:#0B1512;
+          --line:#2E363B; --accent:#F26D7D; --accent-dark:#F77F8E; --accent-soft:#3A1E24; --on-accent:#0B1512;
           --green:#4CC07E; --green-bg:#173325; --red:#F08A84; --red-bg:#3A1F1D;
-          --amber:#E5B95C; --amber-bg:#38300F; --blue:#8FB0F5; --blue-bg:#1E2C4D;
+          --amber:#E5B95C; --amber-bg:#38300F;
           --sidebar:#0B0E10; --sidebar-ink:#EDF0EE; --sidebar-muted:#8b959d;
           --shadow:0 10px 30px rgba(0,0,0,.45);
         }
@@ -44,9 +44,9 @@
       .num{font-variant-numeric:tabular-nums}
 
       /* ---------- Login ---------- */
-      .login-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:radial-gradient(900px 500px at 85% -10%,rgba(23,114,69,.16),transparent 60%),var(--bg)}
-      .login-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:2rem 1.75rem;max-width:400px;width:100%}
-      .login-mark{width:56px;height:56px;border-radius:16px;background:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:1rem}
+      .login-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:var(--bg)}
+      .login-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:2rem 1.75rem;max-width:400px;width:100%}
+      .login-mark{width:56px;height:56px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:1rem}
       .login-mark svg{width:30px;height:30px;stroke:var(--on-accent)}
       .login-card h1{font-size:1.45rem;font-weight:800;letter-spacing:-.01em}
       .login-card p.sub{color:var(--muted);margin:.4rem 0 1.25rem}
@@ -59,7 +59,7 @@
       .app{display:grid;grid-template-columns:248px 1fr;min-height:100dvh}
       .sidebar{background:var(--sidebar);color:var(--sidebar-ink);padding:1.25rem .9rem;display:flex;flex-direction:column;gap:.25rem;position:sticky;top:0;height:100dvh;overflow-y:auto}
       .brand{display:flex;align-items:center;gap:.65rem;padding:.2rem .5rem 1.1rem}
-      .brand .mark{width:38px;height:38px;border-radius:11px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+      .brand .mark{width:38px;height:38px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
       .brand .mark svg{width:21px;height:21px;stroke:var(--on-accent)}
       .brand b{font-size:.98rem;line-height:1.15;display:block}
       .brand span{font-size:.72rem;color:var(--sidebar-muted)}
@@ -70,10 +70,10 @@
       .nav-btn.active{background:var(--accent);color:var(--on-accent)}
       .nav-btn .pill{margin-left:auto;background:var(--amber);color:#fff;font-size:.68rem;font-weight:800;border-radius:999px;padding:.08rem .45rem}
       @media (prefers-color-scheme: dark){.nav-btn .pill{color:#241A02}}
-      .nav-btn.active .pill{background:#fff;color:var(--accent-dark)}
+      .nav-btn.active .pill{background:#fff;color:#9E0C24}
       .sidebar-foot{margin-top:auto;padding:.9rem .6rem .2rem;border-top:1px solid rgba(255,255,255,.12);font-size:.78rem;color:var(--sidebar-muted)}
       .mode-badge{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.22rem .65rem;font-size:.72rem;font-weight:800}
-      .mode-local{background:var(--blue-bg);color:var(--blue)}
+      .mode-local{background:var(--surface-2);color:var(--muted)}
       .mode-live{background:var(--green-bg);color:var(--green)}
       .mode-badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
 
@@ -87,7 +87,7 @@
       .drawer-overlay{display:none}
 
       /* ---------- Generic components ---------- */
-      .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border-radius:11px;border:1.5px solid transparent;font-weight:700;font-size:.92rem;padding:.55rem 1.05rem;min-height:2.75rem;text-decoration:none}
+      .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border-radius:10px;border:1.5px solid transparent;font-weight:700;font-size:.92rem;padding:.55rem 1.05rem;min-height:2.75rem;text-decoration:none}
       .btn svg{width:17px;height:17px;stroke:currentColor}
       .btn:disabled{opacity:.5;cursor:not-allowed}
       .btn-primary{background:var(--accent);color:var(--on-accent)}
@@ -97,7 +97,7 @@
       .btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
       .btn-ghost:hover{border-color:var(--accent);color:var(--accent-dark)}
       .btn-danger-ghost{background:var(--surface);border-color:var(--line);color:var(--red)}
-      .btn-sm{min-height:2.4rem;padding:.35rem .75rem;font-size:.85rem;border-radius:9px}
+      .btn-sm{min-height:2.75rem;padding:.35rem .75rem;font-size:.85rem;border-radius:10px}
       .btn-block{width:100%}
       .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.15rem 1.25rem}
       .card h3{font-size:1rem;font-weight:800}
@@ -120,7 +120,6 @@
       .b-green{background:var(--green-bg);color:var(--green)}
       .b-red{background:var(--red-bg);color:var(--red)}
       .b-amber{background:var(--amber-bg);color:var(--amber)}
-      .b-blue{background:var(--blue-bg);color:var(--blue)}
       .b-grey{background:var(--surface-2);color:var(--muted)}
       .b-orange{background:var(--amber-bg);color:var(--amber)}
       .muted{color:var(--muted)} .small{font-size:.85rem} .tiny{font-size:.78rem}
@@ -131,7 +130,7 @@
       th{ text-align:left;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:.7rem .9rem;background:var(--surface-2);border-bottom:1px solid var(--line)}
       td{padding:.75rem .9rem;border-bottom:1px solid var(--line);vertical-align:top;font-size:.92rem}
       tr:last-child td{border-bottom:0}
-      td.money,th.money{text-align:right;font-weight:700;white-space:nowrap}
+      td.money,th.money{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
       .row-actions{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
       .table-wrap{overflow-x:auto;border-radius:var(--radius)}
       .table-wrap table{border:0}
@@ -154,24 +153,24 @@
       /* Modal */
       .modal-back{position:fixed;inset:0;background:rgba(10,12,14,.55);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
       .modal-back.open{display:flex}
-      .modal{background:var(--surface);border-radius:18px;width:100%;max-width:640px;padding:1.4rem;margin:auto 0;box-shadow:var(--shadow)}
+      .modal{background:var(--surface);border-radius:16px;width:100%;max-width:640px;padding:1.4rem;margin:auto 0;box-shadow:var(--shadow)}
       .modal.wide{max-width:780px}
       .modal-head{display:flex;align-items:flex-start;gap:.8rem;margin-bottom:1rem}
       .modal-head h3{font-size:1.15rem;font-weight:800}
-      .modal-head .x{margin-left:auto;background:var(--surface-2);border:0;border-radius:10px;width:40px;height:40px;font-size:1.05rem;color:var(--ink);flex:none}
+      .modal-head .x{margin-left:auto;background:var(--surface-2);border:0;border-radius:10px;width:44px;height:44px;font-size:1.05rem;color:var(--ink);flex:none}
       .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
       .form-grid .full{grid-column:1/-1}
       .field-note{font-size:.78rem;color:var(--muted);margin-top:.25rem}
-      .dyn-row{display:grid;grid-template-columns:1fr 92px 128px 40px;gap:.5rem;margin-bottom:.5rem;align-items:center}
+      .dyn-row{display:grid;grid-template-columns:1fr 92px 128px 44px;gap:.5rem;margin-bottom:.5rem;align-items:center}
       .dyn-row input,.dyn-row select{padding:.45rem .55rem}
-      .dyn-head{display:grid;grid-template-columns:1fr 92px 128px 40px;gap:.5rem;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
-      .icon-btn{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;width:40px;height:44px;font-size:1rem;color:var(--red)}
+      .dyn-head{display:grid;grid-template-columns:1fr 92px 128px 44px;gap:.5rem;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+      .icon-btn{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;width:44px;height:44px;font-size:1rem;color:var(--red)}
       .subtotal-box{background:var(--surface-2);border-radius:12px;padding:.9rem 1rem;margin-top:.6rem}
       .subtotal-box .line{display:flex;justify-content:space-between;font-size:.9rem;padding:.15rem 0}
       .subtotal-box .grand{border-top:1px dashed var(--line);margin-top:.45rem;padding-top:.55rem;font-weight:800;font-size:1.05rem}
 
       /* Nota */
-      .nota{border:1.5px dashed var(--line);border-radius:14px;padding:1.2rem;background:var(--surface)}
+      .nota{border:1.5px dashed var(--line);border-radius:12px;padding:1.2rem;background:var(--surface)}
       .nota table{border:0;background:transparent}
       .nota td{border-bottom:1px dashed var(--line);padding:.45rem .2rem}
       .nota th{background:transparent;border-bottom:1.5px solid var(--line);padding:.4rem .2rem}
@@ -193,15 +192,16 @@
       /* ---------- Interaksi: transisi, hover, fokus keyboard ---------- */
       .btn,.nav-btn,.burger,.drawer-x,.icon-btn,.modal-head .x{transition:background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease}
       input,select,textarea{transition:border-color .2s ease,outline-color .2s ease}
-      .btn-primary:hover{box-shadow:0 4px 14px rgba(23,114,69,.28)}
+      input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+      .btn-primary:hover{box-shadow:0 2px 8px rgba(20,24,27,.12)}
       .btn-ghost:hover,.btn-danger-ghost:hover{box-shadow:0 2px 8px rgba(20,24,27,.08)}
       .card,.stat-card{box-shadow:0 1px 3px rgba(20,24,27,.05)}
       tbody tr{transition:background-color .15s ease}
       tbody tr:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
       button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
       .btn-danger{background:var(--red);color:#fff}
-      .btn-danger:hover{background:#8F1D17}
-      @media (prefers-color-scheme: dark){.btn-danger{background:#B3261E;color:#fff}.btn-danger:hover{background:#93231C}}
+      .btn-danger:hover{background:#5F1414}
+      @media (prefers-color-scheme: dark){.btn-danger{background:#8C2323;color:#fff}.btn-danger:hover{background:#732020}}
       .stats-3{grid-template-columns:repeat(3,1fr)}
       .icon-btn{display:inline-flex;align-items:center;justify-content:center;padding:0}
       .icon-btn svg{width:17px;height:17px;stroke:currentColor}
@@ -222,14 +222,14 @@
         .topbar{padding:.55rem .9rem;flex-wrap:nowrap;gap:.55rem}
         .topbar h2{font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
         .topbar .mode-badge{font-size:.64rem;padding:.16rem .5rem;white-space:nowrap}
-        .topbar .btn-sm{min-height:2.5rem;padding:.35rem .6rem;font-size:.82rem}
+        .topbar .btn-sm{min-height:2.75rem;padding:.35rem .6rem;font-size:.82rem}
         .burger{display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;width:44px;height:44px;min-height:44px;color:var(--ink);flex:none;padding:0}
         .burger svg{width:22px;height:22px;stroke:currentColor}
         .topbar .mode-badge{display:none}
         .drawer{display:flex;flex-direction:column;gap:.25rem;position:fixed;top:0;left:0;bottom:0;width:min(300px,85vw);background:var(--sidebar);color:var(--sidebar-ink);z-index:80;padding:1.1rem .9rem;padding-bottom:max(1.1rem, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease}
         .drawer.open{transform:translateX(0);box-shadow:var(--shadow)}
         .drawer-overlay.open{display:block;position:fixed;inset:0;background:rgba(10,12,14,.55);z-index:75}
-        .drawer-x{margin-left:auto;background:rgba(255,255,255,.08);border:0;border-radius:10px;width:40px;height:40px;min-height:40px;color:var(--sidebar-ink);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+        .drawer-x{margin-left:auto;background:rgba(255,255,255,.08);border:0;border-radius:10px;width:44px;height:44px;min-height:44px;color:var(--sidebar-ink);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
         .drawer-x svg{width:19px;height:19px;stroke:currentColor}
         .content{padding:1rem .9rem;padding-bottom:calc(1.4rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
         .list-row{flex-wrap:wrap}
@@ -239,7 +239,7 @@
         table.resp td .row-actions{justify-content:flex-start;width:100%}
         table.resp td .row-actions .btn{flex:1 1 31%}
         .form-grid{grid-template-columns:1fr}
-        .dyn-row,.dyn-head{grid-template-columns:1fr 64px 100px 40px}
+        .dyn-row,.dyn-head{grid-template-columns:1fr 64px 100px 44px}
         .modal-back{padding:.6rem}
         .modal{padding:1.1rem}
         table.resp thead{display:none}
@@ -255,7 +255,7 @@
         .stat-card .val{font-size:1.05rem}
       }
       @media (prefers-reduced-motion: reduce){
-        .drawer,.btn,.nav-btn,.toast,tbody tr{transition:none}
+        .drawer,.btn,.nav-btn,.toast,tbody tr,.icon-btn,.drawer-x,.modal-head .x,input,select,textarea{transition:none}
         html{scroll-behavior:auto}
       }
     </style>
@@ -464,7 +464,7 @@ function sumBy(arr,fn){ return arr.reduce(function(a,x){ return x.status==='Akti
 function stokKritis(){ return DB.barang.filter(function(b){ return b.aktif && b.stok<=b.stokMin; }); }
 function badgeKerja(st){
   if(st==='Selesai') return '<span class="badge b-green">Selesai</span>';
-  if(st==='Dikerjakan') return '<span class="badge b-blue">Dikerjakan</span>';
+  if(st==='Dikerjakan') return '<span class="badge b-grey">Dikerjakan</span>';
   if(st==='Menunggu Part') return '<span class="badge b-amber">Menunggu Part</span>';
   return '<span class="badge b-grey">Masuk</span>';
 }
@@ -597,7 +597,7 @@ function viewDashboard(){
   }).join('') : '<p class="muted small" style="margin:.4rem 0">'+(DB.barang.length? 'Semua stok aman, belum ada yang di bawah batas minimum.' : 'Belum ada barang di inventaris. Tambah barang pertama lewat halaman Inventaris.')+'</p>';
 
   var isEmptyAll= !DB.barang.length && !DB.servis.some(function(s){return s.status==='Aktif';}) && !DB.pemasukan.some(function(x){return x.status==='Aktif';}) && !DB.pengeluaran.some(function(x){return x.status==='Aktif';});
-  var welcomeHtml= isEmptyAll? '<div class="empty" style="margin-bottom:1rem"><b>Selamat Datang di JPT Garage: Sistem Masih Kosong</b>Belum ada barang, servis, pemasukan, maupun pengeluaran. Mulai dengan menambah barang pertama di Inventaris, atau langsung buat servis pertama. Semua data yang kamu input tersimpan otomatis di perangkat ini.<div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary btn-sm" data-go="inventaris" data-new="1">Tambah Barang Pertama</button><button class="btn btn-ghost btn-sm" data-go="servis" data-new="1">Buat Servis Pertama</button></div></div>' : '';
+  var welcomeHtml= isEmptyAll? '<div class="empty" style="margin-bottom:1rem"><b>Selamat Datang di JPT Garage: Sistem Masih Kosong</b>Belum ada barang, servis, pemasukan, maupun pengeluaran. Mulai dengan menambah barang pertama di Inventaris, atau langsung buat servis pertama. Semua data yang kamu input tersimpan otomatis di perangkat ini. Pakai tombol <b>Servis Baru</b> di bawah, atau buka halaman Inventaris untuk menambah barang pertama.</div>' : '';
 
   var berjalanHtml= berjalan.length? berjalan.map(function(s){
     return '<div class="list-row"><div class="grow"><b>'+esc(s.pelanggan)+'</b> <span class="muted small">· '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+'</span><div class="tiny muted">'+esc(s.kode)+' · '+esc(s.keluhan)+'</div></div>'+badgeKerja(s.statusKerja)+'</div>';
@@ -700,7 +700,7 @@ function viewServis(){
   var adaServis=DB.servis.some(function(s){return s.status==='Aktif';});
   var body= list.length
     ? '<div class="table-wrap"><table class="resp"><thead><tr><th>Servis</th><th>Pelanggan</th><th>Keluhan</th><th>Status Kerja</th><th>Status Bayar</th><th class="money">Total Tagihan</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    : '<div class="empty"><b>'+(adaServis?'Tidak ada servis yang cocok dengan saringan':'Belum ada servis sama sekali')+'</b>'+(adaServis?'Coba ubah kata pencarian atau saringan di atas.':'Buat servis pertama untuk pelanggan yang datang hari ini: jasa, part, stok, dan tagihan tercatat dari satu formulir ini.')+'<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" id="btnNew2">Servis Baru</button></div></div>';
+    : '<div class="empty"><b>'+(adaServis?'Tidak ada servis yang cocok dengan saringan':'Belum ada servis sama sekali')+'</b>'+(adaServis?'Coba ubah kata pencarian atau saringan di atas.':'Buat servis pertama untuk pelanggan yang datang hari ini: jasa, part, stok, dan tagihan tercatat dari satu formulir ini. Tekan tombol <b>Servis Baru</b> di kanan atas.')+'</div>';
 
   return '<div class="toolbar"><div class="grow"><label for="qServis">Cari Servis</label><input id="qServis" placeholder="Nama pelanggan, nomor polisi, atau kode servis…" value="'+esc(state.fServisQ)+'" /></div>'+
   '<div><label for="fBayar">Status Bayar</label><select id="fBayar"><option'+(state.fServisBayar==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisBayar==='Belum Lunas'?' selected':'')+'>Belum Lunas</option><option'+(state.fServisBayar==='Lunas'?' selected':'')+'>Lunas</option></select></div>'+
@@ -1015,7 +1015,7 @@ function viewInventaris(){
     '<td data-label="Aksi"><div class="row-actions"><button class="btn btn-ghost btn-sm" data-editb="'+b.id+'">Ubah</button>'+(b.aktif?'<button class="btn btn-danger-ghost btn-sm" data-nonaktif="'+b.id+'">Nonaktifkan</button>':'<button class="btn btn-ghost btn-sm" data-aktif="'+b.id+'">Aktifkan</button>')+'</div></td></tr>';
   }).join('');
   var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Barang</th><th>Kategori</th><th>Stok</th><th>Status</th><th class="money">Harga Beli</th><th class="money">Harga Jual</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    : '<div class="empty"><b>'+(DB.barang.length?'Tidak ada barang yang cocok':'Belum ada barang di inventaris')+'</b>'+(DB.barang.length?'Coba ubah pencarian atau saringan di atas.':'Tambah barang pertama, misalnya oli, busi, atau kampas rem, supaya bisa dipakai di servis dan stok masuk.')+'<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" id="btnNew2">Tambah Barang</button></div></div>';
+    : '<div class="empty"><b>'+(DB.barang.length?'Tidak ada barang yang cocok':'Belum ada barang di inventaris')+'</b>'+(DB.barang.length?'Coba ubah pencarian atau saringan di atas.':'Tambah barang pertama, misalnya oli, busi, atau kampas rem, supaya bisa dipakai di servis dan stok masuk. Tekan tombol <b>Tambah Barang</b> di kanan atas.')+'</div>';
   return '<div class="toolbar"><div class="grow"><label for="qInv">Cari Barang</label><input id="qInv" placeholder="Nama barang, kode, atau merek…" value="'+esc(state.fInvQ)+'"></div>'+
   '<div><label for="fKat">Kategori</label><select id="fKat"><option>Semua</option>'+KATEGORI_BARANG.map(function(k){return '<option'+(k===state.fInvKat?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>'+
   '<button class="btn btn-ghost toggle-btn" id="tglKritis" aria-pressed="'+state.fInvKritis+'">Hanya Stok Kritis</button>'+
@@ -1080,7 +1080,7 @@ function viewStokMasuk(){
     '<td data-label="Aksi"><div class="row-actions">'+(batal?'':'<button class="btn btn-danger-ghost btn-sm" data-batalsm="'+m.id+'">Batalkan</button>')+'</div></td></tr>';
   }).join('');
   var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th class="money">Harga Beli</th><th class="money">Total</th><th>Supplier</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    : '<div class="empty"><b>Belum ada riwayat stok masuk</b>Catat barang pertama yang datang dari supplier.<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" id="btnNew2">Catat Stok Masuk</button></div></div>';
+    : '<div class="empty"><b>Belum ada riwayat stok masuk</b>Catat barang pertama yang datang dari supplier lewat tombol <b>Catat Stok Masuk</b> di kanan atas.</div>';
   return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Stok Masuk</button></div>'+
   '<p class="small muted" style="margin:0 0 .9rem">Setiap entri menambah stok otomatis. Bila pembayaran ditandai <b>Lunas Tunai</b>, satu baris Pengeluaran kategori Pembelian Stok ikut tercatat. Nomor nota supplier <b>boleh kosong</b>.</p>'+body;
 }
@@ -1138,7 +1138,7 @@ function viewStokKeluar(){
   var list=DB.stokKeluar.slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
   var rows=list.map(function(k){
     var b=barangById(k.barangId); var batal=k.status==='Batal';
-    var alasanBadge= k.alasan==='Servis'? '<span class="badge b-blue">Servis</span>' : k.alasan==='Terjual'? '<span class="badge b-green">Terjual</span>' : k.alasan==='Rusak'? '<span class="badge b-red">Rusak</span>' : '<span class="badge b-grey">'+esc(k.alasan)+'</span>';
+    var alasanBadge= k.alasan==='Servis'? '<span class="badge b-grey">Servis</span>' : k.alasan==='Terjual'? '<span class="badge b-green">Terjual</span>' : k.alasan==='Rusak'? '<span class="badge b-red">Rusak</span>' : '<span class="badge b-grey">'+esc(k.alasan)+'</span>';
     return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal">'+fmtDate(k.tanggal)+'</td>'+
     '<td data-label="Barang"><b>'+esc(b?b.nama:k.barangId)+'</b><br><span class="tiny muted">'+esc(k.keterangan||'')+'</span></td>'+
     '<td data-label="Jumlah"><b class="num">−'+k.jumlah+'</b> '+(b?esc(b.satuan):'')+'</td>'+
@@ -1147,7 +1147,7 @@ function viewStokKeluar(){
     '<td data-label="Aksi"><div class="row-actions">'+(batal||k.alasan==='Servis'?'':'<button class="btn btn-danger-ghost btn-sm" data-batalsk="'+k.id+'">Batalkan</button>')+'</div></td></tr>';
   }).join('');
   var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th>Alasan</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    : '<div class="empty"><b>Belum ada riwayat stok keluar</b>Part yang dipakai servis akan muncul otomatis di sini. Untuk barang yang keluar di luar servis, catat lewat tombol di bawah ini.<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" id="btnNew2">Catat Stok Keluar</button></div></div>';
+    : '<div class="empty"><b>Belum ada riwayat stok keluar</b>Part yang dipakai servis akan muncul otomatis di sini. Untuk barang yang keluar di luar servis, catat lewat tombol <b>Catat Stok Keluar</b> di kanan atas.</div>';
   return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Stok Keluar</button></div>'+
   '<p class="small muted" style="margin:0 0 .9rem">Untuk barang yang keluar <b>di luar servis</b>: terjual langsung, rusak, hilang, atau koreksi stok. Baris beralasan Servis lahir otomatis dari halaman Servis dan tidak dicatat manual di sini. Karena penjualan part rata-rata bersamaan dengan servis, alasan Terjual di sini <b>tidak</b> membuat Pemasukan otomatis. Catat uangnya di halaman Pemasukan bila diterima terpisah.</p>'+body;
 }
@@ -1203,7 +1203,7 @@ function viewPemasukan(){
   var rows=list.map(function(p){
     var batal=p.status==='Batal';
     return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal">'+fmtDate(p.tanggal)+'</td>'+
-    '<td data-label="Keterangan"><b>'+esc(p.keterangan)+'</b>'+(p.otomatis?'<br><span class="badge b-blue">Otomatis dari Servis</span>':'')+'</td>'+
+    '<td data-label="Keterangan"><b>'+esc(p.keterangan)+'</b>'+(p.otomatis?'<br><span class="badge b-grey">Otomatis dari Servis</span>':'')+'</td>'+
     '<td data-label="Sumber">'+esc(p.sumber)+'</td><td data-label="Metode">'+esc(p.metode)+'</td>'+
     '<td data-label="Jumlah" class="money num" style="color:var(--green)">'+fmtRp(p.jumlah)+'</td>'+
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
@@ -1258,7 +1258,7 @@ function viewPengeluaran(){
   var rows=list.map(function(p){
     var batal=p.status==='Batal';
     return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal">'+fmtDate(p.tanggal)+'</td>'+
-    '<td data-label="Keterangan"><b>'+esc(p.keterangan)+'</b>'+(p.otomatis?'<br><span class="badge b-blue">Otomatis dari Stok Masuk</span>':'')+(p.penerima?'<br><span class="tiny muted">Penerima: '+esc(p.penerima)+'</span>':'')+'</td>'+
+    '<td data-label="Keterangan"><b>'+esc(p.keterangan)+'</b>'+(p.otomatis?'<br><span class="badge b-grey">Otomatis dari Stok Masuk</span>':'')+(p.penerima?'<br><span class="tiny muted">Penerima: '+esc(p.penerima)+'</span>':'')+'</td>'+
     '<td data-label="Kategori">'+esc(p.kategori)+'</td><td data-label="Metode">'+esc(p.metode)+'</td>'+
     '<td data-label="Jumlah" class="money num" style="color:var(--red)">'+fmtRp(p.jumlah)+'</td>'+
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
@@ -1374,7 +1374,7 @@ function syncStatusHtml(){
   var last=latestSyncStr();
   var lastLine= last? '<p class="small muted" style="margin:.2rem 0 0">Terakhir Tersinkron: <b>'+esc(fmtSync(last))+'</b></p>' : '<p class="small muted" style="margin:.2rem 0 0">Belum pernah tersinkron dari perangkat ini.</p>';
   if(state.autoSyncing){
-    return '<p class="small" style="margin:.4rem 0 0"><span class="badge b-blue">Sedang Mengirim ke Sheets…</span></p>'+lastLine;
+    return '<p class="small" style="margin:.4rem 0 0"><span class="badge b-grey">Sedang Mengirim ke Sheets…</span></p>'+lastLine;
   }
   if(state.pendingSync>0){
     var offline=(typeof navigator!=='undefined'&&navigator.onLine===false);
@@ -1623,7 +1623,7 @@ function showSyncSummary(){
         '<p class="small" style="background:var(--red-bg);color:var(--red);border-radius:10px;padding:.55rem .8rem;margin-top:.7rem"><b>Peringatan untuk tombol Lanjutkan, Pakai Data Web:</b> web di perangkat ini tidak punya data untuk dikirim, jadi melanjutkan dengan data web tidak akan mengisi perangkat ini. Data yang hanya ada di Sheets tetap hanya ada di Sheets.</p>'+
         '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="syncCancel">Batalkan Sync</button><button class="btn btn-ghost" id="syncGo">Lanjutkan, Pakai Data Web</button><button class="btn btn-primary" id="syncPull">Tarik Data dari Sheets ke Web</button></div>';
       } else {
-        html+='<div style="background:var(--blue-bg);color:var(--blue);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Pilihan Ketiga: Tarik Data dari Sheets ke Web</b><p class="small" style="margin:.3rem 0 0">Data di web yang tidak ada di Sheets <b>akan tetap tersimpan</b> di perangkat ini. Tidak ada data web yang dihapus. Data dari Sheets akan <b>ditambahkan</b> ke web, dan hanya baris dengan ID yang sama yang diperbarui mengikuti versi Sheets.</p></div>'+
+        html+='<div style="background:var(--surface-2);color:var(--ink);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Pilihan Ketiga: Tarik Data dari Sheets ke Web</b><p class="small" style="margin:.3rem 0 0">Data di web yang tidak ada di Sheets <b>akan tetap tersimpan</b> di perangkat ini. Tidak ada data web yang dihapus. Data dari Sheets akan <b>ditambahkan</b> ke web, dan hanya baris dengan ID yang sama yang diperbarui mengikuti versi Sheets.</p></div>'+
         '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="syncCancel">Batalkan Sync</button><button class="btn btn-primary" id="syncGo">Lanjutkan, Pakai Data Web</button><button class="btn btn-ghost" id="syncPull">Tarik Data dari Sheets ke Web</button></div>';
       }
     } else {
@@ -2062,7 +2062,7 @@ function viewPengaturan(){
   '<div class="card"><h3>Sambungkan ke Google Sheets</h3>'+
   '<p class="small muted">Arsitekturnya: halaman ini (di-hosting di GitHub Pages) adalah etalasenya, <b>Google Apps Script</b> adalah perantaranya, dan <b>Google Sheets</b> adalah gudang datanya. Selama URL di bawah kosong, semua data tersimpan di perangkat ini. Isi URL Web App untuk menyambungkan sistem ke Sheets.</p>'+
   '<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Aturan Pemakaian Sheets</b><p class="small" style="margin:.3rem 0 0">Sheets hanya dibaca sebagai laporan. Jangan ubah data langsung di Sheets, semua perubahan hanya lewat sistem ini. Data masuk ke Sheets secara <b>otomatis</b> setiap ada perubahan di web (satu arah, Web ke Sheets). Tombol <b>Sync ke Sheets</b> tetap ada untuk pemeriksaan penuh dan Tarik Data dari Sheets, maksimal 1 kali per hari. Batas itu hanya untuk Sync manual, bukan untuk pengiriman otomatis.</p></div>'+
-  '<div style="background:var(--blue-bg);color:var(--blue);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Peringatan Mode Otomatis</b><p class="small" style="margin:.3rem 0 0">Mode otomatis: bila dua perangkat mengubah data yang sama, yang terakhir disimpan yang dipakai.</p></div>'+
+  '<div style="background:var(--surface-2);color:var(--ink);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Peringatan Mode Otomatis</b><p class="small" style="margin:.3rem 0 0">Mode otomatis: bila dua perangkat mengubah data yang sama, yang terakhir disimpan yang dipakai.</p></div>'+
   '<div class="form-grid" style="margin-top:.8rem"><div class="full"><label for="appsUrl">URL Web App Google Apps Script</label><input id="appsUrl" placeholder="https://script.google.com/macros/s/AKfyc…/exec" value="'+esc(state.appsUrl)+'"><div class="field-note">URL didapat setelah Apps Script di-deploy sebagai Web App.</div></div></div>'+
   '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+((state.mode==='live'&&state.appsUrl)?'<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(latestSyncStr()?' · Terakhir Sync '+esc(fmtSyncShort(latestSyncStr())):'')+'</span>':'<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>')+'</div>'+
   (state.lastTest?'<p class="small" style="margin-top:.6rem">'+esc(state.lastTest)+'</p>':'')+
