@@ -1468,7 +1468,7 @@ function render(){
   saveData();
   var root=document.getElementById('root');
   if(!state.loggedIn){ root.innerHTML=viewLogin(); bindLogin(); return; }
-  var piutangCount=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';}).length;
+  var piutangCount=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas';}).length;
   var navById={}; NAV.forEach(function(n){ navById[n.id]=n; });
   var navHtml=NAV_GROUPS.map(function(g){
     var items=g.items.map(function(id){
@@ -2033,7 +2033,7 @@ function viewDashboard(){
 
   var berjalan=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusKerja!=='Selesai';});
   var kritis=stokKritis().slice().sort(function(a,b){return a.stok-b.stok;});
-  var piutang=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';});
+  var piutang=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas';});
   var piutangTotal=piutang.reduce(function(a,s){return a+totalServis(s);},0);
 
   /* Status tarik data otomatis dari Sheets (perangkat baru): tampil
@@ -2477,9 +2477,11 @@ function viewServis(){
     return true;
   }).slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
 
-  /* Strip Piutang: supaya servis Selesai yang lupa ditandai Lunas
-     tidak menumpuk tanpa terlihat. */
-  var piutang=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';});
+  /* Strip Piutang: semua servis Aktif yang Belum Lunas, berapa pun
+     status kerjanya, supaya yang lupa ditandai Lunas tidak menumpuk
+     tanpa terlihat. Angka ini cocok dengan daftar Servis saat
+     saringan Status Bayar = Belum Lunas. */
+  var piutang=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas';});
   var piutangTotal=piutang.reduce(function(a,s){return a+totalServis(s);},0);
   var tertua=null, tertuaHari=0;
   piutang.forEach(function(s){ var h=umurHari(s.tanggal); if(!tertua||h>tertuaHari){ tertua=s; tertuaHari=h; } });
