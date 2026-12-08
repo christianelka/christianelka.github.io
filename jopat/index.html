@@ -4072,7 +4072,7 @@ function viewPengeluaran(){
     '<td data-label="Metode">'+esc(p.metode)+(p.penerima?'<br><span class="tiny muted">Penerima: '+esc(p.penerima)+'</span>':'')+'</td>'+
     '<td data-label="Jumlah" class="money num" data-order="'+p.jumlah+'"><span style="color:var(--red)">−'+fmtRp(p.jumlah)+'</span></td>'+
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
-    '<td data-label="Aksi">'+(!batal&&!p.otomatis?'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-hapuspg="'+p.id+'">Hapus</button></div>':'')+'</td></tr>';
+    '<td data-label="Aksi">'+(!batal&&!p.otomatis?'<div class="row-actions"><button class="btn btn-ghost btn-sm" data-ubahpg="'+p.id+'">Ubah</button><button class="btn btn-danger-ghost btn-sm" data-hapuspg="'+p.id+'">Hapus</button></div>':'')+'</td></tr>';
   }).join('');
   var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtPengeluaran"><thead><tr><th data-priority="3">Tanggal</th><th data-priority="1">Keterangan</th><th data-priority="4">Kategori</th><th data-priority="5">Metode</th><th class="money" data-priority="2">Jumlah</th><th data-priority="3">Status</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.pengeluaran.length?'Belum ada pengeluaran pada saringan ini':'Belum ada pengeluaran sama sekali')+'</b>'+(DB.pengeluaran.length?'Ubah saringan kategori di atas.':'Catat pengeluaran pertama lewat tombol Catat Pengeluaran. Pembelian stok yang dibayar tunai juga tercatat otomatis dari halaman Stok Masuk.')+'</div>';
@@ -4084,23 +4084,11 @@ function viewPengeluaran(){
 }
 function bindPengeluaran(){
   document.getElementById('fPgKat').addEventListener('change',function(){ state.fPgKat=this.value; renderView(); });
-  document.getElementById('btnNew').addEventListener('click',function(){
-    openModal(modalHead('Catat Pengeluaran','Uang keluar operasional bengkel')+
-    '<form id="pgForm"><div class="form-grid">'+
-    '<div><label for="pgTanggal">Tanggal</label><input id="pgTanggal" type="date" value="'+todayISO()+'" required></div>'+
-    '<div><label for="pgKat">Kategori</label><select id="pgKat">'+KATEGORI_PENGELUARAN.filter(function(k){return k!=='Pembelian Stok';}).map(function(k){return '<option>'+k+'</option>';}).join('')+'</select><div class="field-note">Kategori Pembelian Stok tercatat otomatis dari halaman Stok Masuk.</div></div>'+
-    '<div class="full"><label for="pgKet">Keterangan</label><input id="pgKet" placeholder="Contoh: Token listrik bengkel" required></div>'+
-    '<div><label for="pgMetode">Metode Bayar</label><select id="pgMetode"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Lainnya</option></select></div>'+
-    '<div><label for="pgJumlah">Jumlah (Rp)</label><input id="pgJumlah" type="number" min="0" step="500" required></div>'+
-    '<div class="full"><label for="pgPenerima">Penerima (Boleh Kosong)</label><input id="pgPenerima" placeholder="Contoh: PLN, nama karyawan, nama toko"></div>'+
-    '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Pengeluaran</button></div></form>');
-    document.getElementById('pgForm').addEventListener('submit',function(e){
-      e.preventDefault();
-      var j=+document.getElementById('pgJumlah').value||0; if(j<=0){ toast('Jumlah harus lebih dari nol.',true); return; }
-      DB.pengeluaran.push({id:uid('PG'),tanggal:document.getElementById('pgTanggal').value||todayISO(),kategori:document.getElementById('pgKat').value,keterangan:document.getElementById('pgKet').value.trim(),metode:document.getElementById('pgMetode').value,jumlah:j,penerima:document.getElementById('pgPenerima').value.trim(),stokMasukId:'',otomatis:false,status:'Aktif'});
-      closeModal(); render(); toast('Pengeluaran tercatat: '+fmtRp(j)+'.');
-    });
-  });
+  document.getElementById('btnNew').addEventListener('click',function(){ openPengeluaranForm(); });
+  document.getElementById('view').querySelectorAll('[data-ubahpg]').forEach(function(x){ x.addEventListener('click',function(){
+    var p=null; DB.pengeluaran.forEach(function(y){ if(y.id===x.getAttribute('data-ubahpg')) p=y; });
+    if(p&&!p.otomatis&&p.status!=='Batal') openPengeluaranForm(p);
+  }); });
   document.getElementById('view').querySelectorAll('[data-hapuspg]').forEach(function(x){ x.addEventListener('click',function(){
     var id=x.getAttribute('data-hapuspg');
     confirmDangerModal('Hapus Pengeluaran Ini?','Baris pengeluaran manual ini akan dihapus dari daftar.','Ya, Hapus',function(){
@@ -4110,6 +4098,46 @@ function bindPengeluaran(){
     });
   }); });
   initDataTable('dtPengeluaran',{responsive:{details:{type:'inline',target:1}}});
+}
+/* Formulir Pengeluaran manual, dipakai untuk Catat baru maupun Ubah.
+   Mode Ubah hanya untuk baris manual: isian lama terisi dan saat
+   disimpan baris yang sama diperbarui di tempat — ID tidak berubah,
+   jadi kunci jurnalnya (id#pengeluaran) tetap dan nomor JU yang
+   sudah dibekukan tidak bergeser. Karena jurnal Pengeluaran
+   diturunkan dari barisnya, jurnal langsung mencerminkan nilai baru
+   (jumlah baru, akun beban dari kategori baru lewat
+   bebanAkunDariKategori, dan akun kas/bank dari metode baru lewat
+   kasAkunDariMetode) tanpa sisa nilai lama: tidak ada entri ganda
+   dan tidak ada total lama yang tertinggal di Buku Besar/Neraca.
+   Kategori Pembelian Stok tetap tidak muncul di pilihan kategori:
+   kategori itu hanya tercatat otomatis dari halaman Stok Masuk. */
+function openPengeluaranForm(edit){
+  var isEdit=!!edit;
+  openModal(modalHead(isEdit?'Ubah Pengeluaran':'Catat Pengeluaran',isEdit?'Perbaiki isian pengeluaran manual ini':'Uang keluar operasional bengkel')+
+  '<form id="pgForm"><div class="form-grid">'+
+  '<div><label for="pgTanggal">Tanggal</label><input id="pgTanggal" type="date" value="'+(isEdit?esc(edit.tanggal):todayISO())+'" required></div>'+
+  '<div><label for="pgKat">Kategori</label><select id="pgKat">'+KATEGORI_PENGELUARAN.filter(function(k){return k!=='Pembelian Stok';}).map(function(k){return '<option'+(isEdit&&edit.kategori===k?' selected':'')+'>'+k+'</option>';}).join('')+'</select><div class="field-note">Kategori Pembelian Stok tercatat otomatis dari halaman Stok Masuk.</div></div>'+
+  '<div class="full"><label for="pgKet">Keterangan</label><input id="pgKet" placeholder="Contoh: Token listrik bengkel" value="'+(isEdit?esc(edit.keterangan||''):'')+'" required></div>'+
+  '<div><label for="pgMetode">Metode Bayar</label><select id="pgMetode">'+['Tunai','Transfer','QRIS','Lainnya'].map(function(m){return '<option'+(isEdit&&edit.metode===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select></div>'+
+  '<div><label for="pgJumlah">Jumlah (Rp)</label><input id="pgJumlah" type="number" min="0" step="500" value="'+(isEdit?(+edit.jumlah||''):'')+'" required></div>'+
+  '<div class="full"><label for="pgPenerima">Penerima (Boleh Kosong)</label><input id="pgPenerima" placeholder="Contoh: PLN, nama karyawan, nama toko" value="'+(isEdit?esc(edit.penerima||''):'')+'"></div>'+
+  '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">'+(isEdit?'Simpan Perubahan':'Simpan Pengeluaran')+'</button></div></form>');
+  document.getElementById('pgForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var j=+document.getElementById('pgJumlah').value||0; if(j<=0){ toast('Jumlah harus lebih dari nol.',true); return; }
+    if(isEdit){
+      edit.tanggal=document.getElementById('pgTanggal').value||edit.tanggal;
+      edit.kategori=document.getElementById('pgKat').value;
+      edit.keterangan=document.getElementById('pgKet').value.trim();
+      edit.metode=document.getElementById('pgMetode').value;
+      edit.jumlah=j;
+      edit.penerima=document.getElementById('pgPenerima').value.trim();
+      closeModal(); render(); toast('Pengeluaran diubah: '+fmtRp(j)+'.');
+    }else{
+      DB.pengeluaran.push({id:uid('PG'),tanggal:document.getElementById('pgTanggal').value||todayISO(),kategori:document.getElementById('pgKat').value,keterangan:document.getElementById('pgKet').value.trim(),metode:document.getElementById('pgMetode').value,jumlah:j,penerima:document.getElementById('pgPenerima').value.trim(),stokMasukId:'',otomatis:false,status:'Aktif'});
+      closeModal(); render(); toast('Pengeluaran tercatat: '+fmtRp(j)+'.');
+    }
+  });
 }
 
 /* ============================================================
