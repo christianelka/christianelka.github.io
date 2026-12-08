@@ -5189,16 +5189,26 @@ function startTarikUlang(){
 function pullKeyOf(tab,row){ return tab==='akun'? String((row&&row.kode)||'') : String((row&&row.id)||''); }
 function buildPullEntries(diff){
   var entries=[];
+  /* Servis dan rinciannya adalah SATU kesatuan: entri header servis
+     dan semua entri rinciannya memakai grup yang sama ("srv:<id
+     servis>"), supaya pilihan Pakai Sheets / Pakai Perangkat Ini
+     selalu bergerak bersama — tidak boleh ada hasil gabungan yang
+     headernya dari satu sumber dan rinciannya dari sumber lain. */
+  function grupOf(tab,row){
+    if(tab==='servis') return 'srv:'+pullKeyOf(tab,row);
+    if(tab==='servis_rincian') return 'srv:'+String((row&&row.servis_id)||'');
+    return '';
+  }
   SHEET_TABS.forEach(function(tab){
     var t=diff.tabs[tab]; if(!t) return;
     t.berubah.forEach(function(x){
-      entries.push({tab:tab,key:pullKeyOf(tab,x.row),kind:'beda',nama:sheetRowName(tab,x.row),beda:x.beda,webRow:x.row,choice:'sheets'});
+      entries.push({tab:tab,key:pullKeyOf(tab,x.row),kind:'beda',nama:sheetRowName(tab,x.row),beda:x.beda,webRow:x.row,choice:'sheets',grup:grupOf(tab,x.row)});
     });
     t.sheetsOnly.forEach(function(r){
-      entries.push({tab:tab,key:pullKeyOf(tab,r),kind:'baru',nama:sheetRowName(tab,r),sheetRow:r,choice:'sheets'});
+      entries.push({tab:tab,key:pullKeyOf(tab,r),kind:'baru',nama:sheetRowName(tab,r),sheetRow:r,choice:'sheets',grup:grupOf(tab,r)});
     });
     t.baru.forEach(function(r){
-      entries.push({tab:tab,key:pullKeyOf(tab,r),kind:'lokal',nama:sheetRowName(tab,r),webRow:r,choice:'device'});
+      entries.push({tab:tab,key:pullKeyOf(tab,r),kind:'lokal',nama:sheetRowName(tab,r),webRow:r,choice:'device',grup:grupOf(tab,r)});
     });
   });
   return entries;
@@ -5255,6 +5265,10 @@ function pvCardHtml(e,i){
     opts='<div class="pv-opts" role="radiogroup" aria-label="Pilihan sumber data untuk baris ini">'+
     '<label class="pv-opt'+(e.choice!=='device'?' sel':'')+'"><input type="radio" name="pv-'+i+'" value="sheets" data-pv-idx="'+i+'"'+(e.choice!=='device'?' checked':'')+'><span>Pakai Sheets</span></label>'+
     '<label class="pv-opt'+(e.choice==='device'?' sel':'')+'"><input type="radio" name="pv-'+i+'" value="device" data-pv-idx="'+i+'"'+(e.choice==='device'?' checked':'')+'><span>Pakai Perangkat Ini</span></label></div>';
+    /* Servis dan rinciannya satu kesatuan: pilihan pada kartu mana
+       pun dari servis yang sama mengubah seluruh servis itu. */
+    if(e.tab==='servis') opts+='<p class="tiny muted" style="margin:.45rem 0 0">Pilihan ini berlaku untuk servis ini beserta seluruh rincian jasa dan part-nya.</p>';
+    else if(e.tab==='servis_rincian') opts+='<p class="tiny muted" style="margin:.45rem 0 0">Baris ini adalah rincian dari servis induknya; pilihannya selalu sama dengan pilihan servis itu.</p>';
   }
   return '<div class="pv-card"><div class="pv-head"><div class="grow"><b>'+esc(SHEET_TAB_LABEL[e.tab])+' · '+esc(e.key)+'</b>'+(e.nama?'<div class="tiny muted">'+esc(e.nama)+'</div>':'')+'</div>'+badge+'</div>'+body+opts+'</div>';
 }
@@ -5370,6 +5384,22 @@ function showPullPreview(){
       if(!pullCtx) return;
       var e=pullCtx.entries[+inp.getAttribute('data-pv-idx')];
       if(e) e.choice=inp.value;
+      /* Servis dan rinciannya satu kesatuan: pilihan yang diubah pada
+         header servis berlaku ke semua rinciannya, dan pilihan yang
+         diubah pada satu rincian berlaku ke header dan rincian lain
+         servis itu — data pilihan dan tampilan radionya disamakan. */
+      if(e&&e.grup){
+        pullCtx.entries.forEach(function(o,oi){
+          if(o===e||o.grup!==e.grup||o.kind==='lokal') return;
+          o.choice=inp.value;
+          box.querySelectorAll('[data-pv-idx="'+oi+'"]').forEach(function(inp2){
+            var on2=inp2.value===inp.value;
+            inp2.checked=on2;
+            var lab2=inp2.closest? inp2.closest('label') : null;
+            if(lab2) lab2.classList.toggle('sel',on2);
+          });
+        });
+      }
       var card=inp.closest? inp.closest('.pv-card') : null;
       if(card){
         card.querySelectorAll('.pv-opt').forEach(function(l){ l.classList.remove('sel'); });
@@ -5387,14 +5417,17 @@ function showPullPreview(){
 
 /* Terapkan Pilihan: hanya baris yang dipilih dari Sheets yang
    digabungkan ke perangkat ini (gabung berdasarkan ID, pola yang
-   sama seperti doPullFromSheets tetapi dibatasi pilihan). Baris
-   Rincian Servis yang dipilih menarik servis induknya, karena di
-   web rincian hidup di dalam data servisnya; baris Jurnal yang
-   dipilih menarik entri jurnal manual induknya. Baris yang dipilih
-   dari perangkat tidak disentuh, dan baris yang hanya ada di
-   perangkat ini tidak pernah dihapus. Tarik dicatat dulu ke Sheets
-   (endpoint sync tanpa data) seperti Tarik Data biasa; bila
-   pencatatan itu gagal, tidak ada data yang digabungkan. */
+   sama seperti doPullFromSheets tetapi dibatasi pilihan). Servis
+   digabungkan sebagai SATU kesatuan atomik: header beserta semua
+   rincian jasa/part-nya selalu berasal dari sumber yang sama
+   (pilihan disamakan per servis sebelum penggabungan). Baris
+   jurnal TIDAK PERNAH digabungkan lewat pratinjau ini — Jurnal
+   Umum diturunkan dari transaksi dan jurnal manual perangkat ini
+   sendiri. Baris yang dipilih dari perangkat tidak disentuh, dan
+   baris yang hanya ada di perangkat ini tidak pernah dihapus.
+   Tarik dicatat dulu ke Sheets (endpoint sync tanpa data) seperti
+   Tarik Data biasa; bila pencatatan itu gagal, tidak ada data
+   yang digabungkan. */
 function applyPullChoices(){
   if(!pullCtx) return;
   var ctx=pullCtx; pullCtx=null;
@@ -5409,12 +5442,29 @@ function applyPullChoices(){
   .then(function(r){ return r.json(); }).then(function(sres){
     if(!sres||!sres.ok){ throw new Error('bad'); }
     var pulled=buildWebDataFromSheets(ctx.sheetTabs);
-    /* Rincian Servis yang dipilih menarik servis induknya. */
-    if(Object.keys(sel['servis_rincian']).length){
-      (ctx.sheetTabs.servis_rincian||[]).forEach(function(r){
-        if(sel['servis_rincian'][String(r.id||'')]) sel['servis'][String(r.servis_id||'')]=true;
-      });
-    }
+    /* Pengaman terakhir kesatuan servis: samakan pilihan header dan
+       SEMUA rinciannya per servis sebelum menggabungkan. Bila header
+       dipilih Pakai Sheets, semua rinciannya ikut Pakai Sheets; bila
+       satu rincian dipilih Pakai Sheets, header dan rincian lain
+       servis itu ikut Pakai Sheets. Tidak boleh ada hasil gabungan
+       yang headernya dari Sheets tetapi rinciannya dari perangkat
+       ini, atau sebaliknya. */
+    var rincianPerServis={};
+    (ctx.sheetTabs.servis_rincian||[]).forEach(function(r){
+      var sid=String(r.servis_id||''), rid=String(r.id||'');
+      if(!sid||!rid) return;
+      (rincianPerServis[sid]=rincianPerServis[sid]||[]).push(rid);
+    });
+    Object.keys(rincianPerServis).forEach(function(sid){
+      var pakaiSheets=!!sel['servis'][sid];
+      if(!pakaiSheets){
+        rincianPerServis[sid].forEach(function(rid){ if(sel['servis_rincian'][rid]) pakaiSheets=true; });
+      }
+      if(pakaiSheets){
+        sel['servis'][sid]=true;
+        rincianPerServis[sid].forEach(function(rid){ sel['servis_rincian'][rid]=true; });
+      }
+    });
     var applied=0;
     function mergeSel(arr,rows,keyFn,tab){
       rows.forEach(function(row){
@@ -5441,18 +5491,13 @@ function applyPullChoices(){
     });
     if(!Array.isArray(DB.akun)) DB.akun=[];
     mergeSel(DB.akun,pulled.akun,function(x){ return String(x.kode||''); },'akun');
-    /* Jurnal: pilihan tercatat per baris jurnal ("<id entri>-<nomor
-       baris>"); yang digabungkan adalah entri jurnal manual induknya. */
-    if(!Array.isArray(DB.jurnalManual)) DB.jurnalManual=[];
-    pulled.jurnalManual.forEach(function(row){
-      var hit=false;
-      Object.keys(sel['jurnal']).forEach(function(k){ if(k===row.id||k.indexOf(row.id+'-')===0) hit=true; });
-      if(!hit) return;
-      var idx=-1;
-      for(var i=0;i<DB.jurnalManual.length;i++){ if(DB.jurnalManual[i].id===row.id){ idx=i; break; } }
-      if(idx>=0) DB.jurnalManual[idx]=row; else DB.jurnalManual.push(row);
-      applied++;
-    });
+    /* Jurnal TIDAK PERNAH digabungkan lewat pratinjau ini: pilihan
+       apa pun di pratinjau tidak boleh memasukkan baris jurnal ke
+       perangkat ini. Jurnal Umum tetap diturunkan dari transaksi
+       dan jurnal manual yang dibuat di perangkat ini sendiri, jadi
+       pratinjau tidak menambah dan tidak menduplikasi entri jurnal
+       manual. (Perbandingan isi pratinjau pun sudah menolkan tab
+       jurnal, jadi tidak ada kartu baris jurnal yang tampil.) */
     mergeSel(JASA_BAKU,pulled.jasaBaku,byId,'jasa_baku');
     mergeSel(MEKANIK,pulled.mekanik,byId,'mekanik');
     /* Nomor jurnal yang sudah terbit di Sheets dipakai apa adanya
