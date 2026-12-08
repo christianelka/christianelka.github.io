@@ -996,7 +996,7 @@ function seedAkunBaku(){
 }
 
 function emptyData(){
-  return {barang:[],servis:[],stokMasuk:[],stokKeluar:[],pemasukan:[],pengeluaran:[],akun:null,jurnalManual:[],terhapus:[]};
+  return {barang:[],servis:[],stokMasuk:[],stokKeluar:[],pemasukan:[],pengeluaran:[],akun:null,jurnalManual:[],terhapus:[],nomorJurnal:{}};
 }
 
 var DB=emptyData();
@@ -1208,8 +1208,9 @@ function loadData(){
     var s=JSON.parse(raw); if(!s) return;
     if(s.DB){
       DB=emptyData();
-      ['barang','servis','stokMasuk','stokKeluar','pemasukan','pengeluaran','akun','jurnalManual','terhapus'].forEach(function(k){
-        if(Array.isArray(s.DB[k])) DB[k]=s.DB[k];
+      ['barang','servis','stokMasuk','stokKeluar','pemasukan','pengeluaran','akun','jurnalManual','terhapus','nomorJurnal'].forEach(function(k){
+        if(k==='nomorJurnal'){ if(s.DB[k]&&typeof s.DB[k]==='object'&&!Array.isArray(s.DB[k])) DB[k]=s.DB[k]; }
+        else if(Array.isArray(s.DB[k])) DB[k]=s.DB[k];
       });
       DB.servis.forEach(function(sv){ if(sv.tanggalLunas===undefined) sv.tanggalLunas=''; if(sv.metodeBayar===undefined) sv.metodeBayar=''; });
     }
@@ -1247,6 +1248,11 @@ loadData();
    pengguna menghapus semua akun), daftar itu yang dipakai. */
 if(!Array.isArray(DB.akun)) DB.akun=seedAkunBaku();
 if(!Array.isArray(DB.jurnalManual)) DB.jurnalManual=[];
+/* Peta nomor jurnal persisten (kunci entri jurnal otomatis/storno
+   -> nomor JU-YYMM-NNN yang sudah dibekukan). Data lama belum
+   punya peta ini: mulai dari peta kosong, lalu getAllJurnal()
+   mengisinya sekali mengikuti urutan tampil sekarang. */
+if(!DB.nomorJurnal||typeof DB.nomorJurnal!=='object'||Array.isArray(DB.nomorJurnal)) DB.nomorJurnal={};
 /* ID tetap untuk Jasa Baku dan Mekanik: kunci baris kedua daftar
    ini pada tab jasa_baku dan mekanik di Google Sheets. ID hanya
    diberikan sekali — saat data lama yang belum ber-ID dimuat atau
@@ -3209,10 +3215,38 @@ function jurnalOtomatis(){
   });
   return entries;
 }
+/* Nomor jurnal berikutnya untuk bulan dari tanggal yang diberikan:
+   nomor terbesar yang SUDAH tersimpan untuk bulan itu ditambah
+   satu. Yang dihitung adalah semua nilai di peta DB.nomorJurnal
+   (jurnal otomatis dan storno) dan m.noJurnal tiap jurnal manual.
+   Nomor yang sudah tersimpan tidak pernah dipakai ulang, jadi
+   nomor baru selalu berada sesudah nomor terbesar bulannya. */
+function nomorJurnalBerikutnya(tanggal){
+  var mk=monthKey(normalizeISODate(tanggal)||todayISO());
+  var prefix='JU-'+mk.slice(2,4)+mk.slice(5,7)+'-';
+  var max=0;
+  function pertimbangkan(no){
+    if(typeof no!=='string'||no.indexOf(prefix)!==0) return;
+    var n=parseInt(no.slice(prefix.length),10);
+    if(!isNaN(n)&&n>max) max=n;
+  }
+  if(DB.nomorJurnal&&typeof DB.nomorJurnal==='object') Object.keys(DB.nomorJurnal).forEach(function(k){ pertimbangkan(DB.nomorJurnal[k]); });
+  (Array.isArray(DB.jurnalManual)?DB.jurnalManual:[]).forEach(function(m){ if(m) pertimbangkan(m.noJurnal); });
+  var seq=max+1;
+  return prefix+(seq<10?'00':(seq<100?'0':''))+seq;
+}
 /* Semua jurnal (otomatis + storno + manual), terurut tanggal lalu
-   kunci, dengan nomor JU-YYMM-001 berurutan per bulan. Nomor
-   dihitung dari urutan ini, jadi sama di semua perangkat dan sama
-   dengan yang dikirim ke Sheets. */
+   kunci. Nomor JU-YYMM-NNN TIDAK dihitung ulang dari urutan tampil:
+   nomor ditetapkan SEKALI lalu disimpan persisten — jurnal otomatis
+   dan storno di peta DB.nomorJurnal (kunci entri -> nomor, storno
+   berkunci sendiri sehingga bernomor sendiri), jurnal manual di
+   m.noJurnal objeknya sendiri. Entri yang belum punya nomor
+   tersimpan — termasuk semua jurnal lama pada jalan pertama
+   sesudah perbaikan ini — diberi nomor berikutnya untuk bulannya
+   mengikuti urutan tampil yang sudah diurutkan ini, lalu langsung
+   disimpan lewat saveData() supaya selamat dari muat ulang.
+   Sesudah itu nomornya beku: menambah atau mengubah transaksi
+   tidak pernah menggeser nomor yang sudah diterbitkan. */
 function getAllJurnal(){
   var entries=jurnalOtomatis();
   (Array.isArray(DB.jurnalManual)?DB.jurnalManual:[]).forEach(function(m){
@@ -3223,13 +3257,32 @@ function getAllJurnal(){
     if(a.tanggal!==b.tanggal) return a.tanggal<b.tanggal?-1:1;
     return a.key<b.key?-1:(a.key>b.key?1:0);
   });
-  var perBulan={};
+  if(!DB.nomorJurnal||typeof DB.nomorJurnal!=='object'||Array.isArray(DB.nomorJurnal)) DB.nomorJurnal={};
+  var adaNomorBaru=false;
   entries.forEach(function(e){
-    var mk=monthKey(e.tanggal);
-    perBulan[mk]=(perBulan[mk]||0)+1;
-    var seq=perBulan[mk];
-    e.noJurnal='JU-'+mk.slice(2,4)+mk.slice(5,7)+'-'+(seq<10?'00':(seq<100?'0':''))+seq;
+    var no='';
+    if(e.jenis==='manual'){
+      var mm=null;
+      (Array.isArray(DB.jurnalManual)?DB.jurnalManual:[]).forEach(function(x){ if(x.id===e.manualId) mm=x; });
+      no=(mm&&mm.noJurnal)||'';
+      if(!no){
+        no=nomorJurnalBerikutnya(e.tanggal);
+        if(mm){ mm.noJurnal=no; adaNomorBaru=true; }
+      }
+    } else {
+      no=DB.nomorJurnal[e.key]||'';
+      if(!no){
+        no=nomorJurnalBerikutnya(e.tanggal);
+        DB.nomorJurnal[e.key]=no; adaNomorBaru=true;
+      }
+    }
+    e.noJurnal=no;
   });
+  /* Nomor yang baru ditetapkan disimpan SEKARANG juga, bukan hanya
+     di memori: nomor harus selamat dari muat ulang halaman, dan
+     perubahan ini ikut terkirim ke Sheets lewat Sync seperti
+     perubahan data lainnya. */
+  if(adaNomorBaru) saveData();
   return entries;
 }
 
@@ -3595,9 +3648,14 @@ function openJurnalForm(m){
     if(edit){
       var t=null;
       DB.jurnalManual.forEach(function(x){ if(x.id===m.id) t=x; });
+      /* Nomor jurnal yang sudah dibekukan TIDAK disentuh saat
+         mengubah jurnal manual — tetap apa adanya walau tanggalnya
+         dipindah ke bulan lain. */
       if(t){ t.tanggal=tanggal; t.keterangan=ket; t.lines=ls; }
     } else {
-      DB.jurnalManual.push({id:uid('JM'),tanggal:tanggal,keterangan:ket,lines:ls});
+      /* Jurnal manual BARU: nomornya ditetapkan sekali di sini dan
+         disimpan di objeknya sendiri (m.noJurnal). */
+      DB.jurnalManual.push({id:uid('JM'),tanggal:tanggal,keterangan:ket,lines:ls,noJurnal:nomorJurnalBerikutnya(tanggal)});
     }
     closeModal(); render(); toast('Jurnal manual tersimpan di Jurnal Umum.');
   });
@@ -4599,7 +4657,11 @@ function buildWebDataFromSheets(tabs){
     if(sheetStrVal(r.jenis)!=='manual') return;
     var lid=sheetStrVal(r.id), cut=lid.lastIndexOf('-');
     var eid=cut>0? lid.slice(0,cut) : lid;
-    if(!manualById[eid]){ manualById[eid]={id:eid,tanggal:normalizeISODate(r.tanggal),keterangan:sheetStrVal(r.keterangan),lines:[]}; manualOrder.push(eid); }
+    if(!manualById[eid]){ manualById[eid]={id:eid,tanggal:normalizeISODate(r.tanggal),keterangan:sheetStrVal(r.keterangan),lines:[],noJurnal:''}; manualOrder.push(eid); }
+    /* Nomor jurnal manual ikut dibawa dari kolom no_jurnal Sheets:
+       jurnal manual yang diimpor memakai nomor yang sudah terbit
+       di sana, bukan nomor baru dari perangkat ini. */
+    if(!manualById[eid].noJurnal) manualById[eid].noJurnal=sheetStrVal(r.no_jurnal);
     manualById[eid].lines.push({akun:sheetStrVal(r.akun_kode),debit:sheetNum(r.debit),kredit:sheetNum(r.kredit)});
   });
   manualOrder.forEach(function(eid){ if(manualById[eid].lines.length) out.jurnalManual.push(manualById[eid]); });
@@ -4637,6 +4699,29 @@ function buildWebDataFromSheets(tabs){
     });
   });
   return out;
+}
+
+/* Nomor jurnal dari Sheets: baris tab jurnal ber-ID
+   "<kunci entri>-<nomor baris>" dan berkolom no_jurnal. Bila entri
+   jurnal di perangkat ini belum punya nomor tersimpan tetapi
+   Sheets sudah punya, nomor Sheets itulah yang dipakai — jangan
+   tetapkan nomor baru. Untuk jurnal otomatis dan storno, nomor
+   diisi ke peta DB.nomorJurnal; jurnal manual membawa nomornya
+   sendiri lewat objek hasil buildWebDataFromSheets() (m.noJurnal).
+   Nomor lokal yang sudah ada TIDAK pernah ditimpa. */
+function terapkanNomorJurnalDariSheets(tabs){
+  if(!tabs||!Array.isArray(tabs.jurnal)) return;
+  if(!DB.nomorJurnal||typeof DB.nomorJurnal!=='object'||Array.isArray(DB.nomorJurnal)) DB.nomorJurnal={};
+  tabs.jurnal.forEach(function(r){
+    if(!r) return;
+    if(sheetStrVal(r.jenis)==='manual') return; /* nomor manual menempel di objek jurnal manualnya */
+    var no=sheetStrVal(r.no_jurnal);
+    if(!no) return;
+    var lid=sheetStrVal(r.id), cut=lid.lastIndexOf('-');
+    var key=cut>0? lid.slice(0,cut) : lid;
+    if(!key) return;
+    if(!DB.nomorJurnal[key]) DB.nomorJurnal[key]=no;
+  });
 }
 
 function doPullFromSheets(){
@@ -4694,6 +4779,9 @@ function doPullFromSheets(){
         mergeInto(JASA_BAKU,pulled.jasaBaku,byId);
         mergeInto(MEKANIK,pulled.mekanik,byId);
       }
+      /* Nomor jurnal yang sudah terbit di Sheets dipakai apa
+         adanya bila perangkat ini belum punya nomor tersimpan. */
+      terapkanNomorJurnalDariSheets(res.tabs);
       /* ID acak yang ikut tertarik dari Sheets (peninggalan kode
          lama di perangkat lain) langsung diseragamkan di sini;
          hasilnya diantrekan ke Sync otomatis di bawah supaya
@@ -5045,6 +5133,9 @@ function applyPullChoices(){
     });
     mergeSel(JASA_BAKU,pulled.jasaBaku,byId,'jasa_baku');
     mergeSel(MEKANIK,pulled.mekanik,byId,'mekanik');
+    /* Nomor jurnal yang sudah terbit di Sheets dipakai apa adanya
+       bila perangkat ini belum punya nomor tersimpan. */
+    terapkanNomorJurnalDariSheets(ctx.sheetTabs);
     /* ID acak yang ikut tertarik dari Sheets langsung diseragamkan,
        sama seperti Tarik Data biasa. */
     var migIdBerubah=(typeof migrateSemuaId==='function')?migrateSemuaId():false;
@@ -5192,6 +5283,9 @@ function maybeAutoPull(){
       DB.jurnalManual=pulled.jurnalManual;
       if(pulled.jasaBaku.length) JASA_BAKU=pulled.jasaBaku;
       if(pulled.mekanik.length) MEKANIK=pulled.mekanik;
+      /* Nomor jurnal yang sudah terbit di Sheets dipakai apa
+         adanya bila perangkat ini belum punya nomor tersimpan. */
+      terapkanNomorJurnalDariSheets(res.tabs);
       /* Sama seperti Tarik Data manual: ID acak dari Sheets
          diseragamkan, lalu hasilnya diantrekan ke Sync otomatis. */
       var migIdBerubah=(typeof migrateSemuaId==='function')?migrateSemuaId():false;
