@@ -816,7 +816,37 @@ function fmtDayShort(iso){
 }
 function monthKey(iso){ return (iso||'').slice(0,7); }
 function thisMonth(){ return todayISO().slice(0,7); }
-function uid(p){ return p+'-'+Date.now().toString(36)+'-'+Math.floor(Math.random()*100000); }
+/* ---------- ID berurutan per jenis ----------
+   Semua ID dibuat berurutan dari nomor tertinggi yang sudah ada
+   di data — bukan lagi acak dari waktu + huruf acak seperti kode
+   lama (yang menghasilkan ID seperti SRV-mxehijli-51847 dan
+   PM-mxemo4xb-56762). Polanya: Servis SRV-NNNN, Barang BRG-NNN,
+   Stok Masuk SM-NNN, Stok Keluar manual SK-NNN, Pemasukan PM-NNN,
+   Pengeluaran PG-NNN, Jurnal Manual JM-NNN. Nomor dihitung ulang
+   dari data setiap kali ID dibuat, jadi tidak pernah bentrok
+   dengan data lama — termasuk data yang baru ditarik dari Sheets.
+   Stok Keluar dari servis tidak memakai uid: ID-nya mengikuti
+   kode servisnya (SK-SRV-2601-1, dan seterusnya). */
+function seqMaxNum(list,re){
+  var max=0;
+  (list||[]).forEach(function(x){ var m=String((x&&x.id)||'').match(re); if(m) max=Math.max(max,parseInt(m[1],10)); });
+  return max;
+}
+function seqId(list,prefix,pad,re){
+  var s=String(seqMaxNum(list,re)+1);
+  while(s.length<pad) s='0'+s;
+  return prefix+'-'+s;
+}
+function uid(p){
+  if(p==='SRV') return nextServisKode();
+  if(p==='BRG') return seqId(DB.barang,'BRG',3,/^BRG-(\d+)$/);
+  if(p==='SM') return seqId(DB.stokMasuk,'SM',3,/^SM-(\d+)$/);
+  if(p==='SK') return seqId(DB.stokKeluar,'SK',3,/^SK-(\d+)$/);
+  if(p==='PM') return seqId(DB.pemasukan,'PM',3,/^PM-(\d+)$/);
+  if(p==='PG') return seqId(DB.pengeluaran,'PG',3,/^PG-(\d+)$/);
+  if(p==='JM') return seqId(DB.jurnalManual,'JM',3,/^JM-(\d+)$/);
+  return p+'-001';
+}
 function toast(msg,isErr){
   var t=document.getElementById('toast');
   t.textContent=msg; t.className='toast show'+(isErr?' err':'');
@@ -953,7 +983,7 @@ var DEFAULT_APPS_URL='https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q
    GitHub Pages, nomor/waktu build di HP akan berbeda dari yang
    terbaru — pengguna bisa memastikan HP-nya sudah memuat versi ini
    (Tom Select menggantikan Select2 + waktu Sync Asia/Jakarta). */
-var BUILD_VERSION='Build 8 Desember 2026, Pukul 21.03 WIB';
+var BUILD_VERSION='Build 8 Desember 2026, Pukul 21.42 WIB';
 var hadSavedRecord=false;
 /* Foto data terakhir yang tersimpan di perangkat. Bila isi DB berbeda
    dari foto ini saat saveData() dipanggil, berarti ada perubahan data
@@ -1040,8 +1070,8 @@ if(!Array.isArray(DB.jurnalManual)) DB.jurnalManual=[];
    harga diubah, supaya Sync mengenali baris yang sama. Jasa Baku
    lama juga belum punya status aktif: bawaan dianggap aktif. */
 function nextListId(list,prefix){
-  var max=0;
-  (list||[]).forEach(function(x){ var m=String((x&&x.id)||'').match(/(\d+)$/); if(m) max=Math.max(max,parseInt(m[1],10)); });
+  var max=0, re=new RegExp('^'+prefix+'-(\\d+)$');
+  (list||[]).forEach(function(x){ var m=String((x&&x.id)||'').match(re); if(m) max=Math.max(max,parseInt(m[1],10)); });
   return prefix+'-'+String(max+1).padStart(3,'0');
 }
 function ensureJasaMekanikIds(){
@@ -1056,6 +1086,97 @@ function ensureJasaMekanikIds(){
   });
 }
 ensureJasaMekanikIds();
+/* ============================================================
+   MIGRASI ID ACAK -> ID BERURUTAN
+   Kode lama membuat ID dari waktu + huruf acak (contoh
+   SRV-mxehijli-51847, SRV-mxehxeyw-16595, PM-mxemo4xb-56762).
+   Fungsi ini mengganti semua ID yang tidak mengikuti pola
+   berurutan menjadi nomor berurutan berikutnya per jenis,
+   diurutkan dari yang paling dulu dibuat (berdasarkan tanggal,
+   lalu urutan data). Semua baris yang menunjuk ke ID lama ikut
+   diganti: servis_id pada rincian servis mengikuti id servis
+   (dibuat ulang dari id saat Sync), servisKode di Stok Keluar
+   dan Pemasukan, stokMasukId di Pengeluaran, barangId di Stok
+   Masuk / Stok Keluar / rincian part Servis, dan sumber Jurnal
+   otomatis mengikuti sendiri karena jurnal dibuat dari kode/ID
+   servis, stok masuk, pemasukan, dan pengeluaran. ID Stok
+   Keluar yang menempel kode servis lama (SK-SRV-...-N) dibangun
+   ulang mengikuti kode servis barunya. Migrasi aman diulang
+   (idempotent): ID yang sudah berurutan tidak diubah lagi.
+   Mengembalikan true bila ada ID yang diganti.
+   ============================================================ */
+function migrateSemuaId(){
+  var changed=false;
+  var SRV_RE=/^SRV-\d+$/;
+  function byTanggal(list){
+    return list.map(function(x,i){ return {x:x,i:i}; }).sort(function(a,b){
+      var ta=String(a.x.tanggal||''), tb=String(b.x.tanggal||'');
+      if(ta!==tb) return ta<tb?-1:1;
+      return a.i-b.i;
+    }).map(function(w){ return w.x; });
+  }
+  function migList(list,re,gen,map){
+    var sisa=byTanggal((list||[]).filter(function(x){ return !re.test(String((x&&x.id)||'')); }));
+    sisa.forEach(function(x){ var baru=gen(); if(x.id) map[x.id]=baru; x.id=baru; changed=true; });
+  }
+  /* --- Servis: id dan kode disamakan ke pola SRV-NNNN --- */
+  var mapServis={};
+  DB.servis.forEach(function(s){
+    var idOk=SRV_RE.test(String(s.id||'')), kodeOk=SRV_RE.test(String(s.kode||''));
+    if(kodeOk&&String(s.id||'')!==String(s.kode||'')){ if(s.id) mapServis[s.id]=s.kode; s.id=s.kode; changed=true; }
+    else if(idOk&&!kodeOk){ if(s.kode) mapServis[s.kode]=s.id; s.kode=s.id; changed=true; }
+  });
+  byTanggal(DB.servis.filter(function(s){ return !SRV_RE.test(String(s.kode||'')); })).forEach(function(s){
+    var baru=nextServisKode();
+    if(s.id) mapServis[s.id]=baru;
+    if(s.kode) mapServis[s.kode]=baru;
+    s.id=baru; s.kode=baru; changed=true;
+  });
+  /* --- Barang, Stok Masuk: peta lama->baru untuk penunjuk --- */
+  var mapBarang={};
+  migList(DB.barang,/^BRG-\d+$/,function(){ return seqId(DB.barang,'BRG',3,/^BRG-(\d+)$/); },mapBarang);
+  var mapSM={};
+  migList(DB.stokMasuk,/^SM-\d+$/,function(){ return seqId(DB.stokMasuk,'SM',3,/^SM-(\d+)$/); },mapSM);
+  /* --- Stok Keluar: ID yang menempel kode servis lama dibangun
+     ulang dulu, sisanya yang acak menjadi SK-NNN berurutan.
+     Pola sah: SK-NNN (manual) dan SK-SRV-NNNN-N (dari servis). --- */
+  DB.stokKeluar.forEach(function(k){
+    var m=String(k.id||'').match(/^SK-(SRV-.+)-(\d+)$/);
+    if(m&&mapServis[m[1]]){ k.id='SK-'+mapServis[m[1]]+'-'+m[2]; changed=true; }
+  });
+  migList(DB.stokKeluar,/^(SK-\d+|SK-SRV-\d+-\d+)$/,function(){ return seqId(DB.stokKeluar,'SK',3,/^SK-(\d+)$/); },{});
+  /* --- Pemasukan, Pengeluaran, Jurnal Manual --- */
+  migList(DB.pemasukan,/^PM-\d+$/,function(){ return seqId(DB.pemasukan,'PM',3,/^PM-(\d+)$/); },{});
+  migList(DB.pengeluaran,/^PG-\d+$/,function(){ return seqId(DB.pengeluaran,'PG',3,/^PG-(\d+)$/); },{});
+  if(!Array.isArray(DB.jurnalManual)) DB.jurnalManual=[];
+  migList(DB.jurnalManual,/^JM-\d+$/,function(){ return seqId(DB.jurnalManual,'JM',3,/^JM-(\d+)$/); },{});
+  /* --- Jasa Baku & Mekanik: pola sah JSA-NNN / MEK-NNN --- */
+  JASA_BAKU.forEach(function(j){ if(j&&!/^JSA-\d+$/.test(String(j.id||''))){ j.id=nextListId(JASA_BAKU,'JSA'); changed=true; } });
+  MEKANIK.forEach(function(m){ if(m&&!/^MEK-\d+$/.test(String(m.id||''))){ m.id=nextListId(MEKANIK,'MEK'); changed=true; } });
+  /* --- Perbarui semua penunjuk ke ID lama --- */
+  function gantiTeks(v,map){
+    var s=String(v||'');
+    Object.keys(map).forEach(function(lama){ if(lama&&s.indexOf(lama)>=0) s=s.split(lama).join(map[lama]); });
+    return s;
+  }
+  DB.servis.forEach(function(s){ (s.parts||[]).forEach(function(p){ if(mapBarang[p.barangId]){ p.barangId=mapBarang[p.barangId]; changed=true; } }); });
+  DB.stokMasuk.forEach(function(m){ if(mapBarang[m.barangId]){ m.barangId=mapBarang[m.barangId]; changed=true; } });
+  DB.stokKeluar.forEach(function(k){
+    if(mapBarang[k.barangId]){ k.barangId=mapBarang[k.barangId]; changed=true; }
+    if(k.servisKode&&mapServis[k.servisKode]){
+      var lamaKode=k.servisKode, baruKode=mapServis[lamaKode];
+      if(String(k.id||'').indexOf('SK-'+lamaKode+'-')===0) k.id='SK-'+baruKode+'-'+String(k.id).slice(('SK-'+lamaKode+'-').length);
+      k.servisKode=baruKode; changed=true;
+    }
+    if(k.keterangan){ var nk=gantiTeks(k.keterangan,mapServis); if(nk!==k.keterangan){ k.keterangan=nk; changed=true; } }
+  });
+  DB.pemasukan.forEach(function(p){
+    if(p.servisKode&&mapServis[p.servisKode]){ p.servisKode=mapServis[p.servisKode]; changed=true; }
+    if(p.keterangan){ var nk=gantiTeks(p.keterangan,mapServis); if(nk!==p.keterangan){ p.keterangan=nk; changed=true; } }
+  });
+  DB.pengeluaran.forEach(function(p){ if(p.stokMasukId&&mapSM[p.stokMasukId]){ p.stokMasukId=mapSM[p.stokMasukId]; changed=true; } });
+  return changed;
+}
 /* Perangkat yang belum pernah menyimpan apa pun: pakai URL Apps
    Script bawaan, supaya tarik data otomatis dari Sheets bisa jalan
    tanpa pengguna menempel URL dulu. */
@@ -1064,6 +1185,12 @@ if(!hadSavedRecord && !state.appsUrl) state.appsUrl=DEFAULT_APPS_URL;
    dulu; baris ini menjaga state dan atribut tetap sejalan). */
 document.documentElement.setAttribute('data-theme',state.theme);
 lastSavedSnapshot=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU,MEKANIK:MEKANIK});
+/* Migrasi ID acak peninggalan kode lama, jalan saat data dimuat.
+   Bila ada ID yang diganti, saveData() mencatatnya sebagai
+   perubahan yang menunggu Sync — pengiriman otomatis mengirim
+   ID baru ke Sheets seperti perubahan biasa, supaya Sheets dan
+   perangkat lain ikut memakai ID berurutan. */
+if(migrateSemuaId()) saveData();
 
 /* ---------- Helper data ---------- */
 function barangById(id){ for(var i=0;i<DB.barang.length;i++) if(DB.barang[i].id===id) return DB.barang[i]; return null; }
@@ -1085,7 +1212,14 @@ function badgeBayar(st){
   return st==='Lunas' ? '<span class="badge b-green">Lunas</span>' : '<span class="badge b-amber">Belum Lunas</span>';
 }
 function nextServisKode(){
-  var max=2600; DB.servis.forEach(function(s){ var n=parseInt((s.kode||'').replace(/\D/g,''),10); if(n>max) max=n; });
+  /* Hanya kode/ID yang persis berpola SRV-NNNN yang dihitung.
+     Cara lama (membuang semua non-angka) membuat ID acak seperti
+     SRV-mxehijli-51847 terbaca sebagai nomor 51847, sehingga kode
+     servis baru ikut melompat menjadi SRV-51848. */
+  var max=2600;
+  DB.servis.forEach(function(s){
+    [s.kode,s.id].forEach(function(v){ var m=String(v||'').match(/^SRV-(\d+)$/); if(m) max=Math.max(max,parseInt(m[1],10)); });
+  });
   return 'SRV-'+(max+1);
 }
 </script>
@@ -4319,6 +4453,11 @@ function doPullFromSheets(){
         mergeInto(JASA_BAKU,pulled.jasaBaku,byId);
         mergeInto(MEKANIK,pulled.mekanik,byId);
       }
+      /* ID acak yang ikut tertarik dari Sheets (peninggalan kode
+         lama di perangkat lain) langsung diseragamkan di sini;
+         hasilnya diantrekan ke Sync otomatis di bawah supaya
+         Sheets ikut memakai ID berurutan. */
+      var migIdBerubah=(typeof migrateSemuaId==='function')?migrateSemuaId():false;
       state.lastSync=freshSyncStamp(sres);
       state.lastAutoSync=state.lastSync;
       state.mode='live';
@@ -4334,6 +4473,7 @@ function doPullFromSheets(){
          bergerak di HP. Sekarang penanda bergerak segera setelah
          Tarik Ulang berhasil. */
       saveData();
+      if(migIdBerubah){ state.pendingSync=(state.pendingSync||0)+1; saveData(); if(typeof scheduleAutoSync==='function') scheduleAutoSync(800); }
       go('dashboard');
       updateSyncStatusUI();
       var countRows=[['Barang',pulled.barang.length],['Stok Masuk',pulled.stokMasuk.length],['Stok Keluar',pulled.stokKeluar.length],['Servis',pulled.servis.length],['Rincian Servis',pulled.rincianCount],['Pemasukan',pulled.pemasukan.length],['Pengeluaran',pulled.pengeluaran.length],['Bagan Akun',pulled.akun.length],['Jurnal (Baris)',pulled.jurnalCount]];
@@ -4543,6 +4683,9 @@ function maybeAutoPull(){
       DB.jurnalManual=pulled.jurnalManual;
       if(pulled.jasaBaku.length) JASA_BAKU=pulled.jasaBaku;
       if(pulled.mekanik.length) MEKANIK=pulled.mekanik;
+      /* Sama seperti Tarik Data manual: ID acak dari Sheets
+         diseragamkan, lalu hasilnya diantrekan ke Sync otomatis. */
+      var migIdBerubah=(typeof migrateSemuaId==='function')?migrateSemuaId():false;
       state.lastSync=freshSyncStamp(sres);
       state.lastAutoSync=state.lastSync;
       state.mode='live';
@@ -4551,6 +4694,7 @@ function maybeAutoPull(){
       state.autoPull='';
       if(state.loggedIn){ render(); updateSyncStatusUI(); toast('Data dari Sheets sudah masuk ke perangkat ini.'); }
       else saveData();
+      if(migIdBerubah){ state.pendingSync=(state.pendingSync||0)+1; saveData(); if(typeof scheduleAutoSync==='function') scheduleAutoSync(800); }
     });
   }).catch(function(){
     state.autoPull='failed';
