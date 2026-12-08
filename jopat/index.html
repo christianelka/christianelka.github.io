@@ -9,6 +9,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- Chart.js + DataTables (CDN jsDelivr). Semua pemakaian dijaga if (window.Chart)
+         dan if (window.jQuery && jQuery.fn.DataTable): bila CDN gagal dimuat (internet
+         bengkel mati), halaman tetap berfungsi penuh dengan grafik batang sederhana
+         dan tabel lengkap tanpa cari/urut/paging. -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-dt@1.13.8/css/jquery.dataTables.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-responsive-dt@2.5.0/css/responsive.dataTables.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net-responsive@2.5.0/js/dataTables.responsive.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
@@ -380,6 +390,53 @@
         html{scroll-behavior:auto}
       }
     </style>
+    <style>
+      /* ---------- Grafik Chart.js (Dashboard) ---------- */
+      .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+      .chart-card{margin-top:1rem}
+      .charts-grid .chart-card{margin-top:0}
+      .chart-card h3{font-size:1rem;font-weight:800}
+      .chart-card .chart-sub{font-size:.8rem;color:var(--muted);margin:.2rem 0 .6rem}
+      .chart-wrap{position:relative;height:250px;max-width:100%}
+      .chart-wrap canvas{max-width:100%}
+      @media (max-width:900px){ .charts-grid{grid-template-columns:1fr} .chart-wrap{height:230px} }
+
+      /* ---------- DataTables: tema JPT (merah, radius seragam, tanpa biru) ---------- */
+      .dataTables_wrapper{max-width:100%;font-size:.92rem;color:var(--ink)}
+      .dataTables_wrapper .dataTables_length,.dataTables_wrapper .dataTables_filter{margin-bottom:.7rem}
+      .dataTables_wrapper .dataTables_length label,.dataTables_wrapper .dataTables_filter label{font-size:.85rem;font-weight:700;color:var(--muted)}
+      .dataTables_wrapper .dataTables_length select{width:auto;min-width:76px;margin:0 .35rem;padding:.4rem .55rem}
+      .dataTables_wrapper .dataTables_filter input{width:auto;min-width:190px;margin-left:.5rem;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+      .dataTables_wrapper .dataTables_filter input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+      table.dataTable{width:100%!important;margin:0!important;border-collapse:collapse!important}
+      table.dataTable thead th{border-bottom:1px solid var(--line)!important}
+      table.dataTable.no-footer{border-bottom:1px solid var(--line)}
+      .dataTables_wrapper .dataTables_info{font-size:.83rem;color:var(--muted);padding-top:.7rem}
+      .dataTables_wrapper .dataTables_paginate{padding-top:.55rem}
+      .dataTables_wrapper .dataTables_paginate .paginate_button{border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink)!important;border-radius:10px!important;padding:.38rem .8rem!important;margin-left:.35rem;min-height:2.4rem}
+      .dataTables_wrapper .dataTables_paginate .paginate_button:hover{background:var(--accent-soft)!important;color:var(--accent-dark)!important;border-color:var(--accent)!important}
+      .dataTables_wrapper .dataTables_paginate .paginate_button.current,.dataTables_wrapper .dataTables_paginate .paginate_button.current:hover{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+      .dataTables_wrapper .dataTables_paginate .paginate_button.disabled{opacity:.45}
+      /* Tombol expand baris (Responsive) bawaan DataTables berwarna biru: samakan ke aksen merah */
+      table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-control:before,table.dataTable.dtr-column>tbody>tr>td.dtr-control:before{background-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);border:0}
+      table.dataTable>tbody>tr.child ul.dtr-details{display:block}
+      table.dataTable>tbody>tr.child ul.dtr-details>li{border-bottom:1px solid var(--line);padding:.45rem 0}
+      table.dataTable>tbody>tr.child span.dtr-title{font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);min-width:110px}
+      .dataTables_empty{color:var(--muted);text-align:center!important}
+      /* Saat DataTables aktif, matikan transformasi kartu .resp lama:
+         Responsive extension yang mengatur tampilan HP (baris mengembang). */
+      @media (max-width:800px){
+        table.resp.dataTable thead{display:table-header-group}
+        table.resp.dataTable tbody tr{display:table-row;padding:0;border-bottom:0}
+        table.resp.dataTable tbody td{display:table-cell;text-align:left;padding:.7rem .9rem;border-bottom:1px solid var(--line)}
+        table.resp.dataTable tbody td::before{content:none}
+        table.resp.dataTable td.money{text-align:right}
+        table.resp.dataTable>tbody>tr.child td{display:table-cell}
+        .dataTables_wrapper .dataTables_filter,.dataTables_wrapper .dataTables_length{float:none;text-align:left}
+        .dataTables_wrapper .dataTables_filter input{width:100%;min-width:0;margin:.35rem 0 0}
+        .dataTables_wrapper .dataTables_info,.dataTables_wrapper .dataTables_paginate{float:none;text-align:left}
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
@@ -657,6 +714,10 @@ function render(){
 }
 function go(v){ state.view=v; render(); window.scrollTo(0,0); }
 function renderView(){
+  /* Performa: hancurkan dulu grafik Chart.js dan DataTables halaman
+     sebelumnya supaya tidak menumpuk saat pindah halaman. */
+  if(typeof destroyCharts==='function') destroyCharts();
+  if(typeof destroyDataTables==='function') destroyDataTables();
   var el=document.getElementById('view'); if(!el) return;
   if(state.view==='dashboard') el.innerHTML=viewDashboard(), bindDashboard();
   else if(state.view==='servis') el.innerHTML=viewServis(), bindServis();
@@ -688,6 +749,110 @@ function bindLogin(){
     if(inp.value===state.pin){ state.loggedIn=true; state.view='dashboard'; render(); toast('Selamat datang kembali.'); if(state.pendingSync>0) scheduleAutoSync(800); }
     else { document.getElementById('loginErr').classList.add('show'); inp.value=''; inp.focus(); }
   });
+}
+
+/* ============================================================
+   GRAFIK (Chart.js) + TABEL (DataTables) — semua dari data asli.
+   Fallback offline: bila CDN gagal dimuat, window.Chart /
+   jQuery.fn.DataTable tidak ada, fungsi init di bawah langsung
+   berhenti tanpa error, grafik batang sederhana (HTML) tetap
+   tampil dan tabel tetap lengkap tanpa cari/urut/paging.
+   ============================================================ */
+var chartInstances=[];
+function destroyCharts(){
+  chartInstances.forEach(function(c){ try{ c.destroy(); }catch(e){} });
+  chartInstances=[];
+}
+function chartPalette(){
+  var dark=false;
+  try{ dark=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches); }catch(e){}
+  return {
+    green: dark?'#4CC07E':'#177245',
+    red: dark?'#F26D7D':'#C8102E',
+    redSoft: dark?'rgba(242,109,125,.55)':'rgba(200,16,46,.55)',
+    greenSoft: dark?'rgba(76,192,126,.55)':'rgba(23,114,69,.55)',
+    amber: dark?'#E5B95C':'#9A6206',
+    ink: dark?'#EDF0EE':'#14181B',
+    muted: dark?'#9AA5AD':'#5C6670',
+    grid: dark?'rgba(237,240,238,.09)':'rgba(20,24,27,.08)'
+  };
+}
+function rpTickShort(v){
+  var a=Math.abs(v);
+  if(a>=1000000) return 'Rp '+(v/1000000).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt';
+  if(a>=1000) return 'Rp '+(v/1000).toLocaleString('id-ID',{maximumFractionDigits:0})+' rb';
+  return fmtRp(v);
+}
+/* Laba 6 bulan terakhir, dihitung dari Pemasukan & Pengeluaran asli. */
+function laba6Bulan(){
+  var arr=[], now=new Date();
+  for(var i=5;i>=0;i--){
+    var d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    var key=d.getFullYear()+'-'+pad(d.getMonth()+1);
+    var inn=sumBy(DB.pemasukan,function(x){ return monthKey(x.tanggal)===key?x.jumlah:0; });
+    var out=sumBy(DB.pengeluaran,function(x){ return monthKey(x.tanggal)===key?x.jumlah:0; });
+    arr.push({key:key,label:d.toLocaleDateString('id-ID',{month:'short',year:'numeric'}),inn:inn,out:out,laba:inn-out});
+  }
+  return arr;
+}
+/* Part terlaris: jumlah keluar dari Stok Keluar (alasan Servis/Terjual).
+   Baris Stok Keluar alasan Servis lahir dari rincian servis, jadi
+   rincian servis hanya ditambahkan bila baris stok keluarnya belum
+   ada — supaya tidak terhitung ganda. */
+function partTerlaris(){
+  var map={};
+  function add(id,qty){ if(id) map[id]=(map[id]||0)+(qty||0); }
+  DB.stokKeluar.forEach(function(k){
+    if(k.status!=='Aktif') return;
+    if(k.alasan!=='Servis'&&k.alasan!=='Terjual') return;
+    add(k.barangId,+k.jumlah||0);
+  });
+  DB.servis.forEach(function(s){
+    if(s.status!=='Aktif'||!s.stokKeluarDone) return;
+    var sudahAda=DB.stokKeluar.some(function(k){ return k.servisKode===s.kode&&k.status==='Aktif'; });
+    if(sudahAda) return;
+    (s.parts||[]).forEach(function(p){ add(p.barangId,+p.qty||0); });
+  });
+  var arr=Object.keys(map).map(function(id){
+    var b=barangById(id);
+    return {id:id,nama:b?b.nama:id,satuan:b?b.satuan:'Pcs',jumlah:map[id]};
+  }).filter(function(x){ return x.jumlah>0; });
+  arr.sort(function(a,b){ return (b.jumlah-a.jumlah)||(a.nama<b.nama?-1:1); });
+  return arr.slice(0,5);
+}
+
+/* ---------- DataTables ---------- */
+var dtInstances={};
+function destroyDataTables(){
+  for(var id in dtInstances){ try{ dtInstances[id].destroy(); }catch(e){} }
+  dtInstances={};
+}
+/* Inisialisasi DataTables untuk satu tabel. Mengembalikan true bila
+   berhasil; false bila CDN tidak termuat (tabel dibiarkan apa adanya). */
+function initDataTable(id){
+  if(!(window.jQuery&&jQuery.fn&&jQuery.fn.DataTable)) return false;
+  var el=document.getElementById(id); if(!el) return false;
+  try{
+    if(jQuery.fn.DataTable.isDataTable(el)) jQuery(el).DataTable().destroy();
+    dtInstances[id]=jQuery(el).DataTable({
+      responsive:true,
+      pageLength:10,
+      lengthMenu:[10,25,50],
+      order:[],
+      language:{
+        search:'Cari:',
+        lengthMenu:'Tampilkan _MENU_ data',
+        info:'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+        infoEmpty:'Menampilkan 0 sampai 0 dari 0 data',
+        infoFiltered:'(disaring dari _MAX_ total data)',
+        zeroRecords:'Tidak ada data yang cocok dengan pencarian',
+        emptyTable:'Tidak ada data',
+        paginate:{previous:'Sebelumnya',next:'Berikutnya'}
+      }
+    });
+    el.classList.add('dt-active');
+    return true;
+  }catch(e){ return false; }
 }
 
 /* ---------- Dashboard ---------- */
@@ -747,6 +912,21 @@ function viewDashboard(){
     return '<div class="kas-ledger-row"><span class="ledger-date">'+fmtDayShort(d.iso)+'</span><span class="r num" style="color:var(--green)">'+fmtRp(d.in)+'</span><span class="r num" style="color:var(--red)">'+fmtRp(d.out)+'</span><span class="r num hide-m" style="color:'+(net>=0?'var(--green)':'var(--red)')+'">'+fmtRp(net)+'</span></div>';
   }).join('');
 
+  /* Fallback grafik (dipakai bila Chart.js dari CDN gagal dimuat):
+     laba per bulan sebagai baris ledger dan part terlaris sebagai
+     daftar batang — semua angka tetap dari data asli. */
+  var bulan=laba6Bulan();
+  var labaFallback='<div class="ledger"><div class="kas-ledger-row kas-head"><span>Bulan</span><span class="r">Masuk</span><span class="r">Keluar</span><span class="r hide-m">Laba</span></div>'+
+    bulan.slice().reverse().map(function(m){
+      return '<div class="kas-ledger-row"><span class="ledger-date">'+esc(m.label)+'</span><span class="r num" style="color:var(--green)">'+fmtRp(m.inn)+'</span><span class="r num" style="color:var(--red)">'+fmtRp(m.out)+'</span><span class="r num hide-m" style="color:'+(m.laba>=0?'var(--green)':'var(--red)')+'">'+fmtRp(m.laba)+'</span></div>';
+    }).join('')+'</div>';
+  var topParts=partTerlaris();
+  var maxPart=topParts.length?topParts[0].jumlah:0;
+  var partFallback= topParts.length? topParts.map(function(p){
+    var pct=maxPart?Math.max(6,Math.round(p.jumlah/maxPart*100)):0;
+    return '<div class="list-row"><div class="grow"><b>'+esc(p.nama)+'</b><div style="background:var(--surface-2);border-radius:99px;height:8px;margin-top:.35rem;max-width:340px"><div style="background:var(--accent);height:8px;border-radius:99px;width:'+pct+'%"></div></div></div><b class="num">'+p.jumlah+' '+esc(p.satuan)+'</b></div>';
+  }).join('') : '<p class="muted small" style="margin:.4rem 0">Belum ada part yang terjual atau terpakai pada servis selesai.</p>';
+
   return welcomeHtml+
   '<div class="op-strip">'+
     '<section class="op-panel op-panel-piutang"><h3>'+ic(ICON.clock)+'Piutang Harus Ditagih</h3><div class="big amber num">'+fmtRp(piutangTotal)+'</div><div class="tiny muted">'+piutang.length+' servis selesai dan sudah keluar nota, menunggu Transfer / QRIS / Tunai. Pemasukan tercatat saat pembayaran diterima.</div>'+piutangHtml+'</section>'+
@@ -762,6 +942,19 @@ function viewDashboard(){
 
   syncCardHtml()+
 
+  '<div class="card chart-card"><h3>Arus Kas 7 Hari Terakhir</h3><p class="chart-sub">Pemasukan (hijau) dan Pengeluaran (merah) per hari, dari data asli.</p>'+
+  '<div class="chart-wrap" id="wrapChartArus" hidden><canvas id="chartArusKas" role="img" aria-label="Grafik batang arus kas 7 hari terakhir"></canvas></div>'+
+  '<div id="fallbackChartArus"><div class="chart">'+chart+'</div><div class="legend"><span><i style="background:var(--green)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div></div></div>'+
+
+  '<div class="charts-grid">'+
+  '<div class="card chart-card"><h3>Laba 6 Bulan Terakhir</h3><p class="chart-sub">Per bulan: Pemasukan, Pengeluaran, dan Laba (Pemasukan dikurangi Pengeluaran). Arahkan kursor atau sentuh batang untuk nilai lengkapnya.</p>'+
+  '<div class="chart-wrap" id="wrapChartLaba" hidden><canvas id="chartLaba" role="img" aria-label="Grafik laba 6 bulan terakhir"></canvas></div>'+
+  '<div id="fallbackChartLaba">'+labaFallback+'</div></div>'+
+  '<div class="card chart-card"><h3>Part Terlaris</h3><p class="chart-sub">5 part dengan jumlah terjual terbanyak dari Stok Keluar dan rincian servis.</p>'+
+  '<div class="chart-wrap" id="wrapChartPart" hidden><canvas id="chartPart" role="img" aria-label="Grafik part terlaris"></canvas></div>'+
+  '<div id="fallbackChartPart">'+partFallback+'</div></div>'+
+  '</div>'+
+
   '<div class="section-head"><h3>Arus Kas 7 Hari Terakhir</h3><div class="spacer"></div><span class="small muted">Hari ini masuk <b class="num" style="color:var(--green)">'+fmtRp(pmToday)+'</b> · keluar <b class="num" style="color:var(--red)">'+fmtRp(pgToday)+'</b></span></div>'+
   '<div class="ledger"><div class="kas-ledger-row kas-head"><span>Tanggal</span><span class="r">Masuk</span><span class="r">Keluar</span><span class="r hide-m">Selisih</span></div>'+kasRows+
   '<div class="kas-ledger-row"><span class="ledger-date">Bulan Ini</span><span class="r num" style="color:var(--green)">'+fmtRp(pmMonth)+'</span><span class="r num" style="color:var(--red)">'+fmtRp(pgMonth)+'</span><span class="r num hide-m" style="color:'+(pmMonth-pgMonth>=0?'var(--green)':'var(--red)')+'">'+fmtRp(pmMonth-pgMonth)+'</span></div></div>';
@@ -775,6 +968,83 @@ function bindDashboard(){
   });});
   el.querySelectorAll('[data-lunas]').forEach(function(b){ b.addEventListener('click',function(){ openBayarModal(this.getAttribute('data-lunas')); }); });
   el.querySelectorAll('[data-sync]').forEach(function(b){ b.addEventListener('click',function(){ startSync(); }); });
+  initDashboardCharts();
+}
+/* Gambar ulang ketiga grafik dari data terbaru. Dipanggil setiap
+   Dashboard dirender (tambah/ubah/hapus data, Tarik Data, Isi Data
+   Dummy, Hapus Semua Data semuanya lewat render()). Bila Chart.js
+   gagal dimuat dari CDN, fallback HTML yang sudah dirender dibiarkan
+   tampil dan fungsi ini berhenti tanpa error. */
+function initDashboardCharts(){
+  if(!window.Chart) return;
+  var pal=chartPalette();
+  try{ Chart.defaults.font.family='"Plus Jakarta Sans",system-ui,sans-serif'; Chart.defaults.color=pal.muted; }catch(e){}
+  function showChart(wrapId,fallbackId){
+    var w=document.getElementById(wrapId), f=document.getElementById(fallbackId);
+    if(w) w.hidden=false; if(f) f.style.display='none';
+  }
+  function rpTooltip(ctx){ return ' '+ctx.dataset.label+': '+fmtRp(ctx.parsed.y!=null?ctx.parsed.y:ctx.parsed.x); }
+  /* a. Arus Kas 7 Hari */
+  var cvArus=document.getElementById('chartArusKas');
+  if(cvArus){
+    var labels=[],din=[],dout=[];
+    for(var i=6;i>=0;i--){
+      var iso=offISO(-i);
+      labels.push(fmtDayShort(iso));
+      din.push(sumBy(DB.pemasukan,function(x){ return x.tanggal===iso?x.jumlah:0; }));
+      dout.push(sumBy(DB.pengeluaran,function(x){ return x.tanggal===iso?x.jumlah:0; }));
+    }
+    showChart('wrapChartArus','fallbackChartArus');
+    chartInstances.push(new Chart(cvArus.getContext('2d'),{
+      type:'bar',
+      data:{labels:labels,datasets:[
+        {label:'Pemasukan',data:din,backgroundColor:pal.green,borderRadius:4,maxBarThickness:26},
+        {label:'Pengeluaran',data:dout,backgroundColor:pal.red,borderRadius:4,maxBarThickness:26}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:pal.muted,boxWidth:12}},
+          tooltip:{callbacks:{label:rpTooltip}}},
+        scales:{x:{grid:{color:pal.grid},ticks:{color:pal.muted}},
+          y:{beginAtZero:true,grid:{color:pal.grid},ticks:{color:pal.muted,callback:function(v){ return rpTickShort(v); }}}}}
+    }));
+  }
+  /* b. Laba 6 Bulan Terakhir */
+  var cvLaba=document.getElementById('chartLaba');
+  if(cvLaba){
+    var bl=laba6Bulan();
+    showChart('wrapChartLaba','fallbackChartLaba');
+    chartInstances.push(new Chart(cvLaba.getContext('2d'),{
+      type:'bar',
+      data:{labels:bl.map(function(m){return m.label;}),datasets:[
+        {label:'Pemasukan',data:bl.map(function(m){return m.inn;}),backgroundColor:pal.green,borderRadius:4,maxBarThickness:18},
+        {label:'Pengeluaran',data:bl.map(function(m){return m.out;}),backgroundColor:pal.red,borderRadius:4,maxBarThickness:18},
+        {label:'Laba',data:bl.map(function(m){return m.laba;}),backgroundColor:pal.amber,borderRadius:4,maxBarThickness:18}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:pal.muted,boxWidth:12}},
+          tooltip:{callbacks:{label:rpTooltip,
+            footer:function(items){ var m=bl[items[0].dataIndex]; return 'Laba bulan ini: '+fmtRp(m.laba); }}}},
+        scales:{x:{grid:{color:pal.grid},ticks:{color:pal.muted,maxRotation:45}},
+          y:{beginAtZero:true,grid:{color:pal.grid},ticks:{color:pal.muted,callback:function(v){ return rpTickShort(v); }}}}}
+    }));
+  }
+  /* c. Part Terlaris (batang horizontal) */
+  var cvPart=document.getElementById('chartPart');
+  var tp=partTerlaris();
+  if(cvPart&&tp.length){
+    showChart('wrapChartPart','fallbackChartPart');
+    chartInstances.push(new Chart(cvPart.getContext('2d'),{
+      type:'bar',
+      data:{labels:tp.map(function(p){return p.nama;}),datasets:[
+        {label:'Jumlah Terjual',data:tp.map(function(p){return p.jumlah;}),backgroundColor:pal.red,borderRadius:4,maxBarThickness:26}
+      ]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},
+          tooltip:{callbacks:{label:function(ctx){ return ' Jumlah terjual: '+ctx.parsed.x+' '+tp[ctx.dataIndex].satuan; }}}},
+        scales:{x:{beginAtZero:true,grid:{color:pal.grid},ticks:{color:pal.muted,stepSize:1,precision:0}},
+          y:{grid:{display:false},ticks:{color:pal.ink}}}}
+    }));
+  }
 }
 </script>
 
@@ -1138,13 +1408,13 @@ function viewInventaris(){
     var statusBadge= !b.aktif? '<span class="badge b-grey">Nonaktif</span>' : (b.stok===0? '<span class="badge b-amber">Habis</span>' : (b.stok<=b.stokMin? '<span class="badge b-amber">Kritis</span>' : '<span class="badge b-green">Aman</span>'));
     return '<tr'+(b.aktif?'':' style="opacity:.55"')+'><td data-label="Barang"><b>'+esc(b.nama)+'</b><br><span class="tiny muted">'+esc(b.kode)+' · '+esc(b.merek)+' · Rak '+esc(b.rak)+'</span></td>'+
     '<td data-label="Kategori">'+esc(b.kategori)+'</td>'+
-    '<td data-label="Stok"><b class="num">'+b.stok+'</b> '+esc(b.satuan)+'<div class="stock-bar"><i class="'+(b.stok===0?'crit':(b.stok<=b.stokMin?'warn':''))+'" style="width:'+(b.stokMin>0?Math.max(4,Math.min(100,Math.round(b.stok/(b.stokMin*2)*100))):100)+'%"></i></div><span class="tiny muted">Min. '+b.stokMin+'</span></td>'+
+    '<td data-label="Stok" data-order="'+b.stok+'"><b class="num">'+b.stok+'</b> '+esc(b.satuan)+'<div class="stock-bar"><i class="'+(b.stok===0?'crit':(b.stok<=b.stokMin?'warn':''))+'" style="width:'+(b.stokMin>0?Math.max(4,Math.min(100,Math.round(b.stok/(b.stokMin*2)*100))):100)+'%"></i></div><span class="tiny muted">Min. '+b.stokMin+'</span></td>'+
     '<td data-label="Status">'+statusBadge+'</td>'+
-    '<td data-label="Harga Beli" class="money num">'+fmtRp(b.hargaBeli)+'</td>'+
-    '<td data-label="Harga Jual" class="money num">'+fmtRp(b.hargaJual)+'</td>'+
+    '<td data-label="Harga Beli" class="money num" data-order="'+b.hargaBeli+'">'+fmtRp(b.hargaBeli)+'</td>'+
+    '<td data-label="Harga Jual" class="money num" data-order="'+b.hargaJual+'">'+fmtRp(b.hargaJual)+'</td>'+
     '<td data-label="Aksi"><div class="row-actions"><button class="btn btn-ghost btn-sm" data-editb="'+b.id+'">Ubah</button>'+(b.aktif?'<button class="btn btn-danger-ghost btn-sm" data-nonaktif="'+b.id+'">Nonaktifkan</button>':'<button class="btn btn-ghost btn-sm" data-aktif="'+b.id+'">Aktifkan</button>')+'</div></td></tr>';
   }).join('');
-  var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Barang</th><th>Kategori</th><th>Stok</th><th>Status</th><th class="money">Harga Beli</th><th class="money">Harga Jual</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtInventaris"><thead><tr><th>Barang</th><th>Kategori</th><th>Stok</th><th>Status</th><th class="money">Harga Beli</th><th class="money">Harga Jual</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.barang.length?'Tidak ada barang yang cocok':'Belum ada barang di inventaris')+'</b>'+(DB.barang.length?'Coba ubah pencarian atau saringan di atas.':'Tambah barang pertama, misalnya oli, busi, atau kampas rem, supaya bisa dipakai di servis dan stok masuk. Tekan tombol <b>Tambah Barang</b> di kanan atas.')+'</div>';
   return '<div class="toolbar"><div class="grow"><label for="qInv">Cari Barang</label><input id="qInv" placeholder="Nama barang, kode, atau merek…" value="'+esc(state.fInvQ)+'"></div>'+
   '<div><label for="fKat">Kategori</label><select id="fKat"><option>Semua</option>'+KATEGORI_BARANG.map(function(k){return '<option'+(k===state.fInvKat?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>'+
@@ -1163,6 +1433,14 @@ function bindInventaris(){
   el.querySelectorAll('[data-editb]').forEach(function(b){ b.addEventListener('click',function(){ openBarangForm(barangById(this.getAttribute('data-editb'))); }); });
   el.querySelectorAll('[data-nonaktif]').forEach(function(b){ b.addEventListener('click',function(){ var it=barangById(this.getAttribute('data-nonaktif')); confirmDangerModal('Nonaktifkan Barang?','"'+it.nama+'" tidak akan muncul lagi di pilihan servis dan stok, tapi riwayat lamanya tetap terbaca.','Ya, Nonaktifkan',function(){ it.aktif=false; render(); toast('Barang dinonaktifkan.'); }); }); });
   el.querySelectorAll('[data-aktif]').forEach(function(b){ b.addEventListener('click',function(){ barangById(this.getAttribute('data-aktif')).aktif=true; render(); toast('Barang diaktifkan lagi.'); }); });
+  /* DataTables diinisialisasi SETELAH tombol aksi diikat, supaya node
+     baris yang dipindah paging tetap membawa listenernya. Bila aktif,
+     kotak Cari DataTables menggantikan kotak cari manual (tidak ada
+     dua kotak pencarian); saringan Kategori dan Stok Kritis tetap. */
+  if(initDataTable('dtInventaris')){
+    var qWrap=q&&q.closest?q.closest('.grow'):null;
+    if(qWrap) qWrap.style.display='none';
+  }
 }
 function openBarangForm(b){
   var isNew=!b;
@@ -1200,11 +1478,16 @@ function viewStokMasuk(){
   var rows=list.map(function(m){
     var b=barangById(m.barangId);
     var batal=m.status==='Batal';
-    return '<div class="ledger-row'+(batal?' dim':'')+'"><div class="ledger-date">'+fmtDayShort(m.tanggal)+'</div>'+
-    '<div class="ledger-main"><b>'+esc(b?b.nama:m.barangId)+'</b><span class="sub">+'+m.jumlah+' '+(b?esc(b.satuan):'')+' × '+fmtRp(m.hargaBeli)+(m.keterangan?' · '+esc(m.keterangan):'')+'<br>'+esc(m.supplier||'-')+' · Nota: '+(m.noNota?esc(m.noNota):'tidak ada')+'</span></div>'+
-    '<div class="ledger-side"><span class="ledger-amt num">'+fmtRp(m.hargaBeli*m.jumlah)+'</span>'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+(batal?'':'<span class="ledger-actions"><button class="btn btn-danger-ghost btn-sm" data-batalsm="'+m.id+'">Batalkan</button></span>')+'</div></div>';
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal" data-order="'+esc(m.tanggal)+'">'+fmtDayShort(m.tanggal)+'</td>'+
+    '<td data-label="Barang"><b>'+esc(b?b.nama:m.barangId)+'</b>'+(m.keterangan?'<br><span class="tiny muted">'+esc(m.keterangan)+'</span>':'')+'</td>'+
+    '<td data-label="Jumlah" data-order="'+m.jumlah+'"><b class="num">+'+m.jumlah+'</b> '+(b?esc(b.satuan):'')+'</td>'+
+    '<td data-label="Harga Beli" class="money num" data-order="'+m.hargaBeli+'">'+fmtRp(m.hargaBeli)+'</td>'+
+    '<td data-label="Total" class="money num" data-order="'+(m.hargaBeli*m.jumlah)+'">'+fmtRp(m.hargaBeli*m.jumlah)+'</td>'+
+    '<td data-label="Supplier">'+esc(m.supplier||'-')+'<br><span class="tiny muted">Nota: '+(m.noNota?esc(m.noNota):'tidak ada')+'</span></td>'+
+    '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
+    '<td data-label="Aksi">'+(batal?'':'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-batalsm="'+m.id+'">Batalkan</button></div>')+'</td></tr>';
   }).join('');
-  var body=list.length? '<div class="ledger">'+rows+'</div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtStokMasuk"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th class="money">Harga Beli</th><th class="money">Total</th><th>Supplier</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>Belum ada riwayat stok masuk</b>Catat barang pertama yang datang dari supplier lewat tombol <b>Catat Stok Masuk</b> di kanan atas.</div>';
   return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Stok Masuk</button></div>'+
   '<p class="small muted" style="margin:0 0 .9rem">Setiap entri menambah stok otomatis. Bila pembayaran ditandai <b>Lunas Tunai</b>, satu baris Pengeluaran kategori Pembelian Stok ikut tercatat. Nomor nota supplier <b>boleh kosong</b>.</p>'+body;
@@ -1221,6 +1504,7 @@ function bindStokMasuk(){
       render(); toast('Entri stok masuk dibatalkan.');
     });
   }); });
+  initDataTable('dtStokMasuk');
 }
 function openStokMasukForm(){
   if(!DB.barang.some(function(b){return b.aktif;})){
@@ -1264,11 +1548,14 @@ function viewStokKeluar(){
   var rows=list.map(function(k){
     var b=barangById(k.barangId); var batal=k.status==='Batal';
     var alasanBadge= k.alasan==='Servis'? '<span class="badge b-grey">Servis</span>' : k.alasan==='Terjual'? '<span class="badge b-green">Terjual</span>' : k.alasan==='Rusak'? '<span class="badge b-red">Rusak</span>' : '<span class="badge b-grey">'+esc(k.alasan)+'</span>';
-    return '<div class="ledger-row'+(batal?' dim':'')+'"><div class="ledger-date">'+fmtDayShort(k.tanggal)+'</div>'+
-    '<div class="ledger-main"><b>'+esc(b?b.nama:k.barangId)+'</b><span class="sub">'+esc(k.keterangan||'')+(k.servisKode?' · '+esc(k.servisKode):'')+'</span></div>'+
-    '<div class="ledger-side"><span class="ledger-amt num">−'+k.jumlah+' '+(b?esc(b.satuan):'')+'</span><span style="display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end">'+alasanBadge+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</span>'+(batal||k.alasan==='Servis'?'':'<span class="ledger-actions"><button class="btn btn-danger-ghost btn-sm" data-batalsk="'+k.id+'">Batalkan</button></span>')+'</div></div>';
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal" data-order="'+esc(k.tanggal)+'">'+fmtDayShort(k.tanggal)+'</td>'+
+    '<td data-label="Barang"><b>'+esc(b?b.nama:k.barangId)+'</b>'+(k.keterangan?'<br><span class="tiny muted">'+esc(k.keterangan)+'</span>':'')+'</td>'+
+    '<td data-label="Jumlah" data-order="'+k.jumlah+'"><b class="num">−'+k.jumlah+'</b> '+(b?esc(b.satuan):'')+'</td>'+
+    '<td data-label="Alasan">'+alasanBadge+(k.servisKode?'<br><span class="tiny muted">'+esc(k.servisKode)+'</span>':'')+'</td>'+
+    '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
+    '<td data-label="Aksi">'+(batal||k.alasan==='Servis'?'':'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-batalsk="'+k.id+'">Batalkan</button></div>')+'</td></tr>';
   }).join('');
-  var body=list.length? '<div class="ledger">'+rows+'</div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtStokKeluar"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th>Alasan</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>Belum ada riwayat stok keluar</b>Part yang dipakai servis akan muncul otomatis di sini. Untuk barang yang keluar di luar servis, catat lewat tombol <b>Catat Stok Keluar</b> di kanan atas.</div>';
   return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Stok Keluar</button></div>'+
   '<p class="small muted" style="margin:0 0 .9rem">Untuk barang yang keluar <b>di luar servis</b>: terjual langsung, rusak, hilang, atau koreksi stok. Baris beralasan Servis lahir otomatis dari halaman Servis dan tidak dicatat manual di sini. Karena penjualan part rata-rata bersamaan dengan servis, alasan Terjual di sini <b>tidak</b> membuat Pemasukan otomatis. Catat uangnya di halaman Pemasukan bila diterima terpisah.</p>'+body;
@@ -1283,6 +1570,7 @@ function bindStokKeluar(){
       if(b) b.stok+=k.jumlah; k.status='Batal'; render(); toast('Entri stok keluar dibatalkan.');
     });
   }); });
+  initDataTable('dtStokKeluar');
 }
 function openStokKeluarForm(){
   if(!DB.barang.some(function(b){return b.aktif;})){
@@ -1324,11 +1612,15 @@ function viewPemasukan(){
   var totalList=list.reduce(function(a,p){ return p.status==='Aktif'?a+p.jumlah:a; },0);
   var rows=list.map(function(p){
     var batal=p.status==='Batal';
-    return '<div class="ledger-row'+(batal?' dim':'')+'"><div class="ledger-date">'+fmtDayShort(p.tanggal)+'</div>'+
-    '<div class="ledger-main"><b>'+esc(p.keterangan)+'</b><span class="sub">'+esc(p.sumber)+' · '+esc(p.metode)+(p.otomatis?' · Otomatis dari Servis':'')+'</span></div>'+
-    '<div class="ledger-side"><span class="ledger-amt in num">+'+fmtRp(p.jumlah)+'</span>'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+(!batal&&!p.otomatis?'<span class="ledger-actions"><button class="btn btn-danger-ghost btn-sm" data-hapuspm="'+p.id+'">Hapus</button></span>':'')+'</div></div>';
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal" data-order="'+esc(p.tanggal)+'">'+fmtDayShort(p.tanggal)+'</td>'+
+    '<td data-label="Keterangan"><b>'+esc(p.keterangan)+'</b>'+(p.otomatis?'<br><span class="tiny muted">Otomatis dari Servis</span>':'')+'</td>'+
+    '<td data-label="Sumber">'+esc(p.sumber)+'</td>'+
+    '<td data-label="Metode">'+esc(p.metode)+'</td>'+
+    '<td data-label="Jumlah" class="money num" data-order="'+p.jumlah+'"><span style="color:var(--green)">+'+fmtRp(p.jumlah)+'</span></td>'+
+    '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
+    '<td data-label="Aksi">'+(!batal&&!p.otomatis?'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-hapuspm="'+p.id+'">Hapus</button></div>':'')+'</td></tr>';
   }).join('');
-  var body=list.length? '<div class="ledger">'+rows+'</div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtPemasukan"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Sumber</th><th>Metode</th><th class="money">Jumlah</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.pemasukan.length?'Belum ada pemasukan pada saringan ini':'Belum ada pemasukan sama sekali')+'</b>'+(DB.pemasukan.length?'Ubah saringan metode bayar di atas.':'Pemasukan pertama tercatat otomatis saat servis ditandai Lunas setelah pelanggan membayar, atau catat pemasukan manual lewat tombol Catat Pemasukan.')+'</div>';
   return '<div class="toolbar"><div><label for="fPmMetode">Metode Bayar</label><select id="fPmMetode">'+['Semua','Tunai','Transfer','QRIS','Lainnya'].map(function(m){return '<option'+(m===state.fPmMetode?' selected':'')+'>'+m+'</option>';}).join('')+'</select></div>'+
   '<div class="grow"></div><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Pemasukan</button></div>'+
@@ -1360,6 +1652,7 @@ function bindPemasukan(){
       DB.pemasukan=DB.pemasukan.filter(function(p){return p.id!==id;}); render(); toast('Pemasukan dihapus.');
     });
   }); });
+  initDataTable('dtPemasukan');
 }
 
 /* ============================================================
@@ -1380,11 +1673,15 @@ function viewPengeluaran(){
   }).join('');
   var rows=list.map(function(p){
     var batal=p.status==='Batal';
-    return '<div class="ledger-row'+(batal?' dim':'')+'"><div class="ledger-date">'+fmtDayShort(p.tanggal)+'</div>'+
-    '<div class="ledger-main"><b>'+esc(p.keterangan)+'</b><span class="sub">'+esc(p.kategori)+' · '+esc(p.metode)+(p.penerima?' · Penerima: '+esc(p.penerima):'')+(p.otomatis?' · Otomatis dari Stok Masuk':'')+'</span></div>'+
-    '<div class="ledger-side"><span class="ledger-amt out num">−'+fmtRp(p.jumlah)+'</span>'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+(!batal&&!p.otomatis?'<span class="ledger-actions"><button class="btn btn-danger-ghost btn-sm" data-hapuspg="'+p.id+'">Hapus</button></span>':'')+'</div></div>';
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal" data-order="'+esc(p.tanggal)+'">'+fmtDayShort(p.tanggal)+'</td>'+
+    '<td data-label="Keterangan"><b>'+esc(p.keterangan)+'</b>'+(p.otomatis?'<br><span class="tiny muted">Otomatis dari Stok Masuk</span>':'')+'</td>'+
+    '<td data-label="Kategori">'+esc(p.kategori)+'</td>'+
+    '<td data-label="Metode">'+esc(p.metode)+(p.penerima?'<br><span class="tiny muted">Penerima: '+esc(p.penerima)+'</span>':'')+'</td>'+
+    '<td data-label="Jumlah" class="money num" data-order="'+p.jumlah+'"><span style="color:var(--red)">−'+fmtRp(p.jumlah)+'</span></td>'+
+    '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
+    '<td data-label="Aksi">'+(!batal&&!p.otomatis?'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-hapuspg="'+p.id+'">Hapus</button></div>':'')+'</td></tr>';
   }).join('');
-  var body=list.length? '<div class="ledger">'+rows+'</div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtPengeluaran"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th>Metode</th><th class="money">Jumlah</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.pengeluaran.length?'Belum ada pengeluaran pada saringan ini':'Belum ada pengeluaran sama sekali')+'</b>'+(DB.pengeluaran.length?'Ubah saringan kategori di atas.':'Catat pengeluaran pertama lewat tombol Catat Pengeluaran. Pembelian stok yang dibayar tunai juga tercatat otomatis dari halaman Stok Masuk.')+'</div>';
   return '<div class="toolbar"><div><label for="fPgKat">Kategori</label><select id="fPgKat"><option>Semua</option>'+KATEGORI_PENGELUARAN.map(function(k){return '<option'+(k===state.fPgKat?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>'+
   '<div class="grow"></div><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Pengeluaran</button></div>'+
@@ -1417,6 +1714,7 @@ function bindPengeluaran(){
       DB.pengeluaran=DB.pengeluaran.filter(function(p){return p.id!==id;}); render(); toast('Pengeluaran dihapus.');
     });
   }); });
+  initDataTable('dtPengeluaran');
 }
 
 /* ============================================================
