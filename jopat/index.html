@@ -189,6 +189,7 @@
       .op-row:last-child{border-bottom:0}
       .op-row .grow{flex:1;min-width:0}
       .op-row .amt{font-weight:800;white-space:nowrap}
+      .op-row-piutang{flex-wrap:wrap}
       .op-more{font-size:.78rem;color:var(--muted);padding-top:.45rem}
 
       /* ---------- Batang Stok Visual ---------- */
@@ -324,6 +325,8 @@
       @media (max-width:800px){
         .op-strip{grid-template-columns:1fr}
         .op-panel-piutang{grid-column:auto}
+        .op-row-piutang{justify-content:space-between;row-gap:.45rem}
+        .op-row-piutang .grow{flex:1 1 100%}
         .stats-3{grid-template-columns:1fr}
         .grid-stats.stats-3{grid-template-columns:1fr}
         .wa-full{display:none}
@@ -723,7 +726,7 @@ function viewDashboard(){
 
   var piutangTop=piutang.slice(0,3);
   var piutangHtml= piutang.length? piutangTop.map(function(s){
-    return '<div class="op-row"><div class="grow"><b>'+esc(s.pelanggan)+'</b><div class="tiny muted">'+esc(s.kode)+' · '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+' · Selesai '+fmtDate(s.tanggal)+'</div></div><span class="amt num">'+fmtRp(totalServis(s))+'</span><button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button></div>';
+    return '<div class="op-row op-row-piutang"><div class="grow"><b>'+esc(s.pelanggan)+'</b><div class="tiny muted">'+esc(s.kode)+' · '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+' · Selesai '+fmtDate(s.tanggal)+'</div></div><span class="amt num">'+fmtRp(totalServis(s))+'</span><button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button></div>';
   }).join('')+(piutang.length>3?'<div class="op-more">dan '+(piutang.length-3)+' piutang lain — buka halaman Servis untuk daftar lengkap.</div>':'')
   : '<p class="muted small" style="margin:.4rem 0">Tidak ada piutang. Semua servis yang selesai sudah dibayar.</p>';
 
