@@ -3984,7 +3984,7 @@ function viewPemasukan(){
     '<td data-label="Metode">'+esc(p.metode)+'</td>'+
     '<td data-label="Jumlah" class="money num" data-order="'+p.jumlah+'"><span style="color:var(--green)">+'+fmtRp(p.jumlah)+'</span></td>'+
     '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
-    '<td data-label="Aksi">'+(!batal&&!p.otomatis?'<div class="row-actions"><button class="btn btn-danger-ghost btn-sm" data-hapuspm="'+p.id+'">Hapus</button></div>':'')+'</td></tr>';
+    '<td data-label="Aksi">'+(!batal&&!p.otomatis?'<div class="row-actions"><button class="btn btn-ghost btn-sm" data-ubahpm="'+p.id+'">Ubah</button><button class="btn btn-danger-ghost btn-sm" data-hapuspm="'+p.id+'">Hapus</button></div>':'')+'</td></tr>';
   }).join('');
   var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtPemasukan"><thead><tr><th data-priority="3">Tanggal</th><th data-priority="1">Keterangan</th><th data-priority="4">Sumber</th><th data-priority="5">Metode</th><th class="money" data-priority="2">Jumlah</th><th data-priority="3">Status</th><th data-priority="1"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(DB.pemasukan.length?'Belum ada pemasukan pada saringan ini':'Belum ada pemasukan sama sekali')+'</b>'+(DB.pemasukan.length?'Ubah saringan metode bayar di atas.':'Pemasukan pertama tercatat otomatis saat servis ditandai Lunas setelah pelanggan membayar, atau catat pemasukan manual lewat tombol Catat Pemasukan.')+'</div>';
@@ -3996,22 +3996,11 @@ function viewPemasukan(){
 }
 function bindPemasukan(){
   document.getElementById('fPmMetode').addEventListener('change',function(){ state.fPmMetode=this.value; renderView(); });
-  document.getElementById('btnNew').addEventListener('click',function(){
-    openModal(modalHead('Catat Pemasukan Manual','Untuk uang masuk di luar pembayaran servis')+
-    '<form id="pmForm"><div class="form-grid">'+
-    '<div><label for="pmTanggal">Tanggal Diterima</label><input id="pmTanggal" type="date" value="'+todayISO()+'" required></div>'+
-    '<div><label for="pmSumber">Sumber</label><select id="pmSumber"><option>Penjualan Part</option><option>Lain-lain</option></select></div>'+
-    '<div class="full"><label for="pmKet">Keterangan</label><input id="pmKet" placeholder="Contoh: Penjualan langsung busi NGK ke pelanggan" required></div>'+
-    '<div><label for="pmMetode">Metode Bayar</label><select id="pmMetode"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Lainnya</option></select></div>'+
-    '<div><label for="pmJumlah">Jumlah (Rp)</label><input id="pmJumlah" type="number" min="0" step="500" required></div>'+
-    '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Pemasukan</button></div></form>');
-    document.getElementById('pmForm').addEventListener('submit',function(e){
-      e.preventDefault();
-      var j=+document.getElementById('pmJumlah').value||0; if(j<=0){ toast('Jumlah harus lebih dari nol.',true); return; }
-      DB.pemasukan.push({id:uid('PM'),tanggal:document.getElementById('pmTanggal').value||todayISO(),sumber:document.getElementById('pmSumber').value,keterangan:document.getElementById('pmKet').value.trim(),metode:document.getElementById('pmMetode').value,jumlah:j,servisKode:'',otomatis:false,status:'Aktif'});
-      closeModal(); render(); toast('Pemasukan tercatat: '+fmtRp(j)+'.');
-    });
-  });
+  document.getElementById('btnNew').addEventListener('click',function(){ openPemasukanForm(); });
+  document.getElementById('view').querySelectorAll('[data-ubahpm]').forEach(function(x){ x.addEventListener('click',function(){
+    var p=null; DB.pemasukan.forEach(function(y){ if(y.id===x.getAttribute('data-ubahpm')) p=y; });
+    if(p&&!p.otomatis&&p.status!=='Batal') openPemasukanForm(p);
+  }); });
   document.getElementById('view').querySelectorAll('[data-hapuspm]').forEach(function(x){ x.addEventListener('click',function(){
     var id=x.getAttribute('data-hapuspm');
     confirmDangerModal('Hapus Pemasukan Ini?','Baris pemasukan manual ini akan dihapus dari daftar.','Ya, Hapus',function(){
@@ -4021,6 +4010,42 @@ function bindPemasukan(){
     });
   }); });
   initDataTable('dtPemasukan',{responsive:{details:{type:'inline',target:1}}});
+}
+/* Formulir Pemasukan manual, dipakai untuk Catat baru maupun Ubah.
+   Mode Ubah hanya untuk baris manual: isian lama terisi dan saat
+   disimpan baris yang sama diperbarui di tempat — ID tidak berubah,
+   jadi kunci jurnalnya (id#pemasukan) tetap dan nomor JU yang sudah
+   dibekukan tidak bergeser. Karena jurnal Pemasukan diturunkan dari
+   barisnya, jurnal langsung mencerminkan nilai baru (jumlah, akun
+   kas/bank dari metode baru lewat kasAkunDariMetode, dan akun
+   pendapatan dari sumber baru) tanpa sisa nilai lama: tidak ada
+   entri ganda dan tidak ada total lama yang tertinggal di Buku
+   Besar/Neraca. */
+function openPemasukanForm(edit){
+  var isEdit=!!edit;
+  openModal(modalHead(isEdit?'Ubah Pemasukan':'Catat Pemasukan Manual',isEdit?'Perbaiki isian pemasukan manual ini':'Untuk uang masuk di luar pembayaran servis')+
+  '<form id="pmForm"><div class="form-grid">'+
+  '<div><label for="pmTanggal">Tanggal Diterima</label><input id="pmTanggal" type="date" value="'+(isEdit?esc(edit.tanggal):todayISO())+'" required></div>'+
+  '<div><label for="pmSumber">Sumber</label><select id="pmSumber">'+['Penjualan Part','Lain-lain'].map(function(s){return '<option'+(isEdit&&edit.sumber===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
+  '<div class="full"><label for="pmKet">Keterangan</label><input id="pmKet" placeholder="Contoh: Penjualan langsung busi NGK ke pelanggan" value="'+(isEdit?esc(edit.keterangan||''):'')+'" required></div>'+
+  '<div><label for="pmMetode">Metode Bayar</label><select id="pmMetode">'+['Tunai','Transfer','QRIS','Lainnya'].map(function(m){return '<option'+(isEdit&&edit.metode===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select></div>'+
+  '<div><label for="pmJumlah">Jumlah (Rp)</label><input id="pmJumlah" type="number" min="0" step="500" value="'+(isEdit?(+edit.jumlah||''):'')+'" required></div>'+
+  '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">'+(isEdit?'Simpan Perubahan':'Simpan Pemasukan')+'</button></div></form>');
+  document.getElementById('pmForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var j=+document.getElementById('pmJumlah').value||0; if(j<=0){ toast('Jumlah harus lebih dari nol.',true); return; }
+    if(isEdit){
+      edit.tanggal=document.getElementById('pmTanggal').value||edit.tanggal;
+      edit.sumber=document.getElementById('pmSumber').value;
+      edit.keterangan=document.getElementById('pmKet').value.trim();
+      edit.metode=document.getElementById('pmMetode').value;
+      edit.jumlah=j;
+      closeModal(); render(); toast('Pemasukan diubah: '+fmtRp(j)+'.');
+    }else{
+      DB.pemasukan.push({id:uid('PM'),tanggal:document.getElementById('pmTanggal').value||todayISO(),sumber:document.getElementById('pmSumber').value,keterangan:document.getElementById('pmKet').value.trim(),metode:document.getElementById('pmMetode').value,jumlah:j,servisKode:'',otomatis:false,status:'Aktif'});
+      closeModal(); render(); toast('Pemasukan tercatat: '+fmtRp(j)+'.');
+    }
+  });
 }
 
 /* ============================================================
