@@ -863,14 +863,18 @@ function fmtDayShort(iso){
 function monthKey(iso){ return (iso||'').slice(0,7); }
 function thisMonth(){ return todayISO().slice(0,7); }
 /* ---------- ID berurutan per jenis ----------
-   Semua ID dibuat berurutan dari nomor tertinggi yang sudah ada
-   di data — bukan lagi acak dari waktu + huruf acak seperti kode
+   Semua ID dibuat berurutan dari nomor tertinggi yang pernah
+   dipakai — bukan lagi acak dari waktu + huruf acak seperti kode
    lama (yang menghasilkan ID seperti SRV-mxehijli-51847 dan
    PM-mxemo4xb-56762). Polanya: Servis SRV-NNNN, Barang BRG-NNN,
    Stok Masuk SM-NNN, Stok Keluar manual SK-NNN, Pemasukan PM-NNN,
-   Pengeluaran PG-NNN, Jurnal Manual JM-NNN. Nomor dihitung ulang
-   dari data setiap kali ID dibuat, jadi tidak pernah bentrok
-   dengan data lama — termasuk data yang baru ditarik dari Sheets.
+   Pengeluaran PG-NNN, Jurnal Manual JM-NNN. Nomor berikutnya
+   adalah max(nomor tertinggi di data lokal saat ini, counter
+   persisten state.idCounter, nomor tertinggi jenis itu di Sheets
+   dari cekSync terakhir) + 1 — jadi ID yang sudah dihapus tidak
+   pernah dipakai ulang dan ID baru tidak pernah bentrok dengan
+   isi Sheets. Counter dan catatan maksimum Sheets dirawat oleh
+   seedIdCounters() dan noteSheetIdMax() di blok penyimpanan.
    Stok Keluar dari servis tidak memakai uid: ID-nya mengikuti
    kode servisnya (SK-SRV-2601-1, dan seterusnya). */
 function seqMaxNum(list,re){
@@ -879,7 +883,9 @@ function seqMaxNum(list,re){
   return max;
 }
 function seqId(list,prefix,pad,re){
-  var s=String(seqMaxNum(list,re)+1);
+  var n=Math.max(seqMaxNum(list,re),idCounterGet(prefix))+1;
+  idCounterBump(prefix,n);
+  var s=String(n);
   while(s.length<pad) s='0'+s;
   return prefix+'-'+s;
 }
@@ -990,7 +996,7 @@ function seedAkunBaku(){
 }
 
 function emptyData(){
-  return {barang:[],servis:[],stokMasuk:[],stokKeluar:[],pemasukan:[],pengeluaran:[],akun:null,jurnalManual:[]};
+  return {barang:[],servis:[],stokMasuk:[],stokKeluar:[],pemasukan:[],pengeluaran:[],akun:null,jurnalManual:[],terhapus:[]};
 }
 
 var DB=emptyData();
@@ -1007,6 +1013,7 @@ var state={
   dashCustom:{start:'',end:''}, /* rentang periode Custom Dashboard; tersimpan di perangkat */
   bukuTab:'akun', bukuBulan:'', bukuAkun:'1101', /* halaman Pembukuan: tab, bulan laporan, akun Buku Besar */
   scriptVersion:'', /* versi Apps Script yang terdeteksi dari cekSync terakhir; '' = belum diperiksa */
+  idCounter:{}, /* nomor tertinggi yang PERNAH dipakai per jenis ID (SRV, BRG, SM, SK, PM, PG, JM, JSA, MEK); persisten, supaya ID terhapus tidak dipakai ulang */
   theme:'light',
   autoPull:'', /* '' | 'loading' | 'failed' — status tarik data otomatis dari Sheets di perangkat baru */
   /* Penanda Sheets lebih baru dari perangkat ini (hasil pemeriksaan
@@ -1039,11 +1046,136 @@ var hadSavedRecord=false;
    DARI Sheets (Tarik Data), supaya tidak dihitung sebagai perubahan. */
 var lastSavedSnapshot=null;
 var suppressAutoSync=false;
+/* Foto isi data untuk deteksi perubahan di saveData(). Counter ID
+   ikut di dalamnya: menaikkan counter bukan perubahan data, jadi
+   foto ini juga dipakai persistIdCounter() untuk menyelaraskan
+   penanda terakhir SETELAH counter disimpan — supaya kenaikan
+   counter saja tidak terbaca sebagai perubahan yang menunggu Sync. */
+function currentSnapshot(){
+  return JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU,MEKANIK:MEKANIK,ID_COUNTER:state.idCounter||{}});
+}
+/* ---------- Counter ID persisten ----------
+   state.idCounter[jenis] = nomor tertinggi yang pernah dipakai
+   untuk jenis itu di perangkat ini. Ia hanya naik, tidak pernah
+   turun: baris yang dihapus tidak membebaskan nomornya. Sumber
+   kenaikannya tiga: pembuatan ID baru (idCounterBump), penyemaian
+   dari data lokal (seedIdCounters), dan catatan maksimum dari
+   Sheets setiap cekSync diterima (noteSheetIdMax). */
+function idCounterGet(jenis){
+  var n=parseInt(state.idCounter&&state.idCounter[jenis],10);
+  return isNaN(n)||n<0? 0 : n;
+}
+function idCounterBump(jenis,n){
+  if(!state.idCounter) state.idCounter={};
+  if(n>idCounterGet(jenis)){ state.idCounter[jenis]=n; persistIdCounter(); }
+}
+/* Simpan counter ke catatan localStorage yang sama dengan yang
+   ditulis saveData(), tanpa lewat saveData(): kenaikan counter
+   bukan perubahan data dan tidak boleh memicu Sync. Penanda foto
+   terakhir ikut diselaraskan dengan alasan yang sama. */
+function persistIdCounter(){
+  try{
+    var raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      var s=JSON.parse(raw);
+      if(s){ s.idCounter=state.idCounter||{}; localStorage.setItem(STORAGE_KEY,JSON.stringify(s)); }
+    }
+  }catch(e){ /* penyimpanan tidak tersedia: counter tetap hidup di memori selama halaman dibuka */ }
+  if(lastSavedSnapshot!==null) lastSavedSnapshot=currentSnapshot();
+}
+/* Semai counter dari data lokal saat ini: counter tidak boleh di
+   bawah nomor tertinggi yang sedang ada di daftar lokal. Dipanggil
+   saat data dimuat (sesudah migrasi ID) dan sesudah Tarik Data
+   dari Sheets berhasil. */
+function seedIdCounters(){
+  if(!state.idCounter) state.idCounter={};
+  function naik(jenis,n){ if(n>idCounterGet(jenis)) state.idCounter[jenis]=n; }
+  var srvList=[]; DB.servis.forEach(function(s){ srvList.push({id:s.kode},{id:s.id}); });
+  naik('SRV',seqMaxNum(srvList,/^SRV-(\d+)$/));
+  naik('BRG',seqMaxNum(DB.barang,/^BRG-(\d+)$/));
+  naik('SM',seqMaxNum(DB.stokMasuk,/^SM-(\d+)$/));
+  naik('SK',seqMaxNum(DB.stokKeluar,/^SK-(\d+)$/)); /* pola ^SK-NNN$ tidak menangkap SK-SRV-... */
+  naik('PM',seqMaxNum(DB.pemasukan,/^PM-(\d+)$/));
+  naik('PG',seqMaxNum(DB.pengeluaran,/^PG-(\d+)$/));
+  naik('JM',seqMaxNum(DB.jurnalManual||[],/^JM-(\d+)$/));
+  naik('JSA',seqMaxNum(JASA_BAKU,/^JSA-(\d+)$/));
+  naik('MEK',seqMaxNum(MEKANIK,/^MEK-(\d+)$/));
+  persistIdCounter();
+}
+/* Catat nomor tertinggi per jenis dari isi Sheets (snapshot
+   cekSync): ID baru sesudah ini selalu di atas nomor terbesar
+   yang ada di Sheets, jadi tidak bentrok dengan data perangkat
+   lain yang belum ada di sini. Tab akun memakai kolom kode
+   sebagai kuncinya, tetapi kode akun bukan nomor urut sehingga
+   tidak punya counter. Baris jurnal manual di Sheets ber-ID
+   "MAN-JM-NNN-<nomor baris>", dari situlah nomor JM dibaca.
+   Bila Sheets tidak bisa dihubungi, fungsi ini tidak dipanggil
+   dan counter lokal dipakai apa adanya. */
+function noteSheetIdMax(tabs){
+  if(!tabs||typeof tabs!=='object') return;
+  if(!state.idCounter) state.idCounter={};
+  function scan(tab,field,jenis,re){
+    var max=0;
+    (tabs[tab]||[]).forEach(function(r){ var m=String((r&&r[field])||'').match(re); if(m) max=Math.max(max,parseInt(m[1],10)); });
+    if(max>idCounterGet(jenis)) state.idCounter[jenis]=max;
+  }
+  scan('servis','id','SRV',/^SRV-(\d+)$/);
+  scan('barang','id','BRG',/^BRG-(\d+)$/);
+  scan('stok_masuk','id','SM',/^SM-(\d+)$/);
+  scan('stok_keluar','id','SK',/^SK-(\d+)$/);
+  scan('pemasukan','id','PM',/^PM-(\d+)$/);
+  scan('pengeluaran','id','PG',/^PG-(\d+)$/);
+  scan('jurnal','id','JM',/^MAN-JM-(\d+)-\d+$/);
+  scan('jasa_baku','id','JSA',/^JSA-(\d+)$/);
+  scan('mekanik','id','MEK',/^MEK-(\d+)$/);
+  persistIdCounter();
+}
+/* ---------- Tombstone: catatan baris yang dihapus ----------
+   Penghapusan keras (hard-delete) menghilangkan baris dari DB,
+   jadi tanpa catatan ini Sync tidak pernah tahu baris itu pernah
+   ada — barisnya abadi di Sheets sebagai data hantu. Sebelum
+   baris dihapus, salinan lengkapnya dalam bentuk baris Sheets
+   (persis seperti yang dikirim buildSheetRows()) disimpan di
+   DB.terhapus dengan hanya penanda hapusnya yang diubah:
+   transaksi menjadi status 'Batal', master menjadi aktif:false,
+   dan baris jurnal manual menjadi debit/kredit 0 dengan
+   keterangan berawalan "[Dihapus] " (tab jurnal tidak punya
+   kolom status). buildSheetRows() menambahkan semua tombstone
+   ini sesudah baris live, jadi pengiriman Sync berikutnya
+   menandai baris yang sama di Sheets sebagai Batal/nonaktif.
+   Tombstone tidak pernah dihapus otomatis. */
+function catatTombstone(tab,row){
+  if(!row) return;
+  if(!Array.isArray(DB.terhapus)) DB.terhapus=[];
+  var salinan={};
+  Object.keys(row).forEach(function(k){ salinan[k]=row[k]; });
+  if(tab==='pemasukan'||tab==='pengeluaran'||tab==='stok_masuk'||tab==='stok_keluar'||tab==='servis'){
+    salinan.status='Batal';
+  } else if(tab==='barang'||tab==='jasa_baku'||tab==='mekanik'||tab==='akun'){
+    salinan.aktif=false;
+  } else if(tab==='jurnal'){
+    salinan.debit=0; salinan.kredit=0;
+    salinan.keterangan='[Dihapus] '+String(salinan.keterangan||'');
+  } else {
+    return;
+  }
+  var kunci= tab==='akun'? String(salinan.kode||'') : String(salinan.id||'');
+  if(!kunci) return;
+  for(var i=0;i<DB.terhapus.length;i++){
+    var t=DB.terhapus[i];
+    if(t&&t.tab===tab&&(tab==='akun'? String((t.row&&t.row.kode)||'') : String((t.row&&t.row.id)||''))===kunci){
+      DB.terhapus[i]={tab:tab,row:salinan};
+      return;
+    }
+  }
+  DB.terhapus.push({tab:tab,row:salinan});
+}
 function saveData(){
-  /* Foto perubahan mencakup DB, JASA_BAKU, dan MEKANIK: mengubah
-     daftar jasa baku atau daftar mekanik terhitung perubahan data
-     seperti lainnya, jadi ikut memicu Sync otomatis. */
-  var snap=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU,MEKANIK:MEKANIK});
+  /* Foto perubahan mencakup DB, JASA_BAKU, MEKANIK, dan counter
+     ID: mengubah daftar jasa baku atau daftar mekanik terhitung
+     perubahan data seperti lainnya, jadi ikut memicu Sync
+     otomatis. */
+  var snap=currentSnapshot();
   if(lastSavedSnapshot!==null && snap!==lastSavedSnapshot){
     if(suppressAutoSync){ suppressAutoSync=false; }
     else {
@@ -1061,6 +1193,7 @@ function saveData(){
       pin:state.pin, bengkelNama:state.bengkelNama, theme:state.theme,
       appsUrl:state.appsUrl, mode:state.mode, lastSync:state.lastSync,
       pendingSync:state.pendingSync||0, lastAutoSync:state.lastAutoSync||'',
+      idCounter:state.idCounter||{},
       dashPeriode:state.dashPeriode, dashCustom:state.dashCustom,
       scriptVersion:state.scriptVersion||''
     }));
@@ -1075,7 +1208,7 @@ function loadData(){
     var s=JSON.parse(raw); if(!s) return;
     if(s.DB){
       DB=emptyData();
-      ['barang','servis','stokMasuk','stokKeluar','pemasukan','pengeluaran','akun','jurnalManual'].forEach(function(k){
+      ['barang','servis','stokMasuk','stokKeluar','pemasukan','pengeluaran','akun','jurnalManual','terhapus'].forEach(function(k){
         if(Array.isArray(s.DB[k])) DB[k]=s.DB[k];
       });
       DB.servis.forEach(function(sv){ if(sv.tanggalLunas===undefined) sv.tanggalLunas=''; if(sv.metodeBayar===undefined) sv.metodeBayar=''; });
@@ -1100,6 +1233,10 @@ function loadData(){
     if(s.dashPeriode&&['harian','mingguan','bulanan','tahunan','custom'].indexOf(s.dashPeriode)>=0) state.dashPeriode=s.dashPeriode;
     if(s.dashCustom&&typeof s.dashCustom==='object') state.dashCustom={start:String(s.dashCustom.start||''),end:String(s.dashCustom.end||'')};
     if(s.scriptVersion) state.scriptVersion=String(s.scriptVersion);
+    if(s.idCounter&&typeof s.idCounter==='object'){
+      state.idCounter={};
+      Object.keys(s.idCounter).forEach(function(k){ var n=parseInt(s.idCounter[k],10); if(!isNaN(n)&&n>0) state.idCounter[k]=n; });
+    }
     state.mode=(state.appsUrl&&s.mode==='live')?'live':'local';
   }catch(e){ /* data tersimpan rusak: mulai dari kosong */ }
 }
@@ -1119,17 +1256,32 @@ if(!Array.isArray(DB.jurnalManual)) DB.jurnalManual=[];
 function nextListId(list,prefix){
   var max=0, re=new RegExp('^'+prefix+'-(\\d+)$');
   (list||[]).forEach(function(x){ var m=String((x&&x.id)||'').match(re); if(m) max=Math.max(max,parseInt(m[1],10)); });
+  var n=Math.max(max,idCounterGet(prefix))+1;
+  idCounterBump(prefix,n);
+  return prefix+'-'+String(n).padStart(3,'0');
+}
+/* Nomor berikutnya dari daftar ITU SENDIRI saja, tanpa counter.
+   Dipakai ensureJasaMekanikIds() untuk mengisi ID yang belum ada
+   pada daftar bawaan/legacy (termasuk daftar bawaan yang baru
+   dikembalikan oleh Hapus Semua Data / Isi Data Dummy): daftar
+   bawaan selalu mulai dari JSA-001 / MEK-001 seperti instalasi
+   baru. Entri BARU buatan pengguna tidak lewat sini — mereka
+   memakai nextListId() di atas yang sadar counter persisten,
+   jadi ID entri yang dihapus tetap tidak dipakai ulang. */
+function nextListIdDariDaftar(list,prefix){
+  var max=0, re=new RegExp('^'+prefix+'-(\\d+)$');
+  (list||[]).forEach(function(x){ var m=String((x&&x.id)||'').match(re); if(m) max=Math.max(max,parseInt(m[1],10)); });
   return prefix+'-'+String(max+1).padStart(3,'0');
 }
 function ensureJasaMekanikIds(){
   JASA_BAKU.forEach(function(j){
     if(!j) return;
-    if(!j.id) j.id=nextListId(JASA_BAKU,'JSA');
+    if(!j.id) j.id=nextListIdDariDaftar(JASA_BAKU,'JSA');
     if(j.aktif===undefined) j.aktif=true;
   });
   MEKANIK.forEach(function(m){
     if(!m) return;
-    if(!m.id) m.id=nextListId(MEKANIK,'MEK');
+    if(!m.id) m.id=nextListIdDariDaftar(MEKANIK,'MEK');
   });
 }
 ensureJasaMekanikIds();
@@ -1231,13 +1383,17 @@ if(!hadSavedRecord && !state.appsUrl) state.appsUrl=DEFAULT_APPS_URL;
 /* Terapkan tema tersimpan (skrip di <head> sudah menerapkannya lebih
    dulu; baris ini menjaga state dan atribut tetap sejalan). */
 document.documentElement.setAttribute('data-theme',state.theme);
-lastSavedSnapshot=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU,MEKANIK:MEKANIK});
+lastSavedSnapshot=currentSnapshot();
 /* Migrasi ID acak peninggalan kode lama, jalan saat data dimuat.
    Bila ada ID yang diganti, saveData() mencatatnya sebagai
    perubahan yang menunggu Sync — pengiriman otomatis mengirim
    ID baru ke Sheets seperti perubahan biasa, supaya Sheets dan
    perangkat lain ikut memakai ID berurutan. */
 if(migrateSemuaId()) saveData();
+/* Semai counter ID dari data yang baru dimuat dan dimigrasi:
+   counter mulai dari nomor tertinggi yang ada, dan dari sini
+   hanya naik — termasuk melewati nomor yang kelak dihapus. */
+seedIdCounters();
 
 /* ---------- Helper data ---------- */
 function barangById(id){ for(var i=0;i<DB.barang.length;i++) if(DB.barang[i].id===id) return DB.barang[i]; return null; }
@@ -1262,12 +1418,18 @@ function nextServisKode(){
   /* Hanya kode/ID yang persis berpola SRV-NNNN yang dihitung.
      Cara lama (membuang semua non-angka) membuat ID acak seperti
      SRV-mxehijli-51847 terbaca sebagai nomor 51847, sehingga kode
-     servis baru ikut melompat menjadi SRV-51848. */
+     servis baru ikut melompat menjadi SRV-51848. Nomor berikutnya
+     juga tidak boleh di bawah counter persisten (yang mengingat
+     nomor tertinggi yang pernah dipakai, termasuk servis yang
+     sudah dihapus dan nomor terbesar di Sheets), dengan lantai
+     2600 supaya servis pertama tetap SRV-2601. */
   var max=2600;
   DB.servis.forEach(function(s){
     [s.kode,s.id].forEach(function(v){ var m=String(v||'').match(/^SRV-(\d+)$/); if(m) max=Math.max(max,parseInt(m[1],10)); });
   });
-  return 'SRV-'+(max+1);
+  var n=Math.max(max,idCounterGet('SRV'))+1;
+  idCounterBump('SRV',n);
+  return 'SRV-'+n;
 }
 </script>
 
@@ -3237,6 +3399,7 @@ function bindBukuAkun(){
       var h=akunByKode(t.getAttribute('data-akun-hapus')); if(!h) return;
       if(akunDipakai(h.kode)){ toast('Akun '+h.kode+' sudah pernah dipakai di jurnal, jadi tidak bisa dihapus. Nonaktifkan saja bila tidak dipakai lagi.',true); return; }
       confirmDangerModal('Hapus Akun Ini?','Akun '+h.kode+' · '+h.nama+' akan dihapus dari Bagan Akun. Akun ini belum pernah dipakai di jurnal mana pun, jadi penghapusan aman.','Ya, Hapus Akun',function(){
+        catatTombstone('akun',{id:h.kode,kode:h.kode,nama:h.nama,kelompok:h.kelompok,saldo_normal:h.saldoNormal,saldo_awal:+h.saldoAwal||0,aktif:!!h.aktif});
         DB.akun=getAkun().filter(function(x2){ return x2.kode!==h.kode; });
         render(); toast('Akun '+h.kode+' dihapus dari Bagan Akun.');
       });
@@ -3331,6 +3494,15 @@ function bindBukuJurnal(){
     if(!m) return;
     if(t.hasAttribute('data-jurnal-ubah')){ openJurnalForm(m); return; }
     confirmDangerModal('Hapus Jurnal Manual Ini?','Jurnal "'+(m.keterangan||'')+'" tanggal '+fmtDate(m.tanggal)+' akan dihapus dari Jurnal Umum. Jurnal otomatis tidak bisa dihapus dari sini.','Ya, Hapus Jurnal',function(){
+      /* Satu tombstone per baris jurnal entri ini, dengan ID baris
+         yang sama seperti yang dikirim buildSheetRows() (kunci
+         entri + nomor baris), supaya barisnya di Sheets menjadi
+         nol dan berpenanda [Dihapus]. */
+      var ent=null;
+      getAllJurnal().forEach(function(e){ if(e.jenis==='manual'&&e.manualId===id) ent=e; });
+      if(ent) ent.lines.forEach(function(l,i){
+        catatTombstone('jurnal',{id:ent.key+'-'+(i+1),tanggal:ent.tanggal,no_jurnal:ent.noJurnal,keterangan:ent.keterangan,akun_kode:l.akun,debit:+l.debit||0,kredit:+l.kredit||0,sumber:ent.sumber||'',jenis:ent.jenis});
+      });
       DB.jurnalManual=(DB.jurnalManual||[]).filter(function(j){ return j.id!==id; });
       render(); toast('Jurnal manual dihapus.');
     });
@@ -3695,7 +3867,9 @@ function bindPemasukan(){
   document.getElementById('view').querySelectorAll('[data-hapuspm]').forEach(function(x){ x.addEventListener('click',function(){
     var id=x.getAttribute('data-hapuspm');
     confirmDangerModal('Hapus Pemasukan Ini?','Baris pemasukan manual ini akan dihapus dari daftar.','Ya, Hapus',function(){
-      DB.pemasukan=DB.pemasukan.filter(function(p){return p.id!==id;}); render(); toast('Pemasukan dihapus.');
+      var p=null; DB.pemasukan.forEach(function(x){ if(x.id===id) p=x; });
+      if(p) catatTombstone('pemasukan',{id:p.id,tanggal:p.tanggal,sumber:p.sumber,keterangan:p.keterangan,metode_bayar:p.metode,jumlah:p.jumlah,servis_id:p.servisKode||'',status:p.status});
+      DB.pemasukan=DB.pemasukan.filter(function(p2){return p2.id!==id;}); render(); toast('Pemasukan dihapus.');
     });
   }); });
   initDataTable('dtPemasukan',{responsive:{details:{type:'inline',target:1}}});
@@ -3757,7 +3931,9 @@ function bindPengeluaran(){
   document.getElementById('view').querySelectorAll('[data-hapuspg]').forEach(function(x){ x.addEventListener('click',function(){
     var id=x.getAttribute('data-hapuspg');
     confirmDangerModal('Hapus Pengeluaran Ini?','Baris pengeluaran manual ini akan dihapus dari daftar.','Ya, Hapus',function(){
-      DB.pengeluaran=DB.pengeluaran.filter(function(p){return p.id!==id;}); render(); toast('Pengeluaran dihapus.');
+      var p=null; DB.pengeluaran.forEach(function(x){ if(x.id===id) p=x; });
+      if(p) catatTombstone('pengeluaran',{id:p.id,tanggal:p.tanggal,kategori:p.kategori,keterangan:p.keterangan,metode_bayar:p.metode,jumlah:p.jumlah,penerima:p.penerima||'',stok_masuk_id:p.stokMasukId||'',status:p.status});
+      DB.pengeluaran=DB.pengeluaran.filter(function(p2){return p2.id!==id;}); render(); toast('Pengeluaran dihapus.');
     });
   }); });
   initDataTable('dtPengeluaran',{responsive:{details:{type:'inline',target:1}}});
@@ -4146,6 +4322,19 @@ function buildSheetRows(){
   MEKANIK.forEach(function(m){
     rows.mekanik.push({id:m.id,nama:m.nama,aktif:!!m.aktif});
   });
+  /* Tombstone: baris yang pernah dihapus keras di perangkat ini
+     ikut dikirim sesudah baris live, supaya Sync menandai baris
+     yang sama di Sheets sebagai Batal/nonaktif (atau nol untuk
+     jurnal manual). Bila ID yang sama hidup lagi sebagai baris
+     live (misalnya kode akun yang dibuat ulang), baris live yang
+     menang dan tombstone-nya dilewati pada pengiriman ini. */
+  (Array.isArray(DB.terhapus)?DB.terhapus:[]).forEach(function(t){
+    if(!t||!t.row||!rows[t.tab]) return;
+    var kunci= t.tab==='akun'? String(t.row.kode||'') : String(t.row.id||'');
+    if(!kunci) return;
+    var adaLive=rows[t.tab].some(function(r){ return (t.tab==='akun'? String(r.kode||'') : String(r.id||''))===kunci; });
+    if(!adaLive) rows[t.tab].push(t.row);
+  });
   return rows;
 }
 
@@ -4228,6 +4417,7 @@ function startSync(){
   fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
     if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
     noteScriptVersion(res);
+    noteSheetIdMax(res.tabs);
     /* Catatan: last_sync di Sheets sekarang juga terisi oleh pengiriman
        OTOMATIS (termasuk dari perangkat lain), jadi tidak lagi dipakai
        sebagai penanda batas harian — batas 1 kali per hari hanya untuk
@@ -4455,6 +4645,7 @@ function doPullFromSheets(){
   fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
     if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
     noteScriptVersion(res);
+    noteSheetIdMax(res.tabs);
     var pulled=buildWebDataFromSheets(res.tabs);
     /* Catat dulu sebagai Sync hari ini di Sheets (endpoint sync tanpa data
        hanya memperbarui last_sync dan sync_perangkat). Bila langkah ini
@@ -4508,6 +4699,7 @@ function doPullFromSheets(){
          hasilnya diantrekan ke Sync otomatis di bawah supaya
          Sheets ikut memakai ID berurutan. */
       var migIdBerubah=(typeof migrateSemuaId==='function')?migrateSemuaId():false;
+      seedIdCounters(); /* counter ID mengikuti nomor tertinggi hasil tarik ini */
       state.lastSync=freshSyncStamp(sres);
       state.lastAutoSync=state.lastSync;
       state.mode='live';
@@ -4571,6 +4763,7 @@ function startTarikUlang(){
   fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
     if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
     noteScriptVersion(res);
+    noteSheetIdMax(res.tabs);
     pullCtx={sheetTabs:res.tabs,diff:diffSync(buildSheetRows(),res.tabs)};
     showPullGate();
   }).catch(function(){
@@ -4855,6 +5048,7 @@ function applyPullChoices(){
     /* ID acak yang ikut tertarik dari Sheets langsung diseragamkan,
        sama seperti Tarik Data biasa. */
     var migIdBerubah=(typeof migrateSemuaId==='function')?migrateSemuaId():false;
+    seedIdCounters(); /* counter ID mengikuti nomor tertinggi hasil tarik ini */
     state.lastSync=freshSyncStamp(sres);
     state.lastAutoSync=state.lastSync;
     state.mode='live';
@@ -4908,6 +5102,7 @@ function checkSheetsNewer(){
     sheetsCheckInFlight=false;
     if(!res||!res.ok||!res.tabs) return;
     noteScriptVersion(res);
+    noteSheetIdMax(res.tabs);
     var sheetLatest=anySyncTs(res.last_sync);
     var sheetAuto=anySyncTs(res.last_auto_sync);
     if(sheetAuto>sheetLatest) sheetLatest=sheetAuto;
@@ -4966,6 +5161,7 @@ function maybeAutoPull(){
   fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
     if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
     noteScriptVersion(res);
+    noteSheetIdMax(res.tabs);
     var pulled=buildWebDataFromSheets(res.tabs);
     var total=pulled.barang.length+pulled.stokMasuk.length+pulled.stokKeluar.length+pulled.pemasukan.length+pulled.pengeluaran.length+pulled.servis.length+pulled.rincianCount+pulled.akun.length+pulled.jurnalCount;
     if(total===0){
@@ -4999,6 +5195,7 @@ function maybeAutoPull(){
       /* Sama seperti Tarik Data manual: ID acak dari Sheets
          diseragamkan, lalu hasilnya diantrekan ke Sync otomatis. */
       var migIdBerubah=(typeof migrateSemuaId==='function')?migrateSemuaId():false;
+      seedIdCounters(); /* counter ID mengikuti nomor tertinggi hasil tarik ini */
       state.lastSync=freshSyncStamp(sres);
       state.lastAutoSync=state.lastSync;
       state.mode='live';
@@ -5350,7 +5547,31 @@ function isiDataDummy(){
 }
 function hapusSemuaData(){
   confirmDangerModal('Hapus Semua Data?','Seluruh data barang, servis, stok masuk, stok keluar, pemasukan, pengeluaran, dan jurnal manual akan dihapus, dan sistem kembali kosong seperti baru. Jasa Baku (14 jasa), Mekanik (3 mekanik), dan Bagan Akun (16 akun, Saldo Awal Rp 0) dikembalikan ke bawaan. Pengaturan (nama bengkel, PIN, URL Apps Script) tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan.','Ya, Hapus Semua Data',function(){
+    /* SEBELUM dikosongkan: catat tombstone untuk semua baris yang
+       ada saat ini (dari bentuk baris Sheets-nya), supaya
+       penghapusan ini ikut sampai ke Sheets — semua transaksi
+       menjadi Batal, semua master menjadi nonaktif, dan baris
+       jurnal manual menjadi nol berpenanda [Dihapus]. Tombstone
+       lama yang sudah tercatat dipertahankan. Pengecualian: akun,
+       jasa baku, dan mekanik BAWAAN dikembalikan ke bawaan dengan
+       ID/kode yang sama seperti sebelumnya, jadi baris bawaan yang
+       tetap ada tidak perlu tombstone — hanya ID kustom (yang
+       tidak ada di seed bawaan) yang dicatat. */
+    var rowsNow=buildSheetRows();
+    seedIdCounters(); /* counter ID menangkap semua nomor yang ada sebelum dikosongkan, jadi tidak ada nomor terhapus yang dipakai ulang sesudah ini */
+    var akunSeed={}; AKUN_BAKU.forEach(function(a){ akunSeed[a.kode]=true; });
+    var jasaSeed={}; jasaBakuBawaan().forEach(function(j,i){ jasaSeed['JSA-'+String(i+1).padStart(3,'0')]=true; });
+    var mekSeed={}; mekanikBawaan().forEach(function(m,i){ mekSeed['MEK-'+String(i+1).padStart(3,'0')]=true; });
+    ['barang','stok_masuk','stok_keluar','servis','pemasukan','pengeluaran'].forEach(function(tab){
+      rowsNow[tab].forEach(function(r){ catatTombstone(tab,r); });
+    });
+    rowsNow.akun.forEach(function(r){ if(!akunSeed[r.kode]) catatTombstone('akun',r); });
+    rowsNow.jasa_baku.forEach(function(r){ if(!jasaSeed[r.id]) catatTombstone('jasa_baku',r); });
+    rowsNow.mekanik.forEach(function(r){ if(!mekSeed[r.id]) catatTombstone('mekanik',r); });
+    rowsNow.jurnal.forEach(function(r){ if(r.jenis==='manual') catatTombstone('jurnal',r); });
+    var tombstoneLama=DB.terhapus;
     DB=emptyData();
+    DB.terhapus=tombstoneLama;
     DB.akun=seedAkunBaku();
     JASA_BAKU=jasaBakuBawaan();
     MEKANIK=mekanikBawaan();
