@@ -23,6 +23,20 @@
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
     </style>
+    <script>
+      /* Tema tampilan: default TERANG. Pilihan mode Gelap tersimpan di
+         perangkat (di dalam catatan penyimpanan aplikasi yang sama)
+         dan diterapkan di <html data-theme> sebelum halaman digambar,
+         supaya tidak ada kedip terang sesaat saat dibuka. */
+      (function(){
+        var t='light';
+        try{
+          var s=JSON.parse(localStorage.getItem('jpt_garage_data_v1')||'null');
+          if(s&&s.theme==='dark') t='dark';
+        }catch(e){}
+        document.documentElement.setAttribute('data-theme',t);
+      })();
+    </script>
     <style>
       /* ============================================================
          DESIGN DIRECTION — ECC frontend-design-direction + design-system
@@ -54,6 +68,7 @@
               tanpa hero, tanpa copy klise, tanpa angka karangan.
          ============================================================ */
       :root{
+        color-scheme:light;
         --bg:#F3F4F1; --surface:#FFFFFF; --surface-2:#EBEDE8; --ink:#14181B; --muted:#5C6670;
         --line:#DCE0DA; --accent:#C8102E; --accent-dark:#9E0C24; --accent-soft:#FBEAED; --on-accent:#FFFFFF;
         --green:#177245; --green-bg:#E4F4EA; --red:#7F1D1D; --red-bg:#F9E9E4;
@@ -62,15 +77,16 @@
         --shadow:0 10px 30px rgba(20,24,27,.10);
         --radius:12px;
       }
-      @media (prefers-color-scheme: dark){
-        :root{
-          --bg:#0F1214; --surface:#1A1F22; --surface-2:#23292D; --ink:#EDF0EE; --muted:#9AA5AD;
-          --line:#2E363B; --accent:#F26D7D; --accent-dark:#F77F8E; --accent-soft:#3A1E24; --on-accent:#0B1512;
-          --green:#4CC07E; --green-bg:#173325; --red:#F08A84; --red-bg:#3A1F1D;
-          --amber:#E5B95C; --amber-bg:#38300F;
-          --sidebar:#0B0E10; --sidebar-ink:#EDF0EE; --sidebar-muted:#8b959d;
-          --shadow:0 10px 30px rgba(0,0,0,.45);
-        }
+      /* Mode Gelap: dipilih lewat tombol pengalih di topbar dan
+         tersimpan di perangkat. Default selalu Terang. */
+      :root[data-theme="dark"]{
+        color-scheme:dark;
+        --bg:#0F1214; --surface:#1A1F22; --surface-2:#23292D; --ink:#EDF0EE; --muted:#9AA5AD;
+        --line:#2E363B; --accent:#F26D7D; --accent-dark:#F77F8E; --accent-soft:#3A1E24; --on-accent:#0B1512;
+        --green:#4CC07E; --green-bg:#173325; --red:#F08A84; --red-bg:#3A1F1D;
+        --amber:#E5B95C; --amber-bg:#38300F;
+        --sidebar:#0B0E10; --sidebar-ink:#EDF0EE; --sidebar-muted:#8b959d;
+        --shadow:0 10px 30px rgba(0,0,0,.45);
       }
       *{box-sizing:border-box}
       html{scroll-behavior:smooth}
@@ -108,7 +124,7 @@
       .nav-btn:hover{background:rgba(255,255,255,.07)}
       .nav-btn.active{background:var(--accent);color:var(--on-accent)}
       .nav-btn .pill{margin-left:auto;background:var(--amber);color:#fff;font-size:.68rem;font-weight:800;border-radius:999px;padding:.08rem .45rem}
-      @media (prefers-color-scheme: dark){.nav-btn .pill{color:#241A02}}
+      [data-theme="dark"] .nav-btn .pill{color:#241A02}
       .nav-btn.active .pill{background:#fff;color:#9E0C24}
       .sidebar-foot{margin-top:auto;padding:.9rem .6rem .2rem;border-top:1px solid rgba(255,255,255,.12);font-size:.78rem;color:var(--sidebar-muted)}
       .mode-badge{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.22rem .65rem;font-size:.72rem;font-weight:800}
@@ -291,7 +307,8 @@
       .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);background:#14181B;color:#fff;padding:.75rem 1.15rem;border-radius:12px;font-weight:700;font-size:.9rem;z-index:100;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
       .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
       .toast.err{background:var(--red);color:#fff}
-      @media (prefers-color-scheme: dark){.toast{background:#EDF0EE;color:#14181B}.toast.err{background:#B3261E;color:#fff}}
+      [data-theme="dark"] .toast{background:#EDF0EE;color:#14181B}
+      [data-theme="dark"] .toast.err{background:#B3261E;color:#fff}
 
       pre.code{background:#14181B;color:#D7E0D9;border-radius:12px;padding:1rem;font-size:.76rem;line-height:1.55;overflow-x:auto;white-space:pre}
       .steps{counter-reset:step;padding:0;margin:0;list-style:none}
@@ -313,7 +330,13 @@
       button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
       .btn-danger{background:var(--red);color:#fff}
       .btn-danger:hover{background:#5F1414}
-      @media (prefers-color-scheme: dark){.btn-danger{background:#8C2323;color:#fff}.btn-danger:hover{background:#732020}}
+      [data-theme="dark"] .btn-danger{background:#8C2323;color:#fff}
+      [data-theme="dark"] .btn-danger:hover{background:#732020}
+      /* Tombol pengalih mode Gelap/Terang di topbar: ikon saja, 44px */
+      .btn-theme{width:44px;min-width:44px;padding-left:0;padding-right:0;flex:none}
+      .btn-theme svg{width:19px;height:19px}
+      /* Kode dan tanggal servis tidak boleh patah di tengah kata */
+      #dtServis td[data-label="Kode"],#dtServis td[data-label="Tanggal"]{white-space:nowrap}
       .stats-3{grid-template-columns:repeat(3,1fr)}
       .icon-btn{display:inline-flex;align-items:center;justify-content:center;padding:0}
       .icon-btn svg{width:17px;height:17px;stroke:currentColor}
@@ -354,6 +377,11 @@
         .topbar h2{font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
         .topbar .mode-badge{font-size:.64rem;padding:.16rem .5rem;white-space:nowrap}
         .topbar .btn-sm{min-height:2.75rem;padding:.35rem .6rem;font-size:.82rem}
+        /* Di HP tombol Keluar cukup ikon saja: judul halaman terpanjang
+           ("Servis / Order Kerja") harus tampil utuh di samping tombol
+           burger, pengalih mode, dan Keluar. Nama aksesibel tetap
+           "Keluar" dari teks tombol. */
+        .topbar #btnLogout{font-size:0;gap:0;width:44px;min-width:44px;padding-left:0;padding-right:0}
         .burger{display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;width:44px;height:44px;min-height:44px;color:var(--ink);flex:none;padding:0}
         .burger svg{width:22px;height:22px;stroke:currentColor}
         .topbar .mode-badge{display:none}
@@ -592,7 +620,9 @@ var ICON={
   sync:'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6',
   trend:'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',
   users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
-  chart:'M3 3v18h18M8 17v-6M13 17V7M18 17v-3'
+  chart:'M3 3v18h18M8 17v-6M13 17V7M18 17v-3',
+  sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'
 };
 </script>
 
@@ -637,11 +667,21 @@ var state={
   fServisQ:'', fServisBayar:'Semua', fServisKerja:'Semua',
   fInvQ:'', fInvKat:'Semua', fInvKritis:false,
   fPmMetode:'Semua', fPgKat:'Semua',
-  dashPeriode:'mingguan', dashTrend:'omzet'
+  dashPeriode:'mingguan', dashTrend:'omzet',
+  theme:'light',
+  autoPull:'' /* '' | 'loading' | 'failed' — status tarik data otomatis dari Sheets di perangkat baru */
 };
 
 /* ---------- Penyimpanan di Perangkat (localStorage) ---------- */
 var STORAGE_KEY='jpt_garage_data_v1';
+/* URL Web App Apps Script JPT Garage. Dipakai sebagai URL bawaan di
+   perangkat yang belum pernah membuka sistem ini (belum ada catatan
+   tersimpan sama sekali), supaya perangkat baru langsung tahu data
+   harus ditarik dari mana tanpa menempel URL manual lebih dulu.
+   Bila pengguna pernah menyimpan URL lain (atau sengaja
+   mengosongkannya) di Pengaturan, pilihan itu yang dipakai. */
+var DEFAULT_APPS_URL='https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec';
+var hadSavedRecord=false;
 /* Foto data terakhir yang tersimpan di perangkat. Bila isi DB berbeda
    dari foto ini saat saveData() dipanggil, berarti ada perubahan data
    baru: catat sebagai perubahan yang belum terkirim dan jadwalkan
@@ -650,7 +690,10 @@ var STORAGE_KEY='jpt_garage_data_v1';
 var lastSavedSnapshot=null;
 var suppressAutoSync=false;
 function saveData(){
-  var snap=JSON.stringify(DB);
+  /* Foto perubahan mencakup DB dan JASA_BAKU: mengubah daftar jasa
+     baku terhitung perubahan data seperti lainnya, jadi ikut memicu
+     Sync otomatis. */
+  var snap=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU});
   if(lastSavedSnapshot!==null && snap!==lastSavedSnapshot){
     if(suppressAutoSync){ suppressAutoSync=false; }
     else {
@@ -662,7 +705,7 @@ function saveData(){
   try{
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       DB:DB, JASA_BAKU:JASA_BAKU, MEKANIK:MEKANIK,
-      pin:state.pin, bengkelNama:state.bengkelNama,
+      pin:state.pin, bengkelNama:state.bengkelNama, theme:state.theme,
       appsUrl:state.appsUrl, mode:state.mode, lastSync:state.lastSync,
       pendingSync:state.pendingSync||0, lastAutoSync:state.lastAutoSync||''
     }));
@@ -672,6 +715,7 @@ function loadData(){
   var raw=null;
   try{ raw=localStorage.getItem(STORAGE_KEY); }catch(e){}
   if(!raw) return;
+  hadSavedRecord=true;
   try{
     var s=JSON.parse(raw); if(!s) return;
     if(s.DB){
@@ -683,6 +727,7 @@ function loadData(){
     }
     if(Array.isArray(s.JASA_BAKU)&&s.JASA_BAKU.length) JASA_BAKU=s.JASA_BAKU;
     if(Array.isArray(s.MEKANIK)&&s.MEKANIK.length) MEKANIK=s.MEKANIK;
+    if(s.theme==='dark'||s.theme==='light') state.theme=s.theme;
     if(s.pin) state.pin=String(s.pin);
     if(s.bengkelNama) state.bengkelNama=String(s.bengkelNama);
     if(s.appsUrl) state.appsUrl=String(s.appsUrl);
@@ -693,7 +738,14 @@ function loadData(){
   }catch(e){ /* data tersimpan rusak: mulai dari kosong */ }
 }
 loadData();
-lastSavedSnapshot=JSON.stringify(DB);
+/* Perangkat yang belum pernah menyimpan apa pun: pakai URL Apps
+   Script bawaan, supaya tarik data otomatis dari Sheets bisa jalan
+   tanpa pengguna menempel URL dulu. */
+if(!hadSavedRecord && !state.appsUrl) state.appsUrl=DEFAULT_APPS_URL;
+/* Terapkan tema tersimpan (skrip di <head> sudah menerapkannya lebih
+   dulu; baris ini menjaga state dan atribut tetap sejalan). */
+document.documentElement.setAttribute('data-theme',state.theme);
+lastSavedSnapshot=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU});
 
 /* ---------- Helper data ---------- */
 function barangById(id){ for(var i=0;i<DB.barang.length;i++) if(DB.barang[i].id===id) return DB.barang[i]; return null; }
@@ -726,6 +778,7 @@ var NAV=[
   {id:'dashboard',label:'Dashboard',icon:'dash'},
   {id:'servis',label:'Servis',icon:'servis'},
   {id:'inventaris',label:'Inventaris',icon:'box'},
+  {id:'jasa-baku',label:'Jasa Baku',icon:'wrench'},
   {id:'stok-masuk',label:'Stok Masuk',icon:'in'},
   {id:'stok-keluar',label:'Stok Keluar',icon:'out'},
   {id:'pemasukan',label:'Pemasukan',icon:'moneyIn'},
@@ -734,11 +787,11 @@ var NAV=[
 ];
 var NAV_GROUPS=[
   {label:'Menu Utama',items:['dashboard','servis']},
-  {label:'Operasional',items:['inventaris','stok-masuk','stok-keluar']},
+  {label:'Operasional',items:['inventaris','jasa-baku','stok-masuk','stok-keluar']},
   {label:'Keuangan',items:['pemasukan','pengeluaran']},
   {label:'Pengaturan',items:['pengaturan']}
 ];
-var TITLES={dashboard:'Ringkasan Bisnis',servis:'Servis / Order Kerja',inventaris:'Inventaris', 'stok-masuk':'Stok Masuk','stok-keluar':'Stok Keluar',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',pengaturan:'Pengaturan'};
+var TITLES={dashboard:'Ringkasan Bisnis',servis:'Servis / Order Kerja',inventaris:'Inventaris','jasa-baku':'Daftar Jasa Baku','stok-masuk':'Stok Masuk','stok-keluar':'Stok Keluar',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',pengaturan:'Pengaturan'};
 
 function render(){
   saveData();
@@ -766,6 +819,7 @@ function render(){
     '</aside>'+
     '<div class="main">'+
       '<header class="topbar"><button class="burger" id="btnBurger" type="button" aria-label="Buka menu navigasi">'+ic(ICON.menu)+'</button><h2>'+esc(TITLES[state.view])+'</h2><div class="spacer"></div>'+modeBadge+
+      '<button class="btn btn-ghost btn-sm btn-theme" id="btnTheme" type="button" aria-label="'+(state.theme==='dark'?'Ganti ke Mode Terang':'Ganti ke Mode Gelap')+'" title="'+(state.theme==='dark'?'Mode Terang':'Mode Gelap')+'">'+ic(state.theme==='dark'?ICON.sun:ICON.moon)+'</button>'+
       '<button class="btn btn-ghost btn-sm" id="btnLogout">'+ic(ICON.logout)+'Keluar</button></header>'+
       '<div class="content" id="view"></div>'+
     '</div>'+
@@ -784,6 +838,17 @@ function render(){
   if(overlay) overlay.addEventListener('click',function(){ setDrawer(false); });
   var btnClose=document.getElementById('btnDrawerClose'); if(btnClose) btnClose.addEventListener('click',function(){ setDrawer(false); });
   document.getElementById('btnLogout').addEventListener('click',function(){ state.loggedIn=false; render(); });
+  /* Pengalih mode: satu klik Gelap/Terang. Pilihan tersimpan lewat
+     saveData() di render() berikutnya, dan seluruh tampilan digambar
+     ulang — grafik Chart.js dibuat lagi dengan palet warna mode baru
+     dan tabel DataTables mengikuti variabel warna mode baru. */
+  var btnTheme=document.getElementById('btnTheme');
+  if(btnTheme) btnTheme.addEventListener('click',function(){
+    state.theme=(state.theme==='dark')?'light':'dark';
+    document.documentElement.setAttribute('data-theme',state.theme);
+    render();
+    toast(state.theme==='dark'?'Mode Gelap aktif.':'Mode Terang aktif.');
+  });
   renderView();
 }
 function go(v){ state.view=v; render(); window.scrollTo(0,0); }
@@ -796,6 +861,7 @@ function renderView(){
   if(state.view==='dashboard') el.innerHTML=viewDashboard(), bindDashboard();
   else if(state.view==='servis') el.innerHTML=viewServis(), bindServis();
   else if(state.view==='inventaris') el.innerHTML=viewInventaris(), bindInventaris();
+  else if(state.view==='jasa-baku') el.innerHTML=viewJasaBaku(), bindJasaBaku();
   else if(state.view==='stok-masuk') el.innerHTML=viewStokMasuk(), bindStokMasuk();
   else if(state.view==='stok-keluar') el.innerHTML=viewStokKeluar(), bindStokKeluar();
   else if(state.view==='pemasukan') el.innerHTML=viewPemasukan(), bindPemasukan();
@@ -838,8 +904,7 @@ function destroyCharts(){
   chartInstances=[];
 }
 function chartPalette(){
-  var dark=false;
-  try{ dark=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches); }catch(e){}
+  var dark=document.documentElement.getAttribute('data-theme')==='dark';
   return {
     green: dark?'#4CC07E':'#177245',
     red: dark?'#F26D7D':'#C8102E',
@@ -1032,6 +1097,15 @@ function viewDashboard(){
   var piutang=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';});
   var piutangTotal=piutang.reduce(function(a,s){return a+totalServis(s);},0);
 
+  /* Status tarik data otomatis dari Sheets (perangkat baru): tampil
+     selama menarik dan bila gagal, supaya jelas apa yang terjadi. */
+  var autoPullHtml='';
+  if(state.autoPull==='loading'){
+    autoPullHtml='<div class="card" style="margin-bottom:1rem;border-top:4px solid var(--accent)"><h3>Menarik Data dari Sheets…</h3><p class="small muted" style="margin:.35rem 0 0">Perangkat ini masih kosong, jadi data bengkel sedang diambil otomatis dari Google Sheets. Tunggu sebentar: Dashboard diperbarui sendiri begitu data masuk, tidak perlu menekan tombol apa pun.</p></div>';
+  } else if(state.autoPull==='failed'){
+    autoPullHtml='<div class="card" style="margin-bottom:1rem;border-top:4px solid var(--amber)"><h3>Tarik Data Otomatis dari Sheets Gagal</h3><p class="small muted" style="margin:.35rem 0 0">Data dari Sheets belum bisa diambil otomatis. Penyebab tersering: internet perangkat ini sedang mati, atau URL Apps Script tidak merespons. Sistem tetap bisa dipakai dengan data kosong. Coba lagi dengan tombol di bawah, atau lewat Tarik Data pada kartu Sync di Dashboard ini / di Pengaturan.</p><div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem"><button class="btn btn-primary btn-sm" type="button" data-retrypull="1">Coba Tarik Lagi</button><button class="btn btn-ghost btn-sm" type="button" data-go="pengaturan">Buka Pengaturan</button></div></div>';
+  }
+
   var isEmptyAll= !DB.barang.length && !DB.servis.some(function(s){return s.status==='Aktif';}) && !DB.pemasukan.some(function(x){return x.status==='Aktif';}) && !DB.pengeluaran.some(function(x){return x.status==='Aktif';});
   var welcomeHtml= isEmptyAll? '<div class="empty" style="margin-bottom:1rem"><b>Selamat Datang di JPT Garage: Sistem Masih Kosong</b>Belum ada barang, servis, pemasukan, maupun pengeluaran. Mulai dengan menambah barang pertama di Inventaris, atau langsung buat servis pertama. Semua data yang kamu input tersimpan otomatis di perangkat ini. Pakai tombol <b>Servis Baru</b> di bawah, atau buka halaman Inventaris untuk menambah barang pertama.</div>' : '';
 
@@ -1103,7 +1177,7 @@ function viewDashboard(){
   }).join('')+(berjalan.length>5?'<div class="op-more">dan '+(berjalan.length-5)+' servis berjalan lain.</div>':'')
   : '<p class="muted small" style="margin:.4rem 0">Tidak ada servis yang sedang berjalan.</p>';
 
-  return welcomeHtml+headHtml+statsHtml+
+  return autoPullHtml+welcomeHtml+headHtml+statsHtml+
   '<div class="grid grid-2" style="margin-top:1rem">'+breakdownHtml+metrikHtml+'</div>'+
   trendHtml+
   '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">'+
@@ -1126,6 +1200,7 @@ function bindDashboard(){
     if(nw){ setTimeout(function(){ var nb=document.getElementById('btnNew'); if(nb) nb.click(); },30); }
   });});
   el.querySelectorAll('[data-lunas]').forEach(function(b){ b.addEventListener('click',function(){ openBayarModal(this.getAttribute('data-lunas')); }); });
+  el.querySelectorAll('[data-retrypull]').forEach(function(b){ b.addEventListener('click',function(){ autoPullTried=false; maybeAutoPull(); }); });
   el.querySelectorAll('[data-sync]').forEach(function(b){ b.addEventListener('click',function(){ startSync(); }); });
   el.querySelectorAll('[data-periode]').forEach(function(b){ b.addEventListener('click',function(){ state.dashPeriode=this.getAttribute('data-periode'); renderView(); }); });
   el.querySelectorAll('[data-trend]').forEach(function(b){ b.addEventListener('click',function(){ state.dashTrend=this.getAttribute('data-trend'); renderView(); }); });
@@ -1182,6 +1257,74 @@ function confirmModal(title,msg,btnLabel,onOk,danger){
 /* Konfirmasi untuk tindakan menghapus / membatalkan / menonaktifkan:
    tombol tindakannya merah solid supaya jelas berbeda dari tombol utama. */
 function confirmDangerModal(title,msg,btnLabel,onOk){ confirmModal(title,msg,btnLabel,onOk,true); }
+
+/* ============================================================
+   JASA BAKU — daftar harga jasa standar bengkel. Datanya daftar
+   JASA_BAKU yang sama dengan yang dipakai formulir Servis (lewat
+   jasaOptions), jadi perubahan di sini langsung terlihat di sana.
+   Dulu dikelola dari Pengaturan; sekarang halaman sendiri.
+   ============================================================ */
+function viewJasaBaku(){
+  var n=JASA_BAKU.length, min=null, max=null;
+  JASA_BAKU.forEach(function(j){ var h=+j.harga||0; if(min===null||h<min)min=h; if(max===null||h>max)max=h; });
+  var rows=JASA_BAKU.map(function(j,i){
+    var acts='<button class="btn btn-ghost btn-sm" data-ubahjasa="'+i+'">Ubah</button><button class="btn btn-danger-ghost btn-sm" data-hapusjasa="'+i+'">Hapus</button>';
+    return '<tr><td data-label="No" data-order="'+(i+1)+'">'+(i+1)+'</td>'+
+    '<td data-label="Nama Jasa"><b>'+esc(j.nama)+'</b></td>'+
+    '<td data-label="Harga" class="money num" data-order="'+(+j.harga||0)+'">'+fmtRp(j.harga)+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join('');
+  var body= n
+    ? '<div class="table-wrap"><table class="resp dt-table" id="dtJasa"><thead><tr><th>No</th><th>Nama Jasa</th><th class="money">Harga</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : '<div class="empty"><b>Belum ada jasa baku</b>Tambah jasa pertama dengan tombol Tambah Jasa di atas. Jasa yang tersimpan di sini muncul sebagai pilihan saat membuat Servis baru.</div>';
+  return '<div class="dash-head"><h1>Daftar Jasa Baku</h1><p>Harga jasa standar bengkel motor. Dipakai saat membuat Servis baru.</p></div>'+
+  '<div class="toolbar" style="margin-top:1.1rem"><div class="grow"><span class="small muted">'+n+' jasa baku terdaftar'+(n?' · Harga dari '+fmtRp(min)+' sampai '+fmtRp(max):'')+'</span></div>'+
+  '<button class="btn btn-primary" id="btnNewJasa">'+ic(ICON.plus)+'Tambah Jasa</button></div>'+
+  '<div style="margin-top:1rem">'+body+'</div>';
+}
+function bindJasaBaku(){
+  var el=document.getElementById('view');
+  var nb=document.getElementById('btnNewJasa'); if(nb) nb.addEventListener('click',function(){ openJasaForm(null); });
+  /* Delegasi klik: tetap bekerja walau DataTables memindah baris ke
+     paging lain atau mengembang baris anak (Responsive). */
+  if(el._jasaAct) el.removeEventListener('click',el._jasaAct);
+  el._jasaAct=function(ev){
+    var t=ev.target&&ev.target.closest? ev.target.closest('[data-ubahjasa],[data-hapusjasa]') : null;
+    if(!t||!el.contains(t)) return;
+    if(t.hasAttribute('data-ubahjasa')) openJasaForm(+t.getAttribute('data-ubahjasa'));
+    else if(t.hasAttribute('data-hapusjasa')){
+      var i=+t.getAttribute('data-hapusjasa'); if(!JASA_BAKU[i]) return;
+      var nm=JASA_BAKU[i].nama;
+      confirmDangerModal('Hapus Jasa Baku?','"'+nm+'" tidak akan muncul lagi sebagai pilihan di formulir Servis. Servis lama yang sudah tercatat tidak berubah.','Ya, Hapus',function(){ JASA_BAKU.splice(i,1); render(); toast('Jasa baku "'+nm+'" dihapus.'); });
+    }
+  };
+  el.addEventListener('click',el._jasaAct);
+  initDataTable('dtJasa',{order:[[0,'asc']],columnDefs:[{orderable:false,targets:3}]});
+}
+/* Modal Tambah / Ubah Jasa Baku: nama wajib terisi, harga harus
+   lebih dari 0. Simpan memanggil render() sehingga data tersimpan
+   ke perangkat dan Sync otomatis terjadwal seperti perubahan lain. */
+function openJasaForm(i){
+  var isNew=(i===null||i===undefined);
+  var j=isNew?{nama:'',harga:''}:JASA_BAKU[i];
+  if(!isNew&&!j) return;
+  openModal(modalHead(isNew?'Tambah Jasa Baku':'Ubah Jasa Baku',isNew?'Jasa baru langsung muncul sebagai pilihan di formulir Servis.':'Perubahan berlaku untuk Servis baru. Servis lama yang sudah tercatat tidak berubah.')+
+  '<form id="jasaBakuForm"><div class="form-grid"><div><label for="jbNama">Nama Jasa</label><input id="jbNama" value="'+esc(j.nama)+'" placeholder="Contoh: Ganti Seal Shock"></div>'+
+  '<div><label for="jbHarga">Harga (Rp)</label><input id="jbHarga" type="number" min="0" step="500" value="'+(isNew?'':(+j.harga||''))+'" placeholder="Contoh: 50000"></div></div>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Jasa</button></div></form>');
+  document.getElementById('jasaBakuForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var nama=document.getElementById('jbNama').value.trim();
+    var harga=+document.getElementById('jbHarga').value||0;
+    if(!nama){ toast('Nama jasa wajib diisi.',true); return; }
+    if(harga<=0){ toast('Harga jasa harus lebih dari 0.',true); return; }
+    if(isNew) JASA_BAKU.push({nama:nama,harga:harga});
+    else JASA_BAKU[i]={nama:nama,harga:harga};
+    closeModal(); render();
+    toast(isNew?'Jasa baku "'+nama+'" ditambahkan.':'Jasa baku "'+nama+'" diperbarui.');
+  });
+  var nm=document.getElementById('jbNama'); if(nm) nm.focus();
+}
 
 /* ============================================================
    SERVIS / ORDER KERJA
@@ -2393,6 +2536,74 @@ function doPullFromSheets(){
 }
 
 /* ============================================================
+   TARIK DATA OTOMATIS — hanya di perangkat baru
+   Bila aplikasi dibuka dan data lokal perangkat ini masih kosong
+   sama sekali, data ditarik otomatis dari Sheets lewat endpoint
+   cekSync, tanpa menunggu pengguna menekan tombol Tarik Data.
+   Aturan aman: tarik otomatis HANYA saat lokal benar-benar kosong.
+   Perangkat yang sudah punya data tidak pernah ditimpa otomatis;
+   di sana Sync otomatis dan Tarik Data manual bekerja seperti
+   biasa. Tarik yang berhasil dicatat sebagai Sync hari itu, persis
+   seperti Tarik Data manual (POST sync tanpa data memperbarui
+   last_sync di Sheets). Bila gagal, sistem tetap terbuka dengan
+   data kosong dan status gagal tampil di Dashboard.
+   ============================================================ */
+var autoPullTried=false;
+function localTotallyEmpty(){
+  return webIsEmpty() && !DB.stokMasuk.length && !DB.stokKeluar.length;
+}
+function maybeAutoPull(){
+  if(autoPullTried) return;
+  if(!state.appsUrl) return;
+  if(!localTotallyEmpty()) return;
+  autoPullTried=true;
+  state.autoPull='loading';
+  if(state.loggedIn) renderView();
+  var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
+  fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
+    if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
+    var pulled=buildWebDataFromSheets(res.tabs);
+    var total=pulled.barang.length+pulled.stokMasuk.length+pulled.stokKeluar.length+pulled.pemasukan.length+pulled.pengeluaran.length+pulled.servis.length+pulled.rincianCount;
+    if(total===0){
+      /* Sheets ternyata juga kosong: tidak ada yang ditarik dan tidak
+         dicatat sebagai Sync. Koneksi terbukti hidup, jadi status
+         menjadi Terhubung ke Sheets. */
+      state.mode='live'; state.autoPull='';
+      if(state.loggedIn) render(); else saveData();
+      return;
+    }
+    /* Catat dulu sebagai Sync hari ini di Sheets (endpoint sync tanpa
+       data hanya memperbarui last_sync dan sync_perangkat), sama
+       seperti Tarik Data manual. Bila langkah ini gagal, tarik
+       dibatalkan dan tidak dihitung sebagai Sync. */
+    return fetch(state.appsUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'sync',perangkat:deviceLabel(),data:{}})})
+    .then(function(r){ return r.json(); }).then(function(sres){
+      if(!sres||!sres.ok){ throw new Error('bad'); }
+      if(!localTotallyEmpty()){
+        /* Selama menunggu jawaban Sheets, pengguna sudah mengisi data
+           sendiri di perangkat ini. Jangan ditimpa: batalkan. */
+        state.autoPull='';
+        if(state.loggedIn) render();
+        return;
+      }
+      DB.barang=pulled.barang; DB.stokMasuk=pulled.stokMasuk; DB.stokKeluar=pulled.stokKeluar;
+      DB.pemasukan=pulled.pemasukan; DB.pengeluaran=pulled.pengeluaran; DB.servis=pulled.servis;
+      state.lastSync=String(sres.last_sync||'')||localNowStr();
+      state.lastAutoSync=state.lastSync;
+      state.mode='live';
+      state.pendingSync=0;
+      suppressAutoSync=true; /* data ini datang dari Sheets, bukan perubahan baru */
+      state.autoPull='';
+      if(state.loggedIn){ render(); toast('Data dari Sheets sudah masuk ke perangkat ini.'); }
+      else saveData();
+    });
+  }).catch(function(){
+    state.autoPull='failed';
+    if(state.loggedIn) render();
+  });
+}
+
+/* ============================================================
    PENGATURAN — Apps Script, Jasa Baku, PIN, Hosting
    ============================================================ */
 var APPS_SCRIPT_CODE=[
@@ -2628,7 +2839,6 @@ function hapusSemuaData(){
 }
 
 function viewPengaturan(){
-  var jasaRows=JASA_BAKU.map(function(j,i){ return '<div class="list-row"><div class="grow"><b>'+esc(j.nama)+'</b></div><b class="num">'+fmtRp(j.harga)+'</b><button class="btn btn-danger-ghost btn-sm" data-hapusjasa="'+i+'">Hapus</button></div>'; }).join('');
   var tabs=[['barang','id, kode, nama, kategori, merek, satuan, stok, stok_minimum, harga_beli, harga_jual, lokasi_rak, aktif'],
     ['stok_masuk','id, tanggal, barang_id, jumlah, harga_beli, supplier, no_nota, keterangan, status'],
     ['stok_keluar','id, tanggal, barang_id, jumlah, alasan, servis_id, keterangan, status'],
@@ -2665,8 +2875,7 @@ function viewPengaturan(){
   '<div class="card" style="margin-top:1rem"><h3>Struktur Tab Google Sheets</h3><p class="small muted">Satu file Sheets menampung semua data. Jangan mengubah nama tab atau urutan kolom setelah sistem berjalan, dan jangan menghapus baris lama. Ubah statusnya menjadi Batal.</p>'+
   '<div class="table-wrap" style="margin-top:.7rem"><table class="resp"><thead><tr><th>Nama Tab</th><th>Kolom</th></tr></thead><tbody>'+tabRows+'</tbody></table></div></div>'+
 
-  '<div class="grid grid-2" style="margin-top:1rem"><div class="card"><h3>Daftar Jasa Baku: Bengkel Motor</h3><p class="small muted">Tarif tetap yang muncul sebagai pilihan di formulir Servis. Harga tetap bisa diubah per servis bila ada tambahan pekerjaan.</p>'+jasaRows+
-  '<form id="jasaForm" style="margin-top:.9rem"><div class="form-grid"><div><label for="jNama">Nama Jasa Baru</label><input id="jNama" placeholder="Contoh: Ganti Seal Shock" required></div><div><label for="jHarga">Tarif Baku (Rp)</label><input id="jHarga" type="number" min="0" step="500" required></div></div><div style="margin-top:.7rem"><button class="btn btn-ghost btn-sm" type="submit">'+ic(ICON.plus)+'Tambah Jasa Baku</button></div></form></div>'+
+  '<div class="grid grid-2" style="margin-top:1rem"><div class="card"><h3>Daftar Jasa Baku: Bengkel Motor</h3><p class="small muted">Tarif tetap yang muncul sebagai pilihan di formulir Servis sekarang dikelola di halaman Jasa Baku, supaya tidak ada dua tempat yang mengubah daftar yang sama.</p><div style="margin-top:.8rem"><button class="btn btn-ghost btn-sm" type="button" id="btnGoJasa">Kelola di Menu Jasa Baku</button></div></div>'+
 
   '<div><div class="card"><h3>Profil dan Keamanan</h3>'+
   '<form id="profilForm"><div class="form-grid"><div class="full"><label for="pNama">Nama Bengkel</label><input id="pNama" value="'+esc(state.bengkelNama)+'"></div>'+
@@ -2709,16 +2918,8 @@ function bindPengaturan(){
     if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(done,function(){ toast('Gagal menyalin otomatis. Salin manual dari blok kode.',true); }); }
     else { toast('Salin manual dari blok kode di atas.',true); }
   });
-  document.getElementById('jasaForm').addEventListener('submit',function(e){
-    e.preventDefault();
-    var nama=document.getElementById('jNama').value.trim(), harga=+document.getElementById('jHarga').value||0;
-    if(!nama||harga<=0){ toast('Nama jasa dan tarif wajib diisi.',true); return; }
-    JASA_BAKU.push({nama:nama,harga:harga}); render(); toast('Jasa baku "'+nama+'" ditambahkan.');
-  });
-  document.getElementById('view').querySelectorAll('[data-hapusjasa]').forEach(function(x){ x.addEventListener('click',function(){
-    var i=+x.getAttribute('data-hapusjasa'); var nm=JASA_BAKU[i].nama;
-    confirmDangerModal('Hapus Jasa Baku?','"'+nm+'" tidak akan muncul lagi sebagai pilihan di formulir Servis. Servis lama yang sudah tercatat tidak berubah.','Ya, Hapus',function(){ JASA_BAKU.splice(i,1); render(); toast('Jasa baku dihapus.'); });
-  }); });
+  var btnGoJasa=document.getElementById('btnGoJasa');
+  if(btnGoJasa) btnGoJasa.addEventListener('click',function(){ go('jasa-baku'); });
   document.getElementById('profilForm').addEventListener('submit',function(e){
     e.preventDefault();
     var nm=document.getElementById('pNama').value.trim(); if(nm) state.bengkelNama=nm;
@@ -2732,6 +2933,9 @@ render();
 /* Aplikasi baru dibuka: bila masih ada perubahan yang belum terkirim
    dari sesi sebelumnya, coba kirim lagi sekarang. */
 if(state.pendingSync>0) scheduleAutoSync(800);
+/* Perangkat baru (data lokal masih kosong): tarik data dari Sheets
+   secara otomatis. Perangkat yang sudah berisi data tidak ditimpa. */
+maybeAutoPull();
 </script>
 </body>
 </html>
