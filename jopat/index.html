@@ -339,6 +339,23 @@
       [data-theme="dark"] .toast.err{background:#B3261E;color:#fff}
 
       pre.code{background:#14181B;color:#D7E0D9;border-radius:12px;padding:1rem;font-size:.76rem;line-height:1.55;overflow-x:auto;white-space:pre}
+      /* Kotak Kode Apps Script (Pengaturan): kepala kotak TIDAK ikut
+         bergulir, hanya <pre> di dalamnya yang bergulir vertikal.
+         Tinggi dibatasi supaya halaman Pengaturan tidak memanjang:
+         320px di desktop, 280px di HP. Seluruh isi kode tetap ada
+         di dalam <pre> dan tetap bisa dibaca sampai baris terakhir
+         dengan menggulir kotak ini, dan tetap bisa disalin lengkap
+         lewat tombol Salin Kode di kepala kotak. */
+      .code-box{margin-top:.9rem;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+      .code-box-head{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.55rem .7rem;background:var(--surface);border-bottom:1px solid var(--line)}
+      .code-box-head b{font-size:.85rem}
+      .code-box-head .spacer{flex:1}
+      .code-copied{font-size:.82rem;font-weight:800;color:var(--green);display:none;align-items:center}
+      .code-copied.show{display:inline-flex}
+      .code-box pre.code{border-radius:0;margin:0;max-height:320px;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+      @media (max-width:800px){
+        .code-box pre.code{max-height:280px}
+      }
       .steps{counter-reset:step;padding:0;margin:0;list-style:none}
       .steps li{display:flex;gap:.8rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
       .steps li:last-child{border-bottom:0}
@@ -4721,12 +4738,51 @@ var APPS_SCRIPT_CODE=[
    DATA DUMMY UNTUK REVIEW — hanya terisi bila pengguna menekan
    tombol "Isi Data Dummy" di Pengaturan. Sistem tetap mulai
    kosong secara default; tidak ada data contoh otomatis.
-   Isi: 14 barang, 6 servis, 3 stok masuk, 6 stok keluar,
-   8 pemasukan, 8 pengeluaran — semuanya tanggal 2–8 Des 2026
-   dan saling konsisten (servis Selesai punya stok keluar,
-   servis Lunas punya pemasukan, stok masuk tunai punya
-   pengeluaran otomatis), sama seperti alur data asli.
+   Isi mengikuti struktur 12 tab: 14 barang, 6 servis beserta
+   rinciannya, 3 stok masuk, 6 stok keluar, 8 pemasukan,
+   8 pengeluaran, 14 jasa baku, 3 mekanik, dan 16 akun
+   Pembukuan — semuanya tanggal 2–8 Des 2026 dan saling
+   konsisten (servis Selesai punya stok keluar, servis Lunas
+   punya pemasukan, stok masuk tunai punya pengeluaran
+   otomatis), sama seperti alur data asli. Jurnal tidak diisi
+   manual kecuali 1 contoh jurnal manual yang seimbang,
+   karena jurnal otomatis diturunkan dari transaksi.
+   Saldo Awal akun dummy diatur supaya neraca pembuka
+   seimbang dan Kas tidak pernah negatif selama periode
+   dummy: Kas Rp 2.000.000 dan Bank / QRIS Rp 1.500.000
+   di sisi Debit, Modal Pemilik Rp 3.500.000 di sisi Kredit.
    ============================================================ */
+/* Daftar bawaan Jasa Baku dan Mekanik: dipakai Isi Data Dummy
+   dan Hapus Semua Data untuk mengembalikan kedua daftar ke
+   keadaan awal (14 jasa baku, 3 mekanik), apa pun perubahan
+   yang pernah dibuat pengguna pada kedua daftar itu. */
+function jasaBakuBawaan(){
+  return [
+    {nama:'Servis Ringan / Tune Up',harga:75000},
+    {nama:'Servis Besar',harga:175000},
+    {nama:'Servis CVT (Matic)',harga:60000},
+    {nama:'Servis Injeksi',harga:85000},
+    {nama:'Ganti Oli Mesin (Jasa)',harga:15000},
+    {nama:'Ganti Kampas Rem Depan (Jasa)',harga:25000},
+    {nama:'Ganti Kampas Rem Belakang (Jasa)',harga:25000},
+    {nama:'Ganti Rantai dan Gir Set (Jasa)',harga:50000},
+    {nama:'Stel Klep',harga:45000},
+    {nama:'Ganti Aki (Jasa)',harga:15000},
+    {nama:'Ganti Ban Luar (Jasa)',harga:30000},
+    {nama:'Tambal Ban / Ganti Ban Dalam (Jasa)',harga:20000},
+    {nama:'Ganti Busi (Jasa)',harga:10000},
+    {nama:'Cuci Motor',harga:15000}
+  ];
+}
+function mekanikBawaan(){
+  return [{nama:'Rian',aktif:true},{nama:'Dedi',aktif:true},{nama:'Bima',aktif:true}];
+}
+/* Bagan Akun dummy: 16 akun baku dengan Saldo Awal pembuka
+   yang seimbang (total Debit = total Kredit = Rp 3.500.000). */
+function akunDummy(){
+  var awal={'1101':2000000,'1102':1500000,'3101':3500000};
+  return AKUN_BAKU.map(function(a){ return {kode:a.kode,nama:a.nama,kelompok:a.kelompok,saldoNormal:a.saldoNormal,saldoAwal:awal[a.kode]||0,aktif:true}; });
+}
 function dummyData(){
   function B(id,kode,nama,kategori,merek,satuan,stok,stokMin,hargaBeli,hargaJual,rak){
     return {id:id,kode:kode,nama:nama,kategori:kategori,merek:merek,satuan:satuan,stok:stok,stokMin:stokMin,hargaBeli:hargaBeli,hargaJual:hargaJual,rak:rak,aktif:true};
@@ -4800,23 +4856,49 @@ function dummyData(){
       {id:'PG-106',tanggal:'2026-12-05',kategori:'Transportasi',keterangan:'Bensin motor operasional untuk ambil part',metode:'Tunai',jumlah:50000,penerima:'',stokMasukId:'',otomatis:false,status:'Aktif'},
       {id:'PG-107',tanggal:'2026-12-06',kategori:'Gaji',keterangan:'Gaji mingguan tim mekanik',metode:'Tunai',jumlah:750000,penerima:'Rian, Dedi, Bima',stokMasukId:'',otomatis:false,status:'Aktif'},
       {id:'PG-108',tanggal:'2026-12-08',kategori:'Sewa',keterangan:'Sewa ruko bengkel bulan Desember 2026',metode:'Transfer',jumlah:1500000,penerima:'Pemilik Ruko',stokMasukId:'',otomatis:false,status:'Aktif'}
+    ],
+    akun:akunDummy(),
+    /* Satu jurnal manual contoh yang seimbang (Debit = Kredit
+       = Rp 100.000): prive pemilik dibayar tunai dari Kas.
+       Jurnal otomatis lainnya diturunkan dari transaksi di
+       atas, jadi tidak perlu diisi di sini. Dengan Saldo Awal
+       akunDummy, hasil akhirnya: Neraca Saldo seimbang
+       (Debit = Kredit = Rp 4.481.000), Kas akhir Rp 386.000
+       dan Bank / QRIS akhir Rp 288.000 (tidak negatif), dan
+       Neraca seimbang (Total Aset = Total Pasiva
+       = Rp 1.398.000). */
+    jurnalManual:[
+      {id:'JM-101',tanggal:'2026-12-08',keterangan:'Prive pemilik untuk keperluan pribadi',lines:[{akun:'3201',debit:100000,kredit:0},{akun:'1101',debit:0,kredit:100000}]}
     ]
   };
 }
 function isiDataDummy(){
   function doIsi(){
+    /* Kosongkan dulu seluruh data lama (termasuk Jasa Baku,
+       Mekanik, Bagan Akun, dan Jurnal Manual), baru isi data
+       dummy baru — supaya tidak ada sisa data lama yang
+       strukturnya sudah usang. Pengaturan tidak disentuh. */
+    DB=emptyData();
+    JASA_BAKU=jasaBakuBawaan();
+    MEKANIK=mekanikBawaan();
     DB=dummyData();
+    ensureJasaMekanikIds();
     go('dashboard');
-    toast('Data dummy berhasil diisi. Silakan review Dashboard, Servis, Inventaris, Stok Masuk, Stok Keluar, Pemasukan, dan Pengeluaran.');
+    toast('Data dummy berhasil diisi. Silakan review Dashboard, Servis, Inventaris, Stok Masuk, Stok Keluar, Pemasukan, Pengeluaran, Jasa Baku, Mekanik, dan Pembukuan.');
   }
   var adaData=DB.barang.length||DB.servis.length||DB.stokMasuk.length||DB.stokKeluar.length||DB.pemasukan.length||DB.pengeluaran.length;
   if(adaData){
-    confirmDangerModal('Ganti dengan Data Dummy?','Sistem saat ini sudah berisi data. Mengisi data dummy akan mengganti seluruh data yang ada sekarang (barang, servis, stok, pemasukan, dan pengeluaran) dengan data dummy untuk review. Jasa Baku dan Pengaturan tidak ikut berubah.','Ya, Isi Data Dummy',doIsi);
+    confirmDangerModal('Ganti dengan Data Dummy?','Sistem saat ini sudah berisi data. Mengisi data dummy akan mengganti seluruh data yang ada sekarang (barang, servis, stok, pemasukan, pengeluaran, jurnal manual, Jasa Baku, Mekanik, dan Bagan Akun) dengan data dummy untuk review. Pengaturan tidak ikut berubah.','Ya, Isi Data Dummy',doIsi);
   } else doIsi();
 }
 function hapusSemuaData(){
-  confirmDangerModal('Hapus Semua Data?','Seluruh data barang, servis, stok masuk, stok keluar, pemasukan, dan pengeluaran akan dihapus, dan sistem kembali kosong seperti baru. Jasa Baku dan Pengaturan (nama bengkel, PIN, URL Apps Script) tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan.','Ya, Hapus Semua Data',function(){
-    DB=emptyData(); render(); toast('Semua data sudah dihapus. Sistem kembali kosong dan siap dipakai sungguhan.');
+  confirmDangerModal('Hapus Semua Data?','Seluruh data barang, servis, stok masuk, stok keluar, pemasukan, pengeluaran, dan jurnal manual akan dihapus, dan sistem kembali kosong seperti baru. Jasa Baku (14 jasa), Mekanik (3 mekanik), dan Bagan Akun (16 akun, Saldo Awal Rp 0) dikembalikan ke bawaan. Pengaturan (nama bengkel, PIN, URL Apps Script) tidak ikut terhapus. Tindakan ini tidak bisa dibatalkan.','Ya, Hapus Semua Data',function(){
+    DB=emptyData();
+    DB.akun=seedAkunBaku();
+    JASA_BAKU=jasaBakuBawaan();
+    MEKANIK=mekanikBawaan();
+    ensureJasaMekanikIds();
+    render(); toast('Semua data sudah dihapus. Sistem kembali kosong dan siap dipakai sungguhan.');
   });
 }
 
@@ -4851,15 +4933,15 @@ function viewPengaturan(){
   '<li><span class="n"></span><div>Klik <b>Deploy → New deployment → Web app</b>. Isi deskripsi bebas, <i>Execute as: Me</i>, <i>Who has access: Anyone</i>, lalu Deploy dan setujui izin akses Sheets. Bila sebelumnya sudah pernah deploy kode lama, pakai <b>Deploy → Manage deployments → Edit → Version: New version</b> supaya URL-nya tetap sama.</div></li>'+
   '<li><span class="n"></span><div>Salin URL Web App yang muncul (berakhiran <b>/exec</b>), tempel di kolom di atas, lalu klik Simpan URL dan Tes Koneksi.</div></li></ol>'+
   '<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Kode di Bawah Ini Versi 4 - WIB: Wajib Tempel Ulang dan Deploy Ulang</b><p class="small" style="margin:.3rem 0 0">Versi 4 - WIB menambahkan dua tab baru (<b>jasa_baku</b> dan <b>mekanik</b>) sehingga totalnya 12 tab termasuk <b>pengaturan</b> — sepuluh tab lama tidak diubah nama maupun urutan kolomnya. Fungsi <b>cekSync</b> dan <b>Sync</b> sekarang membuat otomatis tab yang belum ada beserta headernya, jadi tidak ada tab yang perlu dibuat manual di Sheets; tab yang sudah ada tidak dihapus dan isinya tidak diubah. Konstanta <b>SCRIPT_VERSION</b> dikembalikan di respons cekSync sebagai <b>script_version</b>, dasar lencana versi script di atas. Waktu Sync ditulis selalu dengan <b>Utilities.formatDate</b> zona <b>Asia/Jakarta</b> dan disimpan sebagai teks murni, tanpa tambahan offset manual, jadi stempel last_sync tidak lagi melompat 7 jam ke depan. Pengiriman <b>otomatis</b> dari web tetap dicatat terpisah sebagai <b>last_auto_sync</b>. Menempel kode saja <b>tidak cukup</b>: kode yang jalan adalah versi yang terakhir di-deploy, jadi setelah menempel, deploy ulang lewat <b>Deploy → Manage deployments → Edit → Version: New version</b> supaya URL tetap sama dan kode baru benar-benar dipakai.</p></div>'+
-  '<div style="display:flex;align-items:center;gap:.6rem;margin:.9rem 0 .4rem"><b class="small">Kode Apps Script: Versi 4 - WIB</b><div style="flex:1"></div><button class="btn btn-ghost btn-sm" id="btnCopyCode">Salin Kode</button></div>'+
-  '<pre class="code" id="appsCode">'+esc(APPS_SCRIPT_CODE)+'</pre></div>'+
+  '<div class="code-box"><div class="code-box-head"><b>Kode Apps Script: Versi 4 - WIB</b><span class="spacer"></span><span class="code-copied" id="codeCopiedNote" role="status" aria-live="polite">Kode disalin</span><button class="btn btn-ghost btn-sm" type="button" id="btnCopyCode">Salin Kode</button></div>'+
+  '<pre class="code" id="appsCode" tabindex="0" aria-label="Kode Apps Script Versi 4 - WIB">'+esc(APPS_SCRIPT_CODE)+'</pre></div></div>'+
 
   syncCardHtml()+
 
   '<div class="card" style="margin-top:1rem"><h3>Data Dummy untuk Review</h3>'+
-  '<p class="small muted">Data dummy ini <b>bukan data sungguhan</b>. Isinya contoh 14 barang, 6 servis, stok masuk, stok keluar, pemasukan, dan pengeluaran tanggal 2–8 Desember 2026 yang saling berhubungan, supaya setiap halaman bisa direview lengkap dengan riwayatnya. Data dummy tersimpan di perangkat ini sama seperti data asli, dan <b>bisa dihapus kapan saja</b> dengan tombol Hapus Semua Data di bawah ini. Setelah selesai review, hapus semua data supaya sistem kembali kosong dan siap dipakai sungguhan dari nol.</p>'+
+  '<p class="small muted">Data dummy ini <b>bukan data sungguhan</b>. Isinya contoh 14 barang, 6 servis, stok masuk, stok keluar, pemasukan, dan pengeluaran tanggal 2–8 Desember 2026 yang saling berhubungan, lengkap dengan 14 Jasa Baku, 3 Mekanik, dan 16 Akun Pembukuan bersaldo awal — Neraca Saldo dan Neracanya seimbang dan Kasnya tidak negatif — supaya setiap halaman bisa direview lengkap dengan riwayatnya. Data dummy tersimpan di perangkat ini sama seperti data asli, dan <b>bisa dihapus kapan saja</b> dengan tombol Hapus Semua Data di bawah ini. Setelah selesai review, hapus semua data supaya sistem kembali kosong dan siap dipakai sungguhan dari nol.</p>'+
   '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnIsiDummy">Isi Data Dummy</button><button class="btn btn-danger-ghost" id="btnHapusData">Hapus Semua Data</button></div>'+
-  '<p class="field-note" style="margin-top:.7rem">Hapus Semua Data hanya menghapus data transaksi dan barang. Jasa Baku dan Pengaturan (nama bengkel JPT Garage, PIN, URL Apps Script) tidak ikut terhapus.</p></div>'+
+  '<p class="field-note" style="margin-top:.7rem">Hapus Semua Data mengosongkan data transaksi dan jurnal manual, lalu mengembalikan Jasa Baku, Mekanik, dan Bagan Akun ke bawaan. Pengaturan (nama bengkel JPT Garage, PIN, URL Apps Script) tidak ikut terhapus.</p></div>'+
 
   '<div class="card" style="margin-top:1rem"><h3>Struktur Tab Google Sheets</h3><p class="small muted">Satu file Sheets menampung semua data. Jangan mengubah nama tab atau urutan kolom setelah sistem berjalan, dan jangan menghapus baris lama. Ubah statusnya menjadi Batal.</p>'+
   '<div class="table-wrap" style="margin-top:.7rem"><table class="resp"><thead><tr><th>Nama Tab</th><th>Kolom</th></tr></thead><tbody>'+tabRows+'</tbody></table></div></div>'+
@@ -4921,9 +5003,32 @@ function bindPengaturan(){
     }).catch(function(){});
   }
   document.getElementById('btnCopyCode').addEventListener('click',function(){
-    function done(){ toast('Kode Apps Script disalin. Tempel di editor Apps Script.'); }
-    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(done,function(){ toast('Gagal menyalin otomatis. Salin manual dari blok kode.',true); }); }
-    else { toast('Salin manual dari blok kode di atas.',true); }
+    var btn=this;
+    function done(){
+      var note=document.getElementById('codeCopiedNote');
+      var asli=btn.textContent;
+      btn.textContent='Kode disalin';
+      if(note) note.classList.add('show');
+      toast('Kode disalin');
+      setTimeout(function(){ btn.textContent=asli; if(note) note.classList.remove('show'); },2200);
+    }
+    function gagal(){ toast('Gagal menyalin otomatis. Salin manual dari blok kode.',true); }
+    function fallbackCopy(){
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=APPS_SCRIPT_CODE;
+        ta.setAttribute('readonly','');
+        ta.style.position='fixed'; ta.style.top='0'; ta.style.left='0'; ta.style.opacity='0';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0,ta.value.length);
+        var ok=false;
+        try{ ok=document.execCommand('copy'); }catch(e){ ok=false; }
+        document.body.removeChild(ta);
+        if(ok) done(); else gagal();
+      }catch(e){ gagal(); }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(done,fallbackCopy); }
+    else { fallbackCopy(); }
   });
   var btnGoJasa=document.getElementById('btnGoJasa');
   if(btnGoJasa) btnGoJasa.addEventListener('click',function(){ go('jasa-baku'); });
