@@ -4003,10 +4003,17 @@ function bindPemasukan(){
   }); });
   document.getElementById('view').querySelectorAll('[data-hapuspm]').forEach(function(x){ x.addEventListener('click',function(){
     var id=x.getAttribute('data-hapuspm');
-    confirmDangerModal('Hapus Pemasukan Ini?','Baris pemasukan manual ini akan dihapus dari daftar.','Ya, Hapus',function(){
+    /* TEMUAN-06: Hapus pada baris manual TIDAK lagi menghapus keras.
+       Baris ditandai Batal seperti alur Batalkan Servis/Stok Masuk:
+       tetap ada di daftar dengan lencana Batal, tombol Ubah/Hapus
+       hilang (viewPemasukan menyembunyikannya untuk baris Batal),
+       dan jurnalOtomatis() membaliknya lewat withStorno — entri asal
+       dan storno-nya sama-sama tampil, neto nol di Buku Besar dan
+       Neraca Saldo. Karena barisnya masih ada, Sync mengirim status
+       Batal itu sendiri ke Sheets; tombstone tidak diperlukan. */
+    confirmDangerModal('Hapus Pemasukan Ini?','Baris ini akan dibatalkan. Jurnalnya dibalik dengan storno, dan barisnya tetap terlihat dengan status Batal.','Ya, Batalkan',function(){
       var p=null; DB.pemasukan.forEach(function(x){ if(x.id===id) p=x; });
-      if(p) catatTombstone('pemasukan',{id:p.id,tanggal:p.tanggal,sumber:p.sumber,keterangan:p.keterangan,metode_bayar:p.metode,jumlah:p.jumlah,servis_id:p.servisKode||'',status:p.status});
-      DB.pemasukan=DB.pemasukan.filter(function(p2){return p2.id!==id;}); render(); toast('Pemasukan dihapus.');
+      if(p&&!p.otomatis&&p.status!=='Batal'){ p.status='Batal'; render(); toast('Pemasukan dibatalkan.'); }
     });
   }); });
   initDataTable('dtPemasukan',{responsive:{details:{type:'inline',target:1}}});
@@ -4091,10 +4098,17 @@ function bindPengeluaran(){
   }); });
   document.getElementById('view').querySelectorAll('[data-hapuspg]').forEach(function(x){ x.addEventListener('click',function(){
     var id=x.getAttribute('data-hapuspg');
-    confirmDangerModal('Hapus Pengeluaran Ini?','Baris pengeluaran manual ini akan dihapus dari daftar.','Ya, Hapus',function(){
+    /* TEMUAN-06: sama seperti Pemasukan — Hapus pada baris manual
+       TIDAK lagi menghapus keras, melainkan menandai Batal.
+       Baris tetap ada dengan lencana Batal, tombol Ubah/Hapus
+       hilang (viewPengeluaran menyembunyikannya untuk baris Batal),
+       dan jurnalOtomatis() membaliknya lewat withStorno sehingga
+       entri asal dan storno-nya tampil dan neto nol. Status Batal
+       ikut terkirim ke Sheets lewat baris itu sendiri, jadi
+       tombstone tidak diperlukan untuk jalur ini. */
+    confirmDangerModal('Hapus Pengeluaran Ini?','Baris ini akan dibatalkan. Jurnalnya dibalik dengan storno, dan barisnya tetap terlihat dengan status Batal.','Ya, Batalkan',function(){
       var p=null; DB.pengeluaran.forEach(function(x){ if(x.id===id) p=x; });
-      if(p) catatTombstone('pengeluaran',{id:p.id,tanggal:p.tanggal,kategori:p.kategori,keterangan:p.keterangan,metode_bayar:p.metode,jumlah:p.jumlah,penerima:p.penerima||'',stok_masuk_id:p.stokMasukId||'',status:p.status});
-      DB.pengeluaran=DB.pengeluaran.filter(function(p2){return p2.id!==id;}); render(); toast('Pengeluaran dihapus.');
+      if(p&&!p.otomatis&&p.status!=='Batal'){ p.status='Batal'; render(); toast('Pengeluaran dibatalkan.'); }
     });
   }); });
   initDataTable('dtPengeluaran',{responsive:{details:{type:'inline',target:1}}});
