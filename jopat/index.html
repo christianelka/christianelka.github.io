@@ -3193,8 +3193,9 @@ function openStokKeluarForm(){
    PEMBUKUAN — Bagan Akun, Jurnal Umum, Buku Besar, Neraca Saldo,
    Laba Rugi, Neraca.
    Jurnal OTOMATIS tidak disimpan sebagai data terpisah: ia selalu
-   dibuat ulang (turunan) dari data servis, stok masuk, pengeluaran,
-   dan pemasukan yang sudah ada, dengan kunci tetap per transaksi.
+   dibuat ulang (turunan) dari data servis, stok masuk, stok keluar
+   manual, pengeluaran, dan pemasukan yang sudah ada, dengan kunci
+   tetap per transaksi.
    Karena itu jurnal otomatis tidak pernah ganda — Sync ulang atau
    Tarik Ulang menghasilkan baris yang sama persis (Sync memakai
    upsert berdasarkan ID baris). Jurnal MANUAL disimpan di
@@ -3283,6 +3284,26 @@ function jurnalOtomatis(){
     var ket='Stok masuk '+(b?b.nama:m.barangId)+' × '+(+m.jumlah||0)+(m.supplier?' dari '+m.supplier:'')+(m.noNota?' (Nota '+m.noNota+')':'');
     withStorno(m.id+'#stokmasuk',m.tanggal,ket,m.id,
       [{akun:'1104',debit:total,kredit:0},{akun:dibayarTunai?'1101':'2101',debit:0,kredit:total}],m.status==='Batal');
+  });
+  /* Stok Keluar MANUAL (TEMUAN-07): baris yang tidak terhubung ke
+     servis (servisKode kosong) mengurangi Persediaan melawan beban.
+     Alasan Terjual → Harga Pokok Part Terjual (5101); alasan lain
+     (Rusak, Hilang, Koreksi, dsb.) → Beban Lainnya (5106). Nilai =
+     jumlah × harga beli master barang saat ini, sama seperti
+     hargaBeliPart pada jurnal HPP servis — baris Stok Keluar tidak
+     menyimpan harga sendiri. Baris yang terhubung ke servis
+     DILEWATI: harga pokok part servis sudah dicatat lewat jurnal
+     HPP servis (kode + '#hpp'), menjurnalnya lagi akan ganda.
+     Stok Keluar Terjual TETAP tanpa Pemasukan otomatis (keputusan
+     pemilik): jurnal ini hanya mencatat harga pokoknya. */
+  DB.stokKeluar.forEach(function(k){
+    if(k.servisKode) return;
+    var nilai=(+k.jumlah||0)*hargaBeliPart(k);
+    if(nilai<=0) return;
+    var b=barangById(k.barangId);
+    var ket='Stok keluar manual '+(b?b.nama:k.barangId)+' × '+(+k.jumlah||0)+' ('+(k.alasan||'Lainnya')+')'+(k.keterangan?' — '+k.keterangan:'');
+    withStorno(k.id+'#stokkeluar',k.tanggal,ket,k.id,
+      [{akun:k.alasan==='Terjual'?'5101':'5106',debit:nilai,kredit:0},{akun:'1104',debit:0,kredit:nilai}],k.status==='Batal');
   });
   /* Pengeluaran: akun beban sesuai kategori melawan Kas/Bank.
      Kategori Pembelian Stok dilewati: jurnalnya sudah dibuat dari
