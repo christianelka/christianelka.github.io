@@ -1347,7 +1347,14 @@ function periodRange(kind){
     nama='Per Tahun';
   } else {
     kind='mingguan';
-    var dow=now.getDay();
+    /* Hari dalam seminggu dihitung dari TANGGAL JAKARTA (y/mo/da)
+       berjangkar UTC — pola yang sama dengan trendBuckets().
+       Regresi: refactor zona waktu WIB mengganti acuan "now" lokal
+       dengan komponen tanggal Jakarta, tetapi baris lama
+       now.getDay() tertinggal; variabel now tidak ada di fungsi ini
+       sehingga viewDashboard() melempar ReferenceError dan Dashboard
+       (periode bawaannya Mingguan) tampil kosong putih. */
+    var dow=new Date(Date.UTC(y,mo,da)).getUTCDay();
     start=new Date(y,mo,da-dow); end=new Date(y,mo,da-dow+6);
     prevStart=new Date(y,mo,da-dow-7); prevEnd=new Date(y,mo,da-dow-1);
     nama='Per Minggu';
