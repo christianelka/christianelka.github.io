@@ -3188,7 +3188,9 @@ function bindPembukuan(){
 
 /* ---------- Tab Bagan Akun ---------- */
 function akunDipakai(kode){
-  return getAllJurnal().some(function(e){ return e.lines.some(function(l){ return l.akun===kode; }); });
+  if(getAllJurnal().some(function(e){ return e.lines.some(function(l){ return l.akun===kode; }); })) return true;
+  var a=akunByKode(kode);
+  return !!(a && (+a.saldoAwal||0)!==0);
 }
 function viewBukuAkun(){
   var list=getAkun().slice().sort(byKode);
