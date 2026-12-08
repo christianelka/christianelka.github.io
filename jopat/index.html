@@ -291,8 +291,14 @@
       /* Modal */
       .modal-back{position:fixed;inset:0;background:rgba(10,12,14,.55);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
       .modal-back.open{display:flex}
-      .modal{background:var(--surface);border-radius:16px;width:100%;max-width:640px;padding:1.4rem;margin:auto 0;box-shadow:var(--shadow)}
-      .modal.wide{max-width:780px}
+      .modal{background:var(--surface);border-radius:16px;width:100%;max-width:min(640px,100%);min-width:0;padding:1.4rem;margin:auto 0;box-shadow:var(--shadow)}
+      .modal.wide{max-width:min(780px,100%)}
+      /* Anak grid di dalam modal harus boleh menyusut di bawah lebar
+         isi minimumnya. Tanpa ini, select berisi opsi panjang (nama
+         part/jasa) memaksa baris grid — dan modal sebagai flex item —
+         melebar melewati layar HP, terpotong di kiri dan kanan. */
+      .form-grid>*,.dyn-row>*{min-width:0}
+      .modal select,.modal input,.modal textarea{max-width:100%}
       .modal-head{display:flex;align-items:flex-start;gap:.8rem;margin-bottom:1rem}
       .modal-head h3{font-size:1.15rem;font-weight:800}
       .modal-head .x{margin-left:auto;background:var(--surface-2);border:0;border-radius:10px;width:44px;height:44px;font-size:1.05rem;color:var(--ink);flex:none}
@@ -408,7 +414,14 @@
         table.resp td .row-actions{justify-content:flex-start;width:100%}
         table.resp td .row-actions .btn{flex:1 1 31%}
         .form-grid{grid-template-columns:1fr}
-        .dyn-row,.dyn-head{grid-template-columns:1fr 64px 100px 44px}
+        /* Baris dinamis Rincian Jasa / Rincian Part di HP: select
+           selebar baris penuh di baris pertama; Jumlah, Harga, dan
+           tombol Hapus berbagi baris kedua — tombol hapus selalu
+           terlihat, tidak ada yang keluar layar. Kepala kolom
+           disembunyikan karena labelnya menempel di placeholder. */
+        .dyn-head{display:none}
+        .dyn-row{grid-template-columns:1fr 1fr 44px}
+        .dyn-row>select,.dyn-row>.select2-container{grid-column:1/-1}
         .modal-back{padding:.6rem}
         .modal{padding:1.1rem}
         table.resp thead{display:none}
@@ -495,7 +508,7 @@
       /* ---------- Select2: tema JPT (merah, radius seragam, terang + gelap) ----------
          Semua warna mengikuti variabel tema, jadi mode Gelap ikut
          berubah tanpa aturan terpisah. Tidak ada biru bawaan Select2. */
-      .select2-container{width:100%!important;font-size:15px}
+      .select2-container{width:100%!important;max-width:100%;min-width:0;font-size:15px}
       .select2-container--default .select2-selection--single{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;min-height:44px;height:auto}
       .select2-container--default .select2-selection--single .select2-selection__rendered{color:var(--ink);line-height:42px;padding-left:.7rem;padding-right:2.1rem}
       .select2-container--default .select2-selection--single .select2-selection__placeholder{color:var(--muted)}
@@ -504,7 +517,10 @@
       .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b{border-color:transparent transparent var(--muted) transparent}
       .select2-container--default.select2-container--focus .select2-selection--single{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
       .select2-container--open .select2-dropdown{z-index:90}
-      .select2-dropdown{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;color:var(--ink);overflow:hidden;box-shadow:var(--shadow)}
+      .select2-dropdown{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;color:var(--ink);overflow:hidden;box-shadow:var(--shadow);max-width:calc(100vw - 16px)}
+      /* Dropdown yang menempel ke modal tidak boleh lebih lebar dari
+         modalnya, seberapa pun lebar select pemicunya. */
+      .modal .select2-dropdown{max-width:100%}
       .select2-container--default .select2-search--dropdown{padding:.55rem}
       .select2-container--default .select2-search--dropdown .select2-search__field{border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:.5rem .6rem;font-size:15px;width:100%}
       .select2-container--default .select2-search--dropdown .select2-search__field:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
@@ -721,7 +737,11 @@ var state={
   fPmMetode:'Semua', fPgKat:'Semua',
   dashPeriode:'mingguan', dashTrend:'omzet',
   theme:'light',
-  autoPull:'' /* '' | 'loading' | 'failed' — status tarik data otomatis dari Sheets di perangkat baru */
+  autoPull:'', /* '' | 'loading' | 'failed' — status tarik data otomatis dari Sheets di perangkat baru */
+  /* Penanda Sheets lebih baru dari perangkat ini (hasil pemeriksaan
+     sesudah login). Hanya penanda sesi: tidak disimpan, supaya
+     setiap aplikasi dibuka pemeriksaannya berjalan lagi. */
+  sheetsNewer:false, sheetsNewerAt:'', sheetsNewerDismissed:false
 };
 
 /* ---------- Penyimpanan di Perangkat (localStorage) ---------- */
@@ -952,7 +972,7 @@ function bindLogin(){
   var inp=document.getElementById('pinInput'); if(inp) inp.focus();
   document.getElementById('loginForm').addEventListener('submit',function(e){
     e.preventDefault();
-    if(inp.value===state.pin){ state.loggedIn=true; state.view='dashboard'; render(); toast('Selamat datang kembali.'); if(state.pendingSync>0) scheduleAutoSync(800); }
+    if(inp.value===state.pin){ state.loggedIn=true; state.view='dashboard'; render(); toast('Selamat datang kembali.'); if(state.pendingSync>0) scheduleAutoSync(800); checkSheetsNewer(); }
     else { document.getElementById('loginErr').classList.add('show'); inp.value=''; inp.focus(); }
   });
 }
@@ -1125,14 +1145,23 @@ window.addEventListener('resize',function(){
   if(state.loggedIn) renderView();
 });
 
-/* ---------- Select2: semua <select> aplikasi bisa dicari ----------
+/* ---------- Select2: hanya select beropsi banyak yang bisa dicari ----------
    Dijaga select2Ready(): bila CDN Select2 gagal dimuat, select
    tetap select bawaan browser dan berfungsi penuh seperti semula.
    Hanya select yang sedang tampil yang diinisialisasi (isi #view
    halaman aktif atau isi modal yang terbuka); instance dihancurkan
    saat modal ditutup atau halaman berganti supaya tidak menumpuk.
    Select di dalam .dataTables_wrapper (pilihan jumlah baris
-   DataTables / pengendali kartu) sengaja dibiarkan asli. */
+   DataTables / pengendali kartu) sengaja dibiarkan asli.
+   Aturan pemakaian: Select2 hanya untuk select yang pilihannya
+   banyak — 5 opsi nyata atau lebih (opsi kosong di depan dan opsi
+   "Semua" pada saringan tidak dihitung) — atau select pemilih
+   entitas bertanda .sel-search (pilihan part, jasa, mekanik,
+   barang) yang daftarnya memang harus bisa dicari walau isinya
+   sedang sedikit. Select beropsi sedikit (Status Bayar, Status
+   Kerja, Metode Bayar, Alasan Keluar, dst.) tetap select biasa:
+   Select2 pada select kecil terbukti membuat tampilannya
+   bertumpuk keluar layar di HP. */
 function select2Ready(){ return !!(window.jQuery&&jQuery.fn&&jQuery.fn.select2); }
 function destroySelect2(scope){
   if(!select2Ready()||!scope||!scope.querySelectorAll) return;
@@ -1144,6 +1173,15 @@ function enhanceSelects(scope){
   if(!select2Ready()||!scope||!scope.querySelectorAll) return;
   scope.querySelectorAll('select:not(.select2-hidden-accessible)').forEach(function(sel){
     if(sel.closest&&sel.closest('.dataTables_wrapper')) return;
+    /* Hitung opsi nyata: lewati opsi pertama yang kosong (tempat
+       placeholder) atau berteks "Semua" (penyetel ulang saringan). */
+    var nyata=0;
+    for(var oi=0;oi<sel.options.length;oi++){
+      var op=sel.options[oi];
+      if(oi===0&&(!op.value||op.text==='Semua')) continue;
+      nyata++;
+    }
+    if(nyata<5&&!sel.classList.contains('sel-search')) return;
     try{
       var cfg={
         width:'100%',
@@ -1318,6 +1356,15 @@ function viewDashboard(){
     autoPullHtml='<div class="card" style="margin-bottom:1rem;border-top:4px solid var(--amber)"><h3>Tarik Data Otomatis dari Sheets Gagal</h3><p class="small muted" style="margin:.35rem 0 0">Data dari Sheets belum bisa diambil otomatis. Penyebab tersering: internet perangkat ini sedang mati, atau URL Apps Script tidak merespons. Sistem tetap bisa dipakai dengan data kosong. Coba lagi dengan tombol di bawah, atau lewat Tarik Data pada kartu Sync di Dashboard ini / di Pengaturan.</p><div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem"><button class="btn btn-primary btn-sm" type="button" data-retrypull="1">Coba Tarik Lagi</button><button class="btn btn-ghost btn-sm" type="button" data-go="pengaturan">Buka Pengaturan</button></div></div>';
   }
 
+  /* Banner Sheets lebih baru: hanya tampil bila pemeriksaan sesudah
+     login menemukan waktu Sync Sheets lebih baru dari perangkat ini
+     DAN memang ada baris Sheets yang belum ada / berbeda di sini.
+     "Nanti Saja" menyembunyikannya untuk sesi ini saja. */
+  var sheetsNewerHtml='';
+  if(state.sheetsNewer && !state.sheetsNewerDismissed){
+    sheetsNewerHtml='<div class="card" style="margin-bottom:1rem;border-top:4px solid var(--amber)"><h3>Data di Sheets Lebih Baru dari Perangkat Ini</h3><p class="small muted" style="margin:.35rem 0 0">Terakhir berubah di Sheets: <b>'+esc(fmtSync(state.sheetsNewerAt))+'</b>. Kemungkinan ada perubahan dari perangkat lain yang belum masuk ke perangkat ini, misalnya servis yang sudah ditandai Lunas di sana tetapi di sini masih Belum Lunas. Tarik ulang supaya data di perangkat ini mengikuti yang terbaru?</p><div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem"><button class="btn btn-primary btn-sm" type="button" data-pullnow="1">Tarik Sekarang</button><button class="btn btn-ghost btn-sm" type="button" data-pulllater="1">Nanti Saja</button></div></div>';
+  }
+
   var isEmptyAll= !DB.barang.length && !DB.servis.some(function(s){return s.status==='Aktif';}) && !DB.pemasukan.some(function(x){return x.status==='Aktif';}) && !DB.pengeluaran.some(function(x){return x.status==='Aktif';});
   var welcomeHtml= isEmptyAll? '<div class="empty" style="margin-bottom:1rem"><b>Selamat Datang di JPT Garage: Sistem Masih Kosong</b>Belum ada barang, servis, pemasukan, maupun pengeluaran. Mulai dengan menambah barang pertama di Inventaris, atau langsung buat servis pertama. Semua data yang kamu input tersimpan otomatis di perangkat ini. Pakai tombol <b>Servis Baru</b> di bawah, atau buka halaman Inventaris untuk menambah barang pertama.</div>' : '';
 
@@ -1389,7 +1436,7 @@ function viewDashboard(){
   }).join('')+(berjalan.length>5?'<div class="op-more">dan '+(berjalan.length-5)+' servis berjalan lain.</div>':'')
   : '<p class="muted small" style="margin:.4rem 0">Tidak ada servis yang sedang berjalan.</p>';
 
-  return autoPullHtml+welcomeHtml+headHtml+statsHtml+
+  return autoPullHtml+sheetsNewerHtml+welcomeHtml+headHtml+statsHtml+
   '<div class="grid grid-2" style="margin-top:1rem">'+breakdownHtml+metrikHtml+'</div>'+
   trendHtml+
   '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">'+
@@ -1414,6 +1461,9 @@ function bindDashboard(){
   el.querySelectorAll('[data-lunas]').forEach(function(b){ b.addEventListener('click',function(){ openBayarModal(this.getAttribute('data-lunas')); }); });
   el.querySelectorAll('[data-retrypull]').forEach(function(b){ b.addEventListener('click',function(){ autoPullTried=false; maybeAutoPull(); }); });
   el.querySelectorAll('[data-sync]').forEach(function(b){ b.addEventListener('click',function(){ startSync(); }); });
+  el.querySelectorAll('[data-pull]').forEach(function(b){ b.addEventListener('click',function(){ startTarikUlang(); }); });
+  el.querySelectorAll('[data-pullnow]').forEach(function(b){ b.addEventListener('click',function(){ startTarikUlang(); }); });
+  el.querySelectorAll('[data-pulllater]').forEach(function(b){ b.addEventListener('click',function(){ state.sheetsNewerDismissed=true; renderView(); }); });
   el.querySelectorAll('[data-periode]').forEach(function(b){ b.addEventListener('click',function(){ state.dashPeriode=this.getAttribute('data-periode'); renderView(); }); });
   el.querySelectorAll('[data-trend]').forEach(function(b){ b.addEventListener('click',function(){ state.dashTrend=this.getAttribute('data-trend'); renderView(); }); });
   var rf=document.getElementById('btnRefreshDash');
@@ -1787,6 +1837,60 @@ function openBayarModal(kode){
 }
 function doBayar(kode,metode,sekaligusSelesai,tanggal){
   var s=servisByKode(kode); if(!s) return;
+  if(s.statusBayar==='Lunas'){ toast('Servis '+s.kode+' sudah berstatus Lunas di perangkat ini.'); return; }
+  /* Penjaga anti pemasukan ganda: status terbaru servis ini
+     diperiksa dulu ke Sheets sebelum pembayaran diproses. */
+  guardLunasSheets(s,function(){ doBayarProses(kode,metode,sekaligusSelesai,tanggal); });
+}
+/* Pemeriksaan ringan sebelum Tandai Lunas diproses. Bila Sheets
+   bisa dihubungi dan servis ini ternyata sudah Lunas di sana
+   (ditandai dari perangkat lain), Tandai Lunas DITOLAK dengan
+   pesan jelas — bukan membuat baris Pemasukan kedua. Bila Sheets
+   tidak bisa dihubungi, pengguna diperingatkan dulu bahwa status
+   mungkin sudah berubah di perangkat lain, dan keputusan tetap
+   di tangannya. Tanpa URL Apps Script, tidak ada Sheets yang
+   perlu diperiksa dan alur berjalan seperti biasa. */
+var lunasGuardSeq=0;
+function guardLunasSheets(s,proceed){
+  if(!state.appsUrl){ proceed(); return; }
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){ warnLunasTakTerperiksa(s,proceed); return; }
+  var myCheck=++lunasGuardSeq;
+  openModal(modalHead('Memeriksa Status di Sheets','Servis '+s.kode+' · '+s.pelanggan)+
+  '<p class="small">Sedang memeriksa status terbaru servis ini di Google Sheets, supaya pembayaran tidak tercatat dua kali bila perangkat lain sudah menandainya Lunas.</p>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" id="guardCancel">Batal</button></div>');
+  document.getElementById('guardCancel').addEventListener('click',function(){ lunasGuardSeq++; closeModal(); });
+  var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
+  fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
+    if(myCheck!==lunasGuardSeq) return; /* pengguna membatalkan pemeriksaan */
+    if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
+    var row=null;
+    (res.tabs.servis||[]).forEach(function(r){
+      if(r&&(String(r.id)===String(s.id)||String(r.id)===String(s.kode))) row=r;
+    });
+    if(row&&String(row.status_bayar||'')==='Lunas'){
+      var tl=normalizeISODate(row.tanggal_lunas);
+      openModal(modalHead('Servis Ini Sudah Lunas di Sheets','Servis '+s.kode+' · '+s.pelanggan)+
+      '<p class="small">Pembayaran servis ini <b>sudah tercatat Lunas di Google Sheets</b>'+(row.metode_bayar?' lewat '+esc(String(row.metode_bayar)):'')+(tl?' pada '+esc(fmtDate(tl)):'')+', kemungkinan ditandai dari perangkat lain. Data di perangkat ini tertinggal, jadi di sini statusnya masih Belum Lunas.</p>'+
+      '<p class="small" style="margin-top:.5rem">Tandai Lunas <b>ditolak</b> supaya Pemasukan tidak tercatat dua kali. Tarik Ulang dari Sheets dulu, setelah itu status di perangkat ini menjadi Lunas.</p>'+
+      '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" onclick="closeModal()">Tutup</button><button class="btn btn-primary" id="guardPull">Tarik Ulang dari Sheets</button></div>');
+      document.getElementById('guardPull').addEventListener('click',function(){ startTarikUlang(); });
+      return;
+    }
+    proceed();
+  }).catch(function(){
+    if(myCheck!==lunasGuardSeq) return;
+    warnLunasTakTerperiksa(s,proceed);
+  });
+}
+function warnLunasTakTerperiksa(s,proceed){
+  openModal(modalHead('Status di Sheets Tidak Bisa Diperiksa','Servis '+s.kode+' · '+s.pelanggan)+
+  '<p class="small">Status terbaru servis ini di Google Sheets <b>tidak bisa diperiksa</b>: internet sedang tidak tersedia atau Sheets tidak menjawab. Bila servis ini ternyata sudah ditandai Lunas dari perangkat lain, menandai Lunas di sini akan membuat Pemasukan tercatat dua kali.</p>'+
+  '<p class="small" style="margin-top:.5rem">Saran: batalkan dulu, sambungkan internet, lalu Tarik Ulang dari Sheets. Tetap tandai Lunas sekarang hanya bila kamu yakin pembayaran ini memang belum pernah dicatat di perangkat mana pun.</p>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" onclick="closeModal()">Batalkan</button><button class="btn btn-primary" id="guardGo">Tetap Tandai Lunas</button></div>');
+  document.getElementById('guardGo').addEventListener('click',function(){ proceed(); });
+}
+function doBayarProses(kode,metode,sekaligusSelesai,tanggal){
+  var s=servisByKode(kode); if(!s) return;
   if(sekaligusSelesai){ var err=applyStokKeluarServis(s); if(err){ toast(err,true); return; } s.statusKerja='Selesai'; }
   s.statusBayar='Lunas'; s.metodeBayar=metode; s.tanggalLunas=tanggal||todayISO(); s.pemasukanDone=true;
   DB.pemasukan.push({id:uid('PM'),tanggal:tanggal||todayISO(),sumber:'Servis',keterangan:'Pembayaran '+s.kode+' — '+s.pelanggan+' ('+s.kendaraan+')',metode:metode,jumlah:totalServis(s),servisKode:s.kode,otomatis:true,status:'Aktif'});
@@ -1904,11 +2008,11 @@ function partOptions(sel){
 function jasaRow(j){
   j=j||{nama:'',harga:''};
   var isCustom=j.nama && !JASA_BAKU.some(function(x){return x.nama===j.nama;});
-  return '<div class="dyn-row jasa-row"><select class="j-sel" data-placeholder="Cari dan pilih jasa...">'+jasaOptions(isCustom?'__custom':j.nama)+'</select><span></span><input class="j-harga" type="number" min="0" step="500" placeholder="Harga" value="'+(j.harga||'')+'"><button type="button" class="icon-btn j-del" aria-label="Hapus baris jasa">'+ic(ICON.x)+'</button>'+(isCustom?'<input class="j-custom" style="grid-column:1/-1" placeholder="Nama jasa tambahan, contoh: Las Knalpot" value="'+esc(j.nama)+'">':'')+'</div>';
+  return '<div class="dyn-row jasa-row"><select class="j-sel sel-search" data-placeholder="Cari dan pilih jasa...">'+jasaOptions(isCustom?'__custom':j.nama)+'</select><span></span><input class="j-harga" type="number" min="0" step="500" placeholder="Harga" value="'+(j.harga||'')+'"><button type="button" class="icon-btn j-del" aria-label="Hapus baris jasa">'+ic(ICON.x)+'</button>'+(isCustom?'<input class="j-custom" style="grid-column:1/-1" placeholder="Nama jasa tambahan, contoh: Las Knalpot" value="'+esc(j.nama)+'">':'')+'</div>';
 }
 function partRow(p){
   p=p||{barangId:'',qty:1,harga:''};
-  return '<div class="dyn-row part-row"><select class="p-sel" data-placeholder="Cari dan pilih part...">'+partOptions(p.barangId)+'</select><input class="p-qty" type="number" min="1" step="1" value="'+(p.qty||1)+'"><input class="p-harga" type="number" min="0" step="500" placeholder="Harga Jual" value="'+(p.harga||'')+'"><button type="button" class="icon-btn p-del" aria-label="Hapus baris part">'+ic(ICON.x)+'</button></div>';
+  return '<div class="dyn-row part-row"><select class="p-sel sel-search" data-placeholder="Cari dan pilih part...">'+partOptions(p.barangId)+'</select><input class="p-qty" type="number" min="1" step="1" value="'+(p.qty||1)+'"><input class="p-harga" type="number" min="0" step="500" placeholder="Harga Jual" value="'+(p.harga||'')+'"><button type="button" class="icon-btn p-del" aria-label="Hapus baris part">'+ic(ICON.x)+'</button></div>';
 }
 function openServisForm(s){
   var isNew=!s;
@@ -1926,7 +2030,7 @@ function openServisForm(s){
   var html=modalHead(isNew?'Servis Baru':'Ubah Servis '+s.kode,'Satu kali input: jasa, part, stok, dan tagihan bergerak bersama')+
   '<form id="servisForm"><div class="form-grid">'+
     '<div><label for="sTanggal">Tanggal Masuk</label><input id="sTanggal" type="date" value="'+s.tanggal+'" required></div>'+
-    '<div><label for="sMekanik">Mekanik</label><select id="sMekanik">'+mkOpts+'</select></div>'+
+    '<div><label for="sMekanik">Mekanik</label><select id="sMekanik" class="sel-search">'+mkOpts+'</select></div>'+
     '<div><label for="sPelanggan">Nama Pelanggan</label><input id="sPelanggan" value="'+esc(s.pelanggan)+'" placeholder="Nama pelanggan" required></div>'+
     '<div><label for="sHp">Nomor HP Pelanggan</label><input id="sHp" value="'+esc(s.noHp)+'" placeholder="08xx-xxxx-xxxx"></div>'+
     '<div><label for="sKendaraan">Jenis Kendaraan (Motor)</label><input id="sKendaraan" value="'+esc(s.kendaraan)+'" placeholder="Contoh: Honda Beat" required></div>'+
@@ -2146,7 +2250,7 @@ function openStokMasukForm(){
   openModal(modalHead('Catat Stok Masuk','Barang datang dari supplier')+
   '<form id="smForm"><div class="form-grid">'+
   '<div><label for="smTanggal">Tanggal</label><input id="smTanggal" type="date" value="'+todayISO()+'" required></div>'+
-  '<div><label for="smBarang">Nama Barang</label><select id="smBarang" data-placeholder="Cari dan pilih barang...">'+barangOptions('',true)+'</select></div>'+
+  '<div><label for="smBarang">Nama Barang</label><select id="smBarang" class="sel-search" data-placeholder="Cari dan pilih barang...">'+barangOptions('',true)+'</select></div>'+
   '<div><label for="smJumlah">Jumlah Masuk</label><input id="smJumlah" type="number" min="1" step="1" value="1" required></div>'+
   '<div><label for="smHarga">Harga Beli per Item (Rp)</label><input id="smHarga" type="number" min="0" step="500" value="0" required></div>'+
   '<div><label for="smSupplier">Supplier / Toko</label><input id="smSupplier" placeholder="Contoh: Toko Sinar Jaya Motor"></div>'+
@@ -2212,7 +2316,7 @@ function openStokKeluarForm(){
   openModal(modalHead('Catat Stok Keluar','Barang keluar di luar servis')+
   '<form id="skForm"><div class="form-grid">'+
   '<div><label for="skTanggal">Tanggal</label><input id="skTanggal" type="date" value="'+todayISO()+'" required></div>'+
-  '<div><label for="skBarang">Nama Barang</label><select id="skBarang" data-placeholder="Cari dan pilih barang...">'+barangOptions('',true)+'</select></div>'+
+  '<div><label for="skBarang">Nama Barang</label><select id="skBarang" class="sel-search" data-placeholder="Cari dan pilih barang...">'+barangOptions('',true)+'</select></div>'+
   '<div><label for="skJumlah">Jumlah Keluar</label><input id="skJumlah" type="number" min="1" step="1" value="1" required><div class="field-note" id="skStokInfo"></div></div>'+
   '<div><label for="skAlasan">Alasan Keluar</label><select id="skAlasan"><option>Terjual</option><option>Rusak</option><option>Hilang</option><option>Koreksi</option></select></div>'+
   '<div class="full"><label for="skKet">Keterangan</label><input id="skKet" placeholder="Contoh: Dijual langsung ke pelanggan tanpa servis"></div>'+
@@ -2446,12 +2550,13 @@ function syncCardHtml(){
   var done=syncSyncedToday();
   var manualHtml= done
     ? '<p class="small muted" style="margin:.45rem 0 0">Sync manual penuh hari ini sudah dipakai (terakhir '+esc(fmtSync(state.lastSync))+'), bisa dipakai lagi besok. Pengiriman otomatis tetap berjalan seperti biasa.</p>'
-    : '<p class="small muted" style="margin:.45rem 0 0">Tombol di samping untuk pemeriksaan penuh dan Tarik Data dari Sheets, bisa dipakai 1 kali per hari. Pengiriman otomatis tidak mengurangi jatah ini.</p>';
+    : '<p class="small muted" style="margin:.45rem 0 0">Tombol Sync untuk pemeriksaan penuh, bisa dipakai 1 kali per hari. Tombol Tarik Ulang mengambil data terbaru dari Sheets ke perangkat ini dan bisa dipakai kapan saja, misalnya setelah perangkat lain mengubah data. Pengiriman otomatis tidak mengurangi jatah ini.</p>';
   return '<div class="card" style="margin-top:1rem"><div style="display:flex;gap:.9rem;flex-wrap:wrap;align-items:center">'+
     '<div style="flex:1;min-width:210px"><h3>Sync ke Sheets</h3>'+
     '<p class="small muted" style="margin:.25rem 0 0">Setiap perubahan data otomatis dikirim ke Google Sheets beberapa detik setelah disimpan, tidak perlu menekan tombol apa pun. Bila internet mati, perubahan mengantre di perangkat ini dan terkirim sendiri begitu internet kembali.</p>'+
     '<div data-sync-status>'+syncStatusHtml()+'</div>'+manualHtml+'</div>'+
-    '<button class="btn btn-primary" data-sync="1"'+(done?' disabled':'')+'>'+ic(ICON.sync)+'Sync ke Sheets</button>'+
+    '<div style="display:flex;gap:.6rem;flex-wrap:wrap"><button class="btn btn-ghost" data-pull="1">'+ic(ICON.in)+'Tarik Ulang dari Sheets</button>'+
+    '<button class="btn btn-primary" data-sync="1"'+(done?' disabled':'')+'>'+ic(ICON.sync)+'Sync ke Sheets</button></div>'+
   '</div></div>';
 }
 
@@ -2842,6 +2947,7 @@ function doPullFromSheets(){
       state.lastAutoSync=state.lastSync;
       state.mode='live';
       state.pendingSync=0;
+      state.sheetsNewer=false; state.sheetsNewerDismissed=false; /* data baru saja ditarik: penanda kedaluwarsa gugur */
       suppressAutoSync=true; /* data ini datang dari Sheets, bukan perubahan baru */
       syncCtx=null;
       go('dashboard');
@@ -2859,6 +2965,112 @@ function doPullFromSheets(){
   }).catch(function(){
     openSyncMsg('Tarik Data Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi 2, akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik yang gagal tidak dihitung sebagai Sync hari ini. Silakan coba lagi.');
   });
+}
+
+/* ============================================================
+   TARIK ULANG DARI SHEETS — bisa dipakai kapan pun
+   Tarik otomatis hanya berjalan di perangkat kosong, jadi
+   perangkat yang sudah berisi data bisa tertinggal dari Sheets
+   (kasus nyata: servis sudah Lunas dari desktop, di HP masih
+   Belum Lunas). Tombol Tarik Ulang mengambil data terbaru dari
+   Sheets lewat cekSync, menampilkan ringkasan perbandingan
+   dulu, dan pengguna sendiri yang memilih memakai data Sheets
+   atau membatalkan — tidak ada penimpaan diam-diam. Penerapan
+   tariknya memakai doPullFromSheets() yang sama seperti Tarik
+   Data dari layar Sync (gabung berdasarkan ID; baris yang hanya
+   ada di perangkat ini tidak dihapus).
+   ============================================================ */
+var pullCtx=null;
+function startTarikUlang(){
+  if(!state.appsUrl){
+    openSyncMsg('URL Apps Script Belum Diisi','Tarik Ulang belum bisa jalan karena URL Web App Google Apps Script belum diisi. Isi URL-nya dulu di halaman Pengaturan.', state.view!=='pengaturan');
+    return;
+  }
+  openModal(modalHead('Tarik Ulang dari Sheets','Sheets ke perangkat ini')+'<p class="small">Sedang mengambil data terbaru dari Sheets untuk dibandingkan dengan data di perangkat ini. Belum ada data yang diubah.</p>');
+  var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
+  fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
+    if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
+    pullCtx={sheetTabs:res.tabs,diff:diffSync(buildSheetRows(),res.tabs)};
+    showPullSummary();
+  }).catch(function(){
+    pullCtx=null;
+    openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi 2, akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik Ulang dibatalkan dan tidak ada data yang berubah. Silakan coba lagi.');
+  });
+}
+function showPullSummary(){
+  var d=pullCtx.diff;
+  var perTab=SHEET_TABS.map(function(tab){
+    var t=d.tabs[tab], n=t.sheetsOnly.length+t.berubah.length+t.baru.length;
+    if(!n) return '';
+    return '<tr><td data-label="Tab"><b>'+esc(SHEET_TAB_LABEL[tab])+'</b></td><td data-label="Baru dari Sheets" class="num">'+t.sheetsOnly.length+'</td><td data-label="Berubah" class="num">'+t.berubah.length+'</td><td data-label="Hanya di Perangkat Ini" class="num">'+t.baru.length+'</td></tr>';
+  }).join('');
+  var dariSheets=d.totSheetsOnly+d.totBerubah;
+  var html=modalHead('Tarik Ulang dari Sheets','Perbandingan data Sheets dengan perangkat ini, sebelum ada yang diubah')+
+  '<div class="grid grid-stats stats-3">'+
+    '<div class="stat-card"><div class="lbl">Baru dari Sheets</div><div class="val green num">'+d.totSheetsOnly+'</div><div class="sub">Ada di Sheets, belum ada di sini</div></div>'+
+    '<div class="stat-card"><div class="lbl">Baris Berubah</div><div class="val orange num">'+d.totBerubah+'</div><div class="sub">ID sama, isi di Sheets berbeda</div></div>'+
+    '<div class="stat-card"><div class="lbl">Hanya di Perangkat Ini</div><div class="val num">'+d.totBaru+'</div><div class="sub">Tidak ikut terhapus, tetap tersimpan</div></div>'+
+  '</div>';
+  if(perTab) html+='<div class="table-wrap" style="margin-top:.9rem"><table class="resp"><thead><tr><th>Tab</th><th>Baru dari Sheets</th><th>Berubah</th><th>Hanya di Perangkat Ini</th></tr></thead><tbody>'+perTab+'</tbody></table></div>';
+  if(!dariSheets){
+    html+='<p class="small" style="margin-top:.9rem">Tidak ada data Sheets yang belum masuk ke perangkat ini: isinya sudah sama, atau perangkat ini justru lebih baru. Tidak ada yang perlu ditarik.</p>'+
+    '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" id="pullClose">Tutup</button></div>';
+    openModal(html,true);
+    document.getElementById('pullClose').addEventListener('click',function(){
+      pullCtx=null;
+      state.sheetsNewer=false; state.sheetsNewerDismissed=false;
+      closeModal(); render();
+    });
+    return;
+  }
+  if(state.pendingSync>0){
+    html+='<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Peringatan Tegas: Ada Perubahan Belum Terkirim</b><p class="small" style="margin:.3rem 0 0">Perangkat ini punya <b>'+state.pendingSync+' perubahan yang belum terkirim ke Sheets</b>. Bila kamu memakai data Sheets sekarang, baris lokal yang ID-nya sama akan <b>tertimpa versi Sheets</b> dan perubahan yang belum terkirim itu bisa hilang. Sangat disarankan: <b>Batalkan dulu, Sync ke Sheets supaya perubahanmu terkirim, baru Tarik Ulang.</b></p></div>';
+  }
+  html+='<p class="small muted" style="margin-top:.9rem">Bila memakai data Sheets: baris baru ditambahkan ke perangkat ini dan baris yang berubah mengikuti versi Sheets. Baris yang hanya ada di perangkat ini <b>tidak dihapus</b>. Sheets sendiri tidak diubah oleh tarik ini.</p>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="pullCancel">Batalkan</button>'+(state.pendingSync>0?'<button class="btn btn-ghost" id="pullSyncFirst">Sync Dulu</button>':'')+'<button class="btn btn-primary" id="pullGo">Pakai Data Sheets</button></div>';
+  openModal(html,true);
+  document.getElementById('pullCancel').addEventListener('click',function(){ pullCtx=null; closeModal(); toast('Tarik Ulang dibatalkan. Tidak ada data yang berubah.'); });
+  var sf=document.getElementById('pullSyncFirst');
+  if(sf) sf.addEventListener('click',function(){ pullCtx=null; closeModal(); startSync(); });
+  document.getElementById('pullGo').addEventListener('click',function(){ pullCtx=null; doPullFromSheets(); });
+}
+
+/* ============================================================
+   PEMERIKSAAN SHEETS LEBIH BARU — sesudah login
+   Tarik otomatis hanya berjalan di perangkat kosong, jadi
+   perangkat terisi tidak pernah tahu ada data lebih baru di
+   Sheets. Pemeriksaan ringan ini berjalan sekali sesudah login:
+   bandingkan waktu Sync terakhir di Sheets (last_sync /
+   last_auto_sync dari cekSync) dengan waktu Sync terakhir
+   perangkat ini. Banner di Dashboard hanya muncul bila Sheets
+   memang lebih baru DAN ada baris Sheets yang belum ada atau
+   berbeda di sini — bukan setiap aplikasi dibuka. Waktu lokal
+   TIDAK diperbarui dari hasil pemeriksaan ini, supaya
+   perbandingannya tetap jujur pada pemeriksaan berikutnya.
+   ============================================================ */
+var sheetsCheckInFlight=false;
+function checkSheetsNewer(){
+  if(sheetsCheckInFlight) return;
+  if(!state.appsUrl||!state.loggedIn) return;
+  if(localTotallyEmpty()) return; /* perangkat kosong ditangani tarik otomatis */
+  if(typeof navigator!=='undefined'&&navigator.onLine===false) return;
+  sheetsCheckInFlight=true;
+  var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
+  fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
+    sheetsCheckInFlight=false;
+    if(!res||!res.ok||!res.tabs) return;
+    var sheetLatest=String(res.last_sync||'');
+    var sheetAuto=String(res.last_auto_sync||'');
+    if(sheetAuto>sheetLatest) sheetLatest=sheetAuto;
+    if(!sheetLatest||sheetLatest<=latestSyncStr()){
+      if(state.sheetsNewer){ state.sheetsNewer=false; if(state.view==='dashboard') renderView(); }
+      return;
+    }
+    var diff=diffSync(buildSheetRows(),res.tabs);
+    if(diff.totSheetsOnly+diff.totBerubah===0) return;
+    state.sheetsNewer=true; state.sheetsNewerAt=sheetLatest; state.sheetsNewerDismissed=false;
+    if(state.view==='dashboard') renderView();
+  }).catch(function(){ sheetsCheckInFlight=false; });
 }
 
 /* ============================================================
@@ -3218,6 +3430,7 @@ function bindPengaturan(){
   document.getElementById('btnIsiDummy').addEventListener('click',isiDataDummy);
   document.getElementById('btnHapusData').addEventListener('click',hapusSemuaData);
   document.getElementById('view').querySelectorAll('[data-sync]').forEach(function(b){ b.addEventListener('click',function(){ startSync(); }); });
+  document.getElementById('view').querySelectorAll('[data-pull]').forEach(function(b){ b.addEventListener('click',function(){ startTarikUlang(); }); });
   document.getElementById('btnSaveUrl').addEventListener('click',function(){
     var u=document.getElementById('appsUrl').value.trim();
     state.appsUrl=u;
