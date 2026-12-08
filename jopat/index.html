@@ -18,6 +18,8 @@
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.8/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/datatables.net-responsive@2.5.0/js/dataTables.responsive.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
@@ -463,6 +465,9 @@
       table.dataTable>tbody>tr.child ul.dtr-details>li{border-bottom:1px solid var(--line);padding:.45rem 0}
       table.dataTable>tbody>tr.child span.dtr-title{font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);min-width:110px}
       .dataTables_empty{color:var(--muted);text-align:center!important}
+      /* Catatan kosong pengendali tabel HP (mode kartu): muncul bila
+         kata pencarian tidak menemukan satu baris pun. */
+      .mt-empty{color:var(--muted);text-align:center;padding:1.1rem .9rem;font-size:.9rem}
       /* Saat DataTables aktif, matikan transformasi kartu .resp lama:
          Responsive extension yang mengatur tampilan HP (baris mengembang). */
       @media (max-width:800px){
@@ -485,6 +490,28 @@
         table.dataTable td.dtr-control:before{flex:none}
         table.dataTable td .row-actions{flex-wrap:wrap}
       }
+    </style>
+    <style>
+      /* ---------- Select2: tema JPT (merah, radius seragam, terang + gelap) ----------
+         Semua warna mengikuti variabel tema, jadi mode Gelap ikut
+         berubah tanpa aturan terpisah. Tidak ada biru bawaan Select2. */
+      .select2-container{width:100%!important;font-size:15px}
+      .select2-container--default .select2-selection--single{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;min-height:44px;height:auto}
+      .select2-container--default .select2-selection--single .select2-selection__rendered{color:var(--ink);line-height:42px;padding-left:.7rem;padding-right:2.1rem}
+      .select2-container--default .select2-selection--single .select2-selection__placeholder{color:var(--muted)}
+      .select2-container--default .select2-selection--single .select2-selection__arrow{height:42px;width:30px}
+      .select2-container--default .select2-selection--single .select2-selection__arrow b{border-color:var(--muted) transparent transparent transparent}
+      .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b{border-color:transparent transparent var(--muted) transparent}
+      .select2-container--default.select2-container--focus .select2-selection--single{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+      .select2-container--open .select2-dropdown{z-index:90}
+      .select2-dropdown{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;color:var(--ink);overflow:hidden;box-shadow:var(--shadow)}
+      .select2-container--default .select2-search--dropdown{padding:.55rem}
+      .select2-container--default .select2-search--dropdown .select2-search__field{border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:.5rem .6rem;font-size:15px;width:100%}
+      .select2-container--default .select2-search--dropdown .select2-search__field:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+      .select2-results__option{padding:.55rem .7rem}
+      .select2-container--default .select2-results__option--highlighted[aria-selected]{background:var(--accent);color:var(--on-accent)}
+      .select2-container--default .select2-results__option[aria-selected="true"]{background:var(--accent-soft);color:var(--accent-dark)}
+      .select2-container--default .select2-results__message{color:var(--muted)}
     </style>
     <style>
       /* ---------- Ringkasan Bisnis (Dashboard) ---------- */
@@ -670,7 +697,11 @@ var JASA_BAKU=[
   {nama:'Ganti Busi (Jasa)',harga:10000},
   {nama:'Cuci Motor',harga:15000}
 ];
-var MEKANIK=['Rian','Dedi','Bima'];
+/* Daftar mekanik: nama + status aktif. Dikelola di menu Mekanik.
+   Servis menyimpan NAMA mekaniknya (bukan id), jadi mengganti nama
+   di menu Mekanik ikut memperbarui nama di riwayat servis, dan
+   mekanik nonaktif tetap terbaca di riwayat lamanya. */
+var MEKANIK=[{nama:'Rian',aktif:true},{nama:'Dedi',aktif:true},{nama:'Bima',aktif:true}];
 var KATEGORI_BARANG=['Oli','Rem','Pengapian','Kelistrikan','Ban','Penggerak','Mesin','Lain-lain'];
 var KATEGORI_PENGELUARAN=['Pembelian Stok','Gaji','Listrik dan Air','Sewa','Peralatan','Transportasi','Konsumsi','Lain-lain'];
 
@@ -711,10 +742,10 @@ var hadSavedRecord=false;
 var lastSavedSnapshot=null;
 var suppressAutoSync=false;
 function saveData(){
-  /* Foto perubahan mencakup DB dan JASA_BAKU: mengubah daftar jasa
-     baku terhitung perubahan data seperti lainnya, jadi ikut memicu
-     Sync otomatis. */
-  var snap=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU});
+  /* Foto perubahan mencakup DB, JASA_BAKU, dan MEKANIK: mengubah
+     daftar jasa baku atau daftar mekanik terhitung perubahan data
+     seperti lainnya, jadi ikut memicu Sync otomatis. */
+  var snap=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU,MEKANIK:MEKANIK});
   if(lastSavedSnapshot!==null && snap!==lastSavedSnapshot){
     if(suppressAutoSync){ suppressAutoSync=false; }
     else {
@@ -747,7 +778,15 @@ function loadData(){
       DB.servis.forEach(function(sv){ if(sv.tanggalLunas===undefined) sv.tanggalLunas=''; if(sv.metodeBayar===undefined) sv.metodeBayar=''; });
     }
     if(Array.isArray(s.JASA_BAKU)&&s.JASA_BAKU.length) JASA_BAKU=s.JASA_BAKU;
-    if(Array.isArray(s.MEKANIK)&&s.MEKANIK.length) MEKANIK=s.MEKANIK;
+    if(Array.isArray(s.MEKANIK)&&s.MEKANIK.length){
+      /* Data lama menyimpan mekanik sebagai daftar nama saja (string);
+         samakan bentuknya menjadi {nama, aktif} tanpa mengubah nama. */
+      MEKANIK=s.MEKANIK.map(function(m){
+        if(typeof m==='string') return {nama:m,aktif:true};
+        return {nama:String((m&&m.nama)||''),aktif:!(m&&m.aktif===false)};
+      }).filter(function(m){ return !!m.nama; });
+      if(!MEKANIK.length) MEKANIK=[{nama:'Rian',aktif:true},{nama:'Dedi',aktif:true},{nama:'Bima',aktif:true}];
+    }
     if(s.theme==='dark'||s.theme==='light') state.theme=s.theme;
     if(s.pin) state.pin=String(s.pin);
     if(s.bengkelNama) state.bengkelNama=String(s.bengkelNama);
@@ -766,11 +805,13 @@ if(!hadSavedRecord && !state.appsUrl) state.appsUrl=DEFAULT_APPS_URL;
 /* Terapkan tema tersimpan (skrip di <head> sudah menerapkannya lebih
    dulu; baris ini menjaga state dan atribut tetap sejalan). */
 document.documentElement.setAttribute('data-theme',state.theme);
-lastSavedSnapshot=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU});
+lastSavedSnapshot=JSON.stringify({DB:DB,JASA_BAKU:JASA_BAKU,MEKANIK:MEKANIK});
 
 /* ---------- Helper data ---------- */
 function barangById(id){ for(var i=0;i<DB.barang.length;i++) if(DB.barang[i].id===id) return DB.barang[i]; return null; }
 function servisByKode(k){ for(var i=0;i<DB.servis.length;i++) if(DB.servis[i].kode===k) return DB.servis[i]; return null; }
+function mekanikAktif(){ return MEKANIK.filter(function(m){ return m.aktif; }); }
+function jumlahServisMekanik(nama){ return DB.servis.filter(function(s){ return s.mekanik===nama&&s.status==='Aktif'; }).length; }
 function totalJasa(s){ return s.jasa.reduce(function(a,j){return a+(+j.harga||0);},0); }
 function totalPart(s){ return s.parts.reduce(function(a,p){return a+(+p.harga||0)*(+p.qty||0);},0); }
 function totalServis(s){ return totalJasa(s)+totalPart(s); }
@@ -800,6 +841,7 @@ var NAV=[
   {id:'servis',label:'Servis',icon:'servis'},
   {id:'inventaris',label:'Inventaris',icon:'box'},
   {id:'jasa-baku',label:'Jasa Baku',icon:'wrench'},
+  {id:'mekanik',label:'Mekanik',icon:'users'},
   {id:'stok-masuk',label:'Stok Masuk',icon:'in'},
   {id:'stok-keluar',label:'Stok Keluar',icon:'out'},
   {id:'pemasukan',label:'Pemasukan',icon:'moneyIn'},
@@ -808,11 +850,11 @@ var NAV=[
 ];
 var NAV_GROUPS=[
   {label:'Menu Utama',items:['dashboard','servis']},
-  {label:'Operasional',items:['inventaris','jasa-baku','stok-masuk','stok-keluar']},
+  {label:'Operasional',items:['inventaris','jasa-baku','mekanik','stok-masuk','stok-keluar']},
   {label:'Keuangan',items:['pemasukan','pengeluaran']},
   {label:'Pengaturan',items:['pengaturan']}
 ];
-var TITLES={dashboard:'Ringkasan Bisnis',servis:'Servis / Order Kerja',inventaris:'Inventaris','jasa-baku':'Daftar Jasa Baku','stok-masuk':'Stok Masuk','stok-keluar':'Stok Keluar',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',pengaturan:'Pengaturan'};
+var TITLES={dashboard:'Ringkasan Bisnis',servis:'Servis / Order Kerja',inventaris:'Inventaris','jasa-baku':'Daftar Jasa Baku',mekanik:'Daftar Mekanik','stok-masuk':'Stok Masuk','stok-keluar':'Stok Keluar',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',pengaturan:'Pengaturan'};
 
 function render(){
   saveData();
@@ -879,15 +921,18 @@ function renderView(){
   if(typeof destroyCharts==='function') destroyCharts();
   if(typeof destroyDataTables==='function') destroyDataTables();
   var el=document.getElementById('view'); if(!el) return;
+  if(typeof destroySelect2==='function') destroySelect2(el);
   if(state.view==='dashboard') el.innerHTML=viewDashboard(), bindDashboard();
   else if(state.view==='servis') el.innerHTML=viewServis(), bindServis();
   else if(state.view==='inventaris') el.innerHTML=viewInventaris(), bindInventaris();
   else if(state.view==='jasa-baku') el.innerHTML=viewJasaBaku(), bindJasaBaku();
+  else if(state.view==='mekanik') el.innerHTML=viewMekanik(), bindMekanik();
   else if(state.view==='stok-masuk') el.innerHTML=viewStokMasuk(), bindStokMasuk();
   else if(state.view==='stok-keluar') el.innerHTML=viewStokKeluar(), bindStokKeluar();
   else if(state.view==='pemasukan') el.innerHTML=viewPemasukan(), bindPemasukan();
   else if(state.view==='pengeluaran') el.innerHTML=viewPengeluaran(), bindPengeluaran();
   else if(state.view==='pengaturan') el.innerHTML=viewPengaturan(), bindPengaturan();
+  if(typeof enhanceSelects==='function') enhanceSelects(el);
 }
 
 /* ---------- Login PIN ---------- */
@@ -943,15 +988,106 @@ function rpTickShort(v){
   if(a>=1000) return 'Rp '+(v/1000).toLocaleString('id-ID',{maximumFractionDigits:0})+' rb';
   return fmtRp(v);
 }
-/* ---------- DataTables ---------- */
+/* ---------- DataTables (desktop) + mode kartu (HP) ---------- */
 var dtInstances={};
 function destroyDataTables(){
   for(var id in dtInstances){ try{ dtInstances[id].destroy(); }catch(e){} }
   dtInstances={};
 }
-/* Inisialisasi DataTables untuk satu tabel. Mengembalikan true bila
-   berhasil; false bila CDN tidak termuat (tabel dibiarkan apa adanya). */
+/* Batas mode tabel: di lebar 800px ke bawah tabel tampil sebagai
+   kartu (pola .resp yang digerakkan data-label tiap sel), BUKAN
+   DataTables. Responsive extension DataTables terbukti tidak bisa
+   diandalkan di HP pada sistem ini: kolom yang seharusnya dilipat
+   tetap melebar melewati tepi kanan layar (Total Tagihan terpotong,
+   kolom Aksi hilang, nama jasa bergeser kolom). Di atas 800px
+   DataTables aktif penuh seperti sebelumnya. */
+var TABLE_CARD_MAX=800;
+function isCardTable(){ return !!(window.matchMedia&&window.matchMedia('(max-width: '+TABLE_CARD_MAX+'px)').matches); }
+function dtActive(){ return !!(window.jQuery&&jQuery.fn&&jQuery.fn.DataTable)&&!isCardTable(); }
+/* Pengendali tabel mode kartu: memberi Cari, pilihan jumlah baris
+   (10/25/50), info "Menampilkan … dari … data", dan paging
+   Sebelumnya/Berikutnya yang sama seperti DataTables, tetapi bekerja
+   murni di atas baris yang sudah digambar (baris di luar halaman /
+   tidak cocok pencarian cukup disembunyikan). Markup memakai kelas
+   yang sama dengan DataTables supaya tema dan tata letak HP-nya
+   identik. Tabel yang halamannya sudah punya kotak cari sendiri
+   (Servis, Inventaris) tidak diberi kotak Cari kedua. */
+function initMobileTable(id){
+  var el=document.getElementById(id); if(!el||!el.tBodies||!el.tBodies[0]) return;
+  var rows=[], trs=el.tBodies[0].rows;
+  for(var i=0;i<trs.length;i++) rows.push(trs[i]);
+  if(!rows.length) return;
+  var noSearch=(id==='dtServis'||id==='dtInventaris');
+  var per=10, page=1, query='';
+  var wrap=document.createElement('div');
+  wrap.className='dataTables_wrapper no-footer';
+  var top=document.createElement('div');
+  top.innerHTML='<div class="dataTables_length"><label>Tampilkan <select aria-label="Jumlah data per halaman"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select> data</label></div>'+
+    (noSearch?'':'<div class="dataTables_filter"><label>Cari: <input type="search" aria-label="Cari di tabel"></label></div>');
+  var emptyNote=document.createElement('div');
+  emptyNote.className='mt-empty'; emptyNote.style.display='none';
+  emptyNote.textContent='Tidak ada data yang cocok dengan pencarian.';
+  var bottom=document.createElement('div');
+  bottom.innerHTML='<div class="dataTables_info" role="status"></div><div class="dataTables_paginate"></div>';
+  var parent=el.parentNode;
+  parent.insertBefore(wrap,el);
+  wrap.appendChild(top); wrap.appendChild(el); wrap.appendChild(emptyNote); wrap.appendChild(bottom);
+  var info=bottom.querySelector('.dataTables_info');
+  var pag=bottom.querySelector('.dataTables_paginate');
+  var sel=top.querySelector('.dataTables_length select');
+  var inp=top.querySelector('.dataTables_filter input');
+  function filtered(){
+    if(!query) return rows;
+    var q=query.toLowerCase();
+    return rows.filter(function(r){ return (r.textContent||'').toLowerCase().indexOf(q)>=0; });
+  }
+  function apply(){
+    var f=filtered();
+    var pages=Math.max(1,Math.ceil(f.length/per));
+    if(page>pages) page=pages; if(page<1) page=1;
+    var start=(page-1)*per, end=Math.min(f.length,start+per), i;
+    for(i=0;i<rows.length;i++) rows[i].style.display='none';
+    for(i=start;i<end;i++) f[i].style.display='';
+    emptyNote.style.display=f.length?'none':'block';
+    info.textContent=f.length? ('Menampilkan '+(start+1)+' sampai '+end+' dari '+f.length+' data'+(query?' (disaring dari '+rows.length+' total data)':'')) : 'Menampilkan 0 sampai 0 dari 0 data';
+    var nums=[], p;
+    if(pages<=7){ for(p=1;p<=pages;p++) nums.push(p); }
+    else{
+      nums.push(1);
+      if(page>3) nums.push('…');
+      for(p=Math.max(2,page-1);p<=Math.min(pages-1,page+1);p++) nums.push(p);
+      if(page<pages-2) nums.push('…');
+      nums.push(pages);
+    }
+    var h='<a class="paginate_button previous'+(page<=1?' disabled':'')+'" tabindex="0" data-pg="prev">Sebelumnya</a><span>';
+    nums.forEach(function(n){
+      if(n==='…') h+='<a class="paginate_button disabled" tabindex="-1">…</a>';
+      else h+='<a class="paginate_button'+(n===page?' current':'')+'" tabindex="0" data-pg="'+n+'">'+n+'</a>';
+    });
+    h+='</span><a class="paginate_button next'+(page>=pages?' disabled':'')+'" tabindex="0" data-pg="next">Berikutnya</a>';
+    pag.innerHTML=h;
+  }
+  sel.addEventListener('change',function(){ per=+this.value||10; page=1; apply(); });
+  if(inp) inp.addEventListener('input',function(){ query=this.value.trim(); page=1; apply(); });
+  pag.addEventListener('click',function(ev){
+    var t=ev.target&&ev.target.closest? ev.target.closest('[data-pg]') : null;
+    if(!t||t.classList.contains('disabled')) return;
+    var v=t.getAttribute('data-pg');
+    var pages=Math.max(1,Math.ceil(filtered().length/per));
+    if(v==='prev') page=Math.max(1,page-1);
+    else if(v==='next') page=Math.min(pages,page+1);
+    else page=+v||1;
+    apply();
+  });
+  apply();
+}
+/* Inisialisasi tabel untuk satu halaman. Di desktop mengembalikan
+   true bila DataTables berhasil dibuat; di HP (mode kartu) dan bila
+   CDN tidak termuat mengembalikan false — tabel tetap lengkap dengan
+   Cari + paging dari pengendali mode kartu bila lebar layar sempit,
+   atau apa adanya (daftar penuh) bila CDN gagal di desktop. */
 function initDataTable(id,extra){
+  if(isCardTable()){ initMobileTable(id); return false; }
   if(!(window.jQuery&&jQuery.fn&&jQuery.fn.DataTable)) return false;
   var el=document.getElementById(id); if(!el) return false;
   try{
@@ -977,6 +1113,61 @@ function initDataTable(id,extra){
     el.classList.add('dt-active');
     return true;
   }catch(e){ return false; }
+}
+/* Lebar layar melewati batas 800px (mis. HP diputar atau jendela
+   diubah ukurannya): gambar ulang halaman aktif supaya tabel
+   berganti mode dengan benar — kartu di HP, DataTables di desktop. */
+var _cardMode=isCardTable();
+window.addEventListener('resize',function(){
+  var m=isCardTable();
+  if(m===_cardMode) return;
+  _cardMode=m;
+  if(state.loggedIn) renderView();
+});
+
+/* ---------- Select2: semua <select> aplikasi bisa dicari ----------
+   Dijaga select2Ready(): bila CDN Select2 gagal dimuat, select
+   tetap select bawaan browser dan berfungsi penuh seperti semula.
+   Hanya select yang sedang tampil yang diinisialisasi (isi #view
+   halaman aktif atau isi modal yang terbuka); instance dihancurkan
+   saat modal ditutup atau halaman berganti supaya tidak menumpuk.
+   Select di dalam .dataTables_wrapper (pilihan jumlah baris
+   DataTables / pengendali kartu) sengaja dibiarkan asli. */
+function select2Ready(){ return !!(window.jQuery&&jQuery.fn&&jQuery.fn.select2); }
+function destroySelect2(scope){
+  if(!select2Ready()||!scope||!scope.querySelectorAll) return;
+  scope.querySelectorAll('select.select2-hidden-accessible').forEach(function(sel){
+    try{ jQuery(sel).select2('destroy'); }catch(e){}
+  });
+}
+function enhanceSelects(scope){
+  if(!select2Ready()||!scope||!scope.querySelectorAll) return;
+  scope.querySelectorAll('select:not(.select2-hidden-accessible)').forEach(function(sel){
+    if(sel.closest&&sel.closest('.dataTables_wrapper')) return;
+    try{
+      var cfg={
+        width:'100%',
+        minimumInputLength:0,
+        language:{
+          noResults:function(){ return 'Tidak ada pilihan yang cocok'; },
+          searching:function(){ return 'Mencari…'; }
+        }
+      };
+      var ph=sel.getAttribute('data-placeholder');
+      if(ph) cfg.placeholder=ph;
+      /* Di dalam modal, dropdown menempel ke modalnya: tidak
+         tertutup lapisan modal dan tidak terpotong keluar modal. */
+      var modal=sel.closest? sel.closest('.modal') : null;
+      if(modal) cfg.dropdownParent=jQuery(modal);
+      jQuery(sel).select2(cfg);
+      /* Pilihan Select2 memicu event jQuery; teruskan sebagai event
+         change bawaan supaya semua listener lama (addEventListener)
+         menerima perubahan persis seperti select biasa. */
+      jQuery(sel).on('select2:select.s2bridge select2:unselect.s2bridge select2:clear.s2bridge',function(){
+        sel.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+    }catch(e){ /* gagal mempercantik: select bawaan tetap berfungsi */ }
+  });
 }
 
 /* ---------- Dashboard: Ringkasan Bisnis ---------- */
@@ -1265,8 +1456,13 @@ function openModal(html,wide){
   var box=document.getElementById('modalBox');
   box.className='modal'+(wide?' wide':''); box.innerHTML=html;
   document.getElementById('modalBack').classList.add('open');
+  if(typeof enhanceSelects==='function') enhanceSelects(box);
 }
-function closeModal(){ document.getElementById('modalBack').classList.remove('open'); document.getElementById('modalBox').innerHTML=''; }
+function closeModal(){
+  var box=document.getElementById('modalBox');
+  if(typeof destroySelect2==='function') destroySelect2(box);
+  document.getElementById('modalBack').classList.remove('open'); box.innerHTML='';
+}
 document.getElementById('modalBack').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
 function modalHead(title,sub){
   return '<div class="modal-head"><div><h3>'+esc(title)+'</h3>'+(sub?'<div class="small muted">'+esc(sub)+'</div>':'')+'</div><button class="x" type="button" onclick="closeModal()" aria-label="Tutup">'+ic(ICON.x)+'</button></div>';
@@ -1348,6 +1544,103 @@ function openJasaForm(i){
 }
 
 /* ============================================================
+   MEKANIK — daftar mekanik bengkel. Datanya daftar MEKANIK yang
+   sama dengan yang dipakai formulir Servis (hanya yang aktif yang
+   muncul sebagai pilihan), jadi perubahan di sini langsung
+   terlihat di sana. Dulu hanya tampil sebagai lencana baca-saja
+   di Pengaturan; sekarang halaman sendiri.
+   ============================================================ */
+function viewMekanik(){
+  var n=MEKANIK.length, aktif=mekanikAktif().length;
+  var rows=MEKANIK.map(function(m,i){
+    var jml=jumlahServisMekanik(m.nama);
+    var acts='<button class="btn btn-ghost btn-sm" data-ubahmek="'+i+'">Ubah</button>'+
+    (m.aktif?'<button class="btn btn-danger-ghost btn-sm" data-nonaktifmek="'+i+'">Nonaktifkan</button>':'<button class="btn btn-ghost btn-sm" data-aktifmek="'+i+'">Aktifkan</button>')+
+    '<button class="btn btn-danger-ghost btn-sm" data-hapusmek="'+i+'">Hapus</button>';
+    return '<tr'+(m.aktif?'':' style="opacity:.55"')+'><td data-label="No" data-order="'+(i+1)+'">'+(i+1)+'</td>'+
+    '<td data-label="Nama Mekanik"><b>'+esc(m.nama)+'</b></td>'+
+    '<td data-label="Jumlah Servis" class="num" data-order="'+jml+'">'+jml+' servis</td>'+
+    '<td data-label="Status">'+(m.aktif?'<span class="badge b-green">Aktif</span>':'<span class="badge b-grey">Nonaktif</span>')+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join('');
+  var body= n
+    ? '<div class="table-wrap"><table class="resp dt-table" id="dtMekanik"><thead><tr><th data-priority="3">No</th><th data-priority="1">Nama Mekanik</th><th data-priority="2">Jumlah Servis</th><th data-priority="2">Status</th><th data-priority="1">Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : '<div class="empty"><b>Belum ada mekanik</b>Tambah mekanik pertama dengan tombol Tambah Mekanik di atas. Mekanik yang aktif muncul sebagai pilihan saat membuat Servis baru.</div>';
+  return '<div class="dash-head"><h1>Daftar Mekanik</h1><p>Mekanik yang bisa dipilih saat membuat Servis.</p></div>'+
+  '<div class="toolbar" style="margin-top:1.1rem"><div class="grow"><span class="small muted">'+n+' mekanik terdaftar · '+aktif+' aktif</span></div>'+
+  '<button class="btn btn-primary" id="btnNewMekanik">'+ic(ICON.plus)+'Tambah Mekanik</button></div>'+
+  '<div style="margin-top:1rem">'+body+'</div>';
+}
+function bindMekanik(){
+  var el=document.getElementById('view');
+  var nb=document.getElementById('btnNewMekanik'); if(nb) nb.addEventListener('click',function(){ openMekanikForm(null); });
+  /* Delegasi klik: tetap bekerja walau DataTables memindah baris ke
+     paging lain, dan di mode kartu HP. */
+  if(el._mekAct) el.removeEventListener('click',el._mekAct);
+  el._mekAct=function(ev){
+    var t=ev.target&&ev.target.closest? ev.target.closest('[data-ubahmek],[data-nonaktifmek],[data-aktifmek],[data-hapusmek]') : null;
+    if(!t||!el.contains(t)) return;
+    if(t.hasAttribute('data-ubahmek')){ openMekanikForm(+t.getAttribute('data-ubahmek')); return; }
+    if(t.hasAttribute('data-aktifmek')){
+      var ia=+t.getAttribute('data-aktifmek'); if(!MEKANIK[ia]) return;
+      MEKANIK[ia].aktif=true; render(); toast('Mekanik "'+MEKANIK[ia].nama+'" diaktifkan lagi.');
+      return;
+    }
+    if(t.hasAttribute('data-nonaktifmek')){
+      var inon=+t.getAttribute('data-nonaktifmek'); if(!MEKANIK[inon]) return;
+      var mnon=MEKANIK[inon];
+      /* Mekanik yang sedang memegang servis berjalan tidak boleh
+         dinonaktifkan: servisnya harus diselesaikan dulu. */
+      var jalan=DB.servis.some(function(s){ return s.mekanik===mnon.nama&&s.status==='Aktif'&&(s.statusKerja==='Masuk'||s.statusKerja==='Dikerjakan'); });
+      if(jalan){ toast('"'+mnon.nama+'" masih menangani servis yang sedang berjalan (status Masuk atau Dikerjakan), jadi belum bisa dinonaktifkan. Selesaikan dulu servisnya.',true); return; }
+      confirmDangerModal('Nonaktifkan Mekanik?','"'+mnon.nama+'" tidak akan muncul lagi di pilihan formulir Servis. Riwayat servis lamanya tetap menampilkan nama ini.','Ya, Nonaktifkan',function(){ mnon.aktif=false; render(); toast('Mekanik "'+mnon.nama+'" dinonaktifkan.'); });
+      return;
+    }
+    if(t.hasAttribute('data-hapusmek')){
+      var ih=+t.getAttribute('data-hapusmek'); if(!MEKANIK[ih]) return;
+      var mh=MEKANIK[ih];
+      /* Mekanik yang sudah pernah dipakai tidak boleh dihapus:
+         namanya adalah bagian dari riwayat servis. */
+      var dipakai=DB.servis.some(function(s){ return s.mekanik===mh.nama; });
+      if(dipakai){ toast('"'+mh.nama+'" sudah pernah dipakai di servis, jadi tidak bisa dihapus. Nonaktifkan saja: namanya hilang dari pilihan Servis, tapi riwayat servis lamanya tetap terbaca.',true); return; }
+      confirmDangerModal('Hapus Mekanik?','Mekanik "'+mh.nama+'" akan dihapus dari daftar. Mekanik ini belum pernah dipakai di servis mana pun.','Ya, Hapus',function(){ MEKANIK.splice(ih,1); render(); toast('Mekanik "'+mh.nama+'" dihapus.'); });
+    }
+  };
+  el.addEventListener('click',el._mekAct);
+  initDataTable('dtMekanik',{order:[[0,'asc']],columnDefs:[{orderable:false,targets:4}]});
+}
+/* Modal Tambah / Ubah Mekanik: nama wajib terisi dan tidak boleh
+   sama dengan mekanik lain (huruf besar/kecil dianggap sama).
+   Mengganti nama ikut memperbarui nama di riwayat servis, karena
+   servis merujuk mekanik lewat namanya. Simpan memanggil render()
+   sehingga data tersimpan ke perangkat dan Sync otomatis terjadwal
+   seperti perubahan lain. */
+function openMekanikForm(i){
+  var isNew=(i===null||i===undefined);
+  var m=isNew?{nama:''}:MEKANIK[i];
+  if(!isNew&&!m) return;
+  openModal(modalHead(isNew?'Tambah Mekanik':'Ubah Mekanik',isNew?'Mekanik baru langsung muncul sebagai pilihan di formulir Servis.':'Mengganti nama ikut memperbarui nama mekanik di riwayat servisnya.')+
+  '<form id="mekanikForm"><div class="form-grid"><div class="full"><label for="mkNama">Nama Mekanik</label><input id="mkNama" value="'+esc(m.nama)+'" placeholder="Contoh: Andi"></div></div>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Mekanik</button></div></form>');
+  document.getElementById('mekanikForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var nama=document.getElementById('mkNama').value.trim();
+    if(!nama){ toast('Nama mekanik wajib diisi.',true); return; }
+    var duplikat=MEKANIK.some(function(x,xi){ return (!isNew&&xi===i)?false : x.nama.toLowerCase()===nama.toLowerCase(); });
+    if(duplikat){ toast('Mekanik "'+nama+'" sudah ada di daftar. Pakai nama lain.',true); return; }
+    if(isNew) MEKANIK.push({nama:nama,aktif:true});
+    else {
+      var lama=MEKANIK[i].nama;
+      MEKANIK[i].nama=nama;
+      if(lama!==nama) DB.servis.forEach(function(s){ if(s.mekanik===lama) s.mekanik=nama; });
+    }
+    closeModal(); render();
+    toast(isNew?'Mekanik "'+nama+'" ditambahkan.':'Mekanik "'+nama+'" diperbarui.');
+  });
+  var nm=document.getElementById('mkNama'); if(nm) nm.focus();
+}
+
+/* ============================================================
    SERVIS / ORDER KERJA
    ============================================================ */
 /* Umur piutang dalam hari, dihitung dari tanggal servis ke hari ini. */
@@ -1359,7 +1652,7 @@ function umurHari(iso){
   return Math.max(0,Math.round((b.getTime()-a.getTime())/86400000));
 }
 function viewServis(){
-  var dtOk=!!(window.jQuery&&window.jQuery.fn&&window.jQuery.fn.DataTable);
+  var dtOk=dtActive();
   var q=dtOk?'':state.fServisQ.toLowerCase();
   var list=DB.servis.filter(function(s){
     if(s.status!=='Aktif') return false;
@@ -1611,20 +1904,29 @@ function partOptions(sel){
 function jasaRow(j){
   j=j||{nama:'',harga:''};
   var isCustom=j.nama && !JASA_BAKU.some(function(x){return x.nama===j.nama;});
-  return '<div class="dyn-row jasa-row"><select class="j-sel">'+jasaOptions(isCustom?'__custom':j.nama)+'</select><span></span><input class="j-harga" type="number" min="0" step="500" placeholder="Harga" value="'+(j.harga||'')+'"><button type="button" class="icon-btn j-del" aria-label="Hapus baris jasa">'+ic(ICON.x)+'</button>'+(isCustom?'<input class="j-custom" style="grid-column:1/-1" placeholder="Nama jasa tambahan, contoh: Las Knalpot" value="'+esc(j.nama)+'">':'')+'</div>';
+  return '<div class="dyn-row jasa-row"><select class="j-sel" data-placeholder="Cari dan pilih jasa...">'+jasaOptions(isCustom?'__custom':j.nama)+'</select><span></span><input class="j-harga" type="number" min="0" step="500" placeholder="Harga" value="'+(j.harga||'')+'"><button type="button" class="icon-btn j-del" aria-label="Hapus baris jasa">'+ic(ICON.x)+'</button>'+(isCustom?'<input class="j-custom" style="grid-column:1/-1" placeholder="Nama jasa tambahan, contoh: Las Knalpot" value="'+esc(j.nama)+'">':'')+'</div>';
 }
 function partRow(p){
   p=p||{barangId:'',qty:1,harga:''};
-  return '<div class="dyn-row part-row"><select class="p-sel">'+partOptions(p.barangId)+'</select><input class="p-qty" type="number" min="1" step="1" value="'+(p.qty||1)+'"><input class="p-harga" type="number" min="0" step="500" placeholder="Harga Jual" value="'+(p.harga||'')+'"><button type="button" class="icon-btn p-del" aria-label="Hapus baris part">'+ic(ICON.x)+'</button></div>';
+  return '<div class="dyn-row part-row"><select class="p-sel" data-placeholder="Cari dan pilih part...">'+partOptions(p.barangId)+'</select><input class="p-qty" type="number" min="1" step="1" value="'+(p.qty||1)+'"><input class="p-harga" type="number" min="0" step="500" placeholder="Harga Jual" value="'+(p.harga||'')+'"><button type="button" class="icon-btn p-del" aria-label="Hapus baris part">'+ic(ICON.x)+'</button></div>';
 }
 function openServisForm(s){
   var isNew=!s;
-  s=s||{kode:nextServisKode(),tanggal:todayISO(),pelanggan:'',noHp:'',kendaraan:'',noPolisi:'',keluhan:'',mekanik:MEKANIK[0],statusKerja:'Masuk',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',jasa:[],parts:[],stokKeluarDone:false};
+  s=s||{kode:nextServisKode(),tanggal:todayISO(),pelanggan:'',noHp:'',kendaraan:'',noPolisi:'',keluhan:'',mekanik:(mekanikAktif()[0]||MEKANIK[0]||{nama:''}).nama,statusKerja:'Masuk',statusBayar:'Belum Lunas',metodeBayar:'',tanggalLunas:'',jasa:[],parts:[],stokKeluarDone:false};
   var lockParts=s.stokKeluarDone;
+  /* Pilihan mekanik hanya yang aktif. Bila servis lama mekaniknya
+     sudah nonaktif, namanya tetap ditampilkan sebagai pilihan
+     terpilih (bertanda Nonaktif) supaya riwayat tidak berubah
+     hanya karena formulir dibuka. */
+  var mkOpts=mekanikAktif().map(function(m){ return '<option value="'+esc(m.nama)+'"'+(m.nama===s.mekanik?' selected':'')+'>'+esc(m.nama)+'</option>'; }).join('');
+  if(s.mekanik&&!mekanikAktif().some(function(m){ return m.nama===s.mekanik; })){
+    mkOpts+='<option value="'+esc(s.mekanik)+'" selected>'+esc(s.mekanik)+' (Nonaktif)</option>';
+  }
+  if(!mkOpts) mkOpts='<option value="">—</option>';
   var html=modalHead(isNew?'Servis Baru':'Ubah Servis '+s.kode,'Satu kali input: jasa, part, stok, dan tagihan bergerak bersama')+
   '<form id="servisForm"><div class="form-grid">'+
     '<div><label for="sTanggal">Tanggal Masuk</label><input id="sTanggal" type="date" value="'+s.tanggal+'" required></div>'+
-    '<div><label for="sMekanik">Mekanik</label><select id="sMekanik">'+MEKANIK.map(function(m){return '<option'+(m===s.mekanik?' selected':'')+'>'+esc(m)+'</option>';}).join('')+'</select></div>'+
+    '<div><label for="sMekanik">Mekanik</label><select id="sMekanik">'+mkOpts+'</select></div>'+
     '<div><label for="sPelanggan">Nama Pelanggan</label><input id="sPelanggan" value="'+esc(s.pelanggan)+'" placeholder="Nama pelanggan" required></div>'+
     '<div><label for="sHp">Nomor HP Pelanggan</label><input id="sHp" value="'+esc(s.noHp)+'" placeholder="08xx-xxxx-xxxx"></div>'+
     '<div><label for="sKendaraan">Jenis Kendaraan (Motor)</label><input id="sKendaraan" value="'+esc(s.kendaraan)+'" placeholder="Contoh: Honda Beat" required></div>'+
@@ -1672,8 +1974,8 @@ function openServisForm(s){
     });
   }
   wireJasa(form); wirePart(form); recalc();
-  document.getElementById('addJasa').addEventListener('click',function(){ var d=document.createElement('div'); d.innerHTML=jasaRow(null); var row=d.firstChild; document.getElementById('jasaRows').appendChild(row); wireJasa(document.getElementById('jasaRows')); });
-  document.getElementById('addPart').addEventListener('click',function(){ var d=document.createElement('div'); d.innerHTML=partRow(null); document.getElementById('partRows').appendChild(d.firstChild); wirePart(document.getElementById('partRows')); });
+  document.getElementById('addJasa').addEventListener('click',function(){ var d=document.createElement('div'); d.innerHTML=jasaRow(null); var row=d.firstChild; document.getElementById('jasaRows').appendChild(row); wireJasa(document.getElementById('jasaRows')); if(typeof enhanceSelects==='function') enhanceSelects(row); });
+  document.getElementById('addPart').addEventListener('click',function(){ var d=document.createElement('div'); d.innerHTML=partRow(null); var row=d.firstChild; document.getElementById('partRows').appendChild(row); wirePart(document.getElementById('partRows')); if(typeof enhanceSelects==='function') enhanceSelects(row); });
 
   form.addEventListener('submit',function(e){
     e.preventDefault();
@@ -1797,7 +2099,10 @@ function openBarangForm(b){
    STOK MASUK
    ============================================================ */
 function barangOptions(sel,aktifOnly){
-  return DB.barang.filter(function(b){ return !aktifOnly||b.aktif; }).map(function(b){ return '<option value="'+b.id+'"'+(b.id===sel?' selected':'')+'>'+esc(b.nama)+' (Stok '+b.stok+')</option>'; }).join('');
+  /* Opsi kosong di depan: tempat placeholder Select2 ("Cari dan
+     pilih barang...") dan penanda bahwa barang belum dipilih;
+     kedua formulir pemakai sudah memeriksa pilihan kosong. */
+  return '<option value=""></option>'+DB.barang.filter(function(b){ return !aktifOnly||b.aktif; }).map(function(b){ return '<option value="'+b.id+'"'+(b.id===sel?' selected':'')+'>'+esc(b.nama)+' (Stok '+b.stok+')</option>'; }).join('');
 }
 function viewStokMasuk(){
   var list=DB.stokMasuk.slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
@@ -1841,7 +2146,7 @@ function openStokMasukForm(){
   openModal(modalHead('Catat Stok Masuk','Barang datang dari supplier')+
   '<form id="smForm"><div class="form-grid">'+
   '<div><label for="smTanggal">Tanggal</label><input id="smTanggal" type="date" value="'+todayISO()+'" required></div>'+
-  '<div><label for="smBarang">Nama Barang</label><select id="smBarang">'+barangOptions('',true)+'</select></div>'+
+  '<div><label for="smBarang">Nama Barang</label><select id="smBarang" data-placeholder="Cari dan pilih barang...">'+barangOptions('',true)+'</select></div>'+
   '<div><label for="smJumlah">Jumlah Masuk</label><input id="smJumlah" type="number" min="1" step="1" value="1" required></div>'+
   '<div><label for="smHarga">Harga Beli per Item (Rp)</label><input id="smHarga" type="number" min="0" step="500" value="0" required></div>'+
   '<div><label for="smSupplier">Supplier / Toko</label><input id="smSupplier" placeholder="Contoh: Toko Sinar Jaya Motor"></div>'+
@@ -1907,7 +2212,7 @@ function openStokKeluarForm(){
   openModal(modalHead('Catat Stok Keluar','Barang keluar di luar servis')+
   '<form id="skForm"><div class="form-grid">'+
   '<div><label for="skTanggal">Tanggal</label><input id="skTanggal" type="date" value="'+todayISO()+'" required></div>'+
-  '<div><label for="skBarang">Nama Barang</label><select id="skBarang">'+barangOptions('',true)+'</select></div>'+
+  '<div><label for="skBarang">Nama Barang</label><select id="skBarang" data-placeholder="Cari dan pilih barang...">'+barangOptions('',true)+'</select></div>'+
   '<div><label for="skJumlah">Jumlah Keluar</label><input id="skJumlah" type="number" min="1" step="1" value="1" required><div class="field-note" id="skStokInfo"></div></div>'+
   '<div><label for="skAlasan">Alasan Keluar</label><select id="skAlasan"><option>Terjual</option><option>Rusak</option><option>Hilang</option><option>Koreksi</option></select></div>'+
   '<div class="full"><label for="skKet">Keterangan</label><input id="skKet" placeholder="Contoh: Dijual langsung ke pelanggan tanpa servis"></div>'+
@@ -2901,7 +3206,7 @@ function viewPengaturan(){
   '<div><div class="card"><h3>Profil dan Keamanan</h3>'+
   '<form id="profilForm"><div class="form-grid"><div class="full"><label for="pNama">Nama Bengkel</label><input id="pNama" value="'+esc(state.bengkelNama)+'"></div>'+
   '<div><label for="pPin">PIN Masuk Baru</label><input id="pPin" inputmode="numeric" maxlength="8" placeholder="Kosongkan bila tidak diganti"><div class="field-note">PIN bersama. Pengaman sederhana, bukan pengaman tingkat bank.</div></div>'+
-  '<div><label>Mekanik Terdaftar</label><div style="padding-top:.35rem">'+MEKANIK.map(function(m){return '<span class="badge b-grey" style="margin-right:.3rem">'+esc(m)+'</span>';}).join('')+'</div></div></div>'+
+  '<div><label>Mekanik</label><div style="padding-top:.35rem"><button class="btn btn-ghost btn-sm" type="button" id="btnGoMekanik">Kelola di Menu Mekanik</button></div></div></div>'+
   '<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" type="submit">Simpan Profil</button></div></form></div>'+
 
   '<div class="card" style="margin-top:1rem"><h3>Hosting di GitHub Pages</h3><p class="small muted">Seluruh sistem ini adalah <b>satu file index.html</b>, file yang sedang kamu buka ini. Untuk mempublikasikannya: buat repository GitHub, unggah file ini sebagai <b>index.html</b>, lalu aktifkan <b>Settings → Pages → Deploy from branch (main)</b>. Selesai, web bisa dibuka dari HP dan laptop tanpa biaya server.</p>'+
@@ -2941,6 +3246,8 @@ function bindPengaturan(){
   });
   var btnGoJasa=document.getElementById('btnGoJasa');
   if(btnGoJasa) btnGoJasa.addEventListener('click',function(){ go('jasa-baku'); });
+  var btnGoMekanik=document.getElementById('btnGoMekanik');
+  if(btnGoMekanik) btnGoMekanik.addEventListener('click',function(){ go('mekanik'); });
   document.getElementById('profilForm').addEventListener('submit',function(e){
     e.preventDefault();
     var nm=document.getElementById('pNama').value.trim(); if(nm) state.bengkelNama=nm;
