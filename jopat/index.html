@@ -755,6 +755,20 @@
         .pv-opt{flex:1 1 100%}
       }
     </style>
+    <style>
+      /* ---------- Modal Sync Wajib (setiap aplikasi dibuka) ----------
+         Backdrop modal wajib duduk DI ATAS drawer (z-index 80) supaya
+         tidak ada lapisan lain yang bisa menutupinya selama pemeriksaan
+         belum selesai; toast (z-index 100) tetap di atasnya. */
+      .modal-back.gate-locked{z-index:90}
+      /* Putaran penanda "sedang memeriksa / mengirim": cincin aksen
+         merah JPT, tanpa animasi bila pengguna meminta gerak dikurangi. */
+      .gate-spin{width:36px;height:36px;border-radius:50%;border:3.5px solid var(--line);border-top-color:var(--accent);animation:gateSpin .8s linear infinite;margin:0 auto}
+      @keyframes gateSpin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion: reduce){
+        .gate-spin{animation:none}
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
@@ -1538,7 +1552,12 @@ function render(){
   });
   renderView();
 }
-function go(v){ state.view=v; render(); window.scrollTo(0,0); }
+function go(v){ state.view=v; render(); window.scrollTo(0,0);
+  /* Modal Sync Wajib: pengguna tadi dikirim ke Pengaturan dari modal
+     wajib (mis. untuk memperbaiki URL). Begitu ia berpindah ke halaman
+     lain, pemeriksaan wajib jalan lagi dari awal. */
+  if(typeof syncGate!=='undefined'&&syncGate.active&&!syncGate.resolved&&syncGate.atSettings&&v!=='pengaturan'){ syncGate.atSettings=false; runGateCheck(); }
+}
 function renderView(){
   /* Performa: hancurkan dulu grafik Chart.js dan DataTables halaman
      sebelumnya supaya tidak menumpuk saat pindah halaman. */
@@ -1582,7 +1601,7 @@ function bindLogin(){
   var inp=document.getElementById('pinInput'); if(inp) inp.focus();
   document.getElementById('loginForm').addEventListener('submit',function(e){
     e.preventDefault();
-    if(inp.value===state.pin){ state.loggedIn=true; state.view='dashboard'; render(); toast('Selamat datang kembali.'); if(state.pendingSync>0) scheduleAutoSync(800); checkSheetsNewer(); }
+    if(inp.value===state.pin){ state.loggedIn=true; state.view='dashboard'; maybeStartSyncGate(); render(); toast('Selamat datang kembali.'); if(state.pendingSync>0) scheduleAutoSync(800); checkSheetsNewer(); }
     else { document.getElementById('loginErr').classList.add('show'); inp.value=''; inp.focus(); }
   });
 }
@@ -1618,7 +1637,7 @@ function bindBuatPin(){
     if(v.length<4||!/^\d+$/.test(v)){ err.textContent='PIN minimal 4 digit angka.'; err.classList.add('show'); baru.focus(); return; }
     if(v!==v2){ err.textContent='Ulangi PIN belum sama. Coba lagi ya.'; err.classList.add('show'); ulang.value=''; ulang.focus(); return; }
     state.pin=v; state.pinChanged=true;
-    state.loggedIn=true; state.view='dashboard'; render(); toast('PIN tersimpan. Selamat datang.'); if(state.pendingSync>0) scheduleAutoSync(800); checkSheetsNewer();
+    state.loggedIn=true; state.view='dashboard'; maybeStartSyncGate(); render(); toast('PIN tersimpan. Selamat datang.'); if(state.pendingSync>0) scheduleAutoSync(800); checkSheetsNewer();
   });
 }
 
@@ -2337,6 +2356,15 @@ function tagModalActions(box){
   if(last) last.classList.add('modal-actions');
 }
 function closeModal(){
+  /* Modal Sync Wajib: selama layarnya sendiri yang sedang tampil dan
+     pemeriksaannya belum selesai, modal TIDAK bisa ditutup — tombol X
+     (layar wajib memang tidak menggambar tombol X), klik latar, dan
+     pemanggil closeModal() mana pun ditolak di sini. Alur yang
+     diserahkan modal wajib (Tarik Ulang, Sync manual) menggambar
+     layarnya sendiri lewat openModal() dan menurunkan penanda
+     syncGate.screen lebih dulu, jadi penutupan dari alur itu tetap
+     berjalan seperti biasa. */
+  if(typeof syncGate!=='undefined'&&syncGate.active&&!syncGate.resolved&&syncGate.screen) return;
   /* Jaring pengaman jeda Tarik Ulang (TEMUAN-15): menutup modal
      dengan cara apa pun (tombol X, klik latar, tombol Tutup/Batal
      mana pun) saat pratinjau Tarik Ulang masih terbuka ikut
@@ -2347,6 +2375,12 @@ function closeModal(){
   var box=document.getElementById('modalBox');
   if(typeof destroySearchSelects==='function') destroySearchSelects(box);
   document.getElementById('modalBack').classList.remove('open'); box.innerHTML='';
+  /* Modal Sync Wajib belum selesai tetapi modal baru saja tertutup:
+     itu berarti alur serah-terima (Tarik Ulang / Sync manual) berakhir
+     tanpa menyatakan berhasil — periksa lagi dari awal supaya modal
+     wajib tampil kembali. gateReshowIfNeeded() menahan diri bila
+     modal lain sedang terbuka atau pengguna sedang di Pengaturan. */
+  if(typeof syncGate!=='undefined'&&syncGate.active&&!syncGate.resolved){ setTimeout(gateReshowIfNeeded,60); }
 }
 document.getElementById('modalBack').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
 function modalHead(title,sub){
@@ -4885,6 +4919,10 @@ function doPushSync(){
     state.mode='live';
     state.pendingSync=0; /* pemeriksaan penuh ini mengantar semua antrean */
     syncCtx=null;
+    /* Sync manual berhasil: bila alur ini dibuka dari Modal Sync
+       Wajib (lewat tombol Sync Dulu di peringatan Tarik Ulang),
+       kewajiban Sync saat aplikasi dibuka ikut selesai. */
+    if(typeof gateResolve==='function') gateResolve();
     saveData();
     render();
     updateSyncStatusUI();
@@ -5115,6 +5153,9 @@ function doPullFromSheets(){
          Tarik Ulang berhasil. */
       saveData();
       if(migIdBerubah){ state.pendingSync=(state.pendingSync||0)+1; saveData(); if(typeof scheduleAutoSync==='function') scheduleAutoSync(800); }
+      /* Tarik Data berhasil: bila alur ini dibuka dari Modal Sync
+         Wajib, kewajiban Sync saat aplikasi dibuka ikut selesai. */
+      if(typeof gateResolve==='function') gateResolve();
       go('dashboard');
       updateSyncStatusUI();
       var countRows=[['Barang',pulled.barang.length],['Stok Masuk',pulled.stokMasuk.length],['Stok Keluar',pulled.stokKeluar.length],['Servis',pulled.servis.length],['Rincian Servis',pulled.rincianCount],['Pemasukan',pulled.pemasukan.length],['Pengeluaran',pulled.pengeluaran.length],['Bagan Akun',pulled.akun.length],['Jurnal (Baris)',pulled.jurnalCount]];
@@ -5328,6 +5369,10 @@ function showPullGate(){
    sekali, jadi di HP penanda diam di jam lama walau pengguna sudah
    menekan Tarik Ulang berkali-kali. */
 function pullFinishCheck(){
+  /* Pemeriksaan Tarik Ulang selesai dengan berhasil: bila alur ini
+     dibuka dari Modal Sync Wajib, kewajiban Sync saat aplikasi
+     dibuka ikut selesai. */
+  if(typeof gateResolve==='function') gateResolve();
   pullCtx=null;
   state.sheetsNewer=false; state.sheetsNewerDismissed=false;
   state.lastSync=localNowStr();
@@ -5520,6 +5565,9 @@ function applyPullChoices(){
     if(migIdBerubah||nDevice>0){ state.pendingSync=(state.pendingSync||0)+1; saveData(); }
     resumeAutoSyncAfterPull(); /* Terapkan Pilihan berhasil: akhiri jeda sebelum menjadwalkan kiriman hasil gabungan */
     if(state.pendingSync>0&&typeof scheduleAutoSync==='function') scheduleAutoSync(800);
+    /* Terapkan Pilihan berhasil: bila pratinjau ini dibuka dari Modal
+       Sync Wajib, kewajiban Sync saat aplikasi dibuka ikut selesai. */
+    if(typeof gateResolve==='function') gateResolve();
     go('dashboard');
     updateSyncStatusUI();
     var ringkas= applied>0
@@ -5558,6 +5606,12 @@ var sheetsCheckInFlight=false, sheetsCheckLastAt=0;
 function checkSheetsNewer(){
   if(sheetsCheckInFlight) return;
   if(!state.appsUrl||!state.loggedIn) return;
+  /* Banner "Data di Sheets Lebih Baru" tidak boleh tampil bersamaan
+     dengan Modal Sync Wajib: selama modal itu aktif dan belum
+     selesai, pemeriksaan banner ditahan. Sesudah modal selesai,
+     pemeriksaan berikutnya (login / Dashboard dibuka lagi) berjalan
+     seperti biasa. */
+  if(typeof syncGate!=='undefined'&&syncGate.active&&!syncGate.resolved) return;
   if(localTotallyEmpty()) return; /* perangkat kosong ditangani tarik otomatis */
   if(typeof navigator!=='undefined'&&navigator.onLine===false) return;
   sheetsCheckInFlight=true; sheetsCheckLastAt=Date.now();
@@ -5700,6 +5754,306 @@ function maybeAutoPull(){
     state.autoPull='failed';
     if(state.loggedIn) render();
   });
+}
+
+/* ============================================================
+   MODAL SYNC WAJIB — setiap kali aplikasi dibuka (keputusan
+   pemilik 2026-12-08). Sesudah login, sebelum halaman utama bisa
+   dipakai, modal ini memeriksa data perangkat ini melawan Sheets
+   lewat cekSync dan membandingkannya dengan diffSyncIsi() (tanpa
+   tab jurnal, tanpa baris tombstone — perbandingan isi yang sama
+   dengan banner dan pratinjau Tarik Ulang).
+   Aturan mainnya:
+   - Muncul SEKALI per muat halaman (penanda started), bukan
+     sekali per hari, dan hanya sesudah login.
+   - Perangkat yang masih kosong sama sekali TIDAK diganggu:
+     di sana tarik otomatis (maybeAutoPull) yang bekerja.
+   - Data sudah sama -> layar "Data sudah sama dengan Sheets" +
+     tombol Lanjutkan; barulah modal tertutup.
+   - Ada perbedaan -> dua jalan: "Sync ke Sheets" (jalur Sync
+     OTOMATIS: antrean pendingSync / snapshot penuh dengan
+     otomatis:true — BUKAN Sync manual, jadi batas 1 kali per
+     hari untuk Sync manual tidak pernah bisa memblokir modal
+     ini) dan "Tarik Data Terbaru" (alur Tarik Ulang yang sudah
+     ada, lengkap dengan pratinjaunya; keberhasilan alur itu
+     menandai modal selesai lewat gateResolve() di
+     pullFinishCheck / applyPullChoices / doPullFromSheets /
+     doPushSync, sedangkan pembatalannya membuat pemeriksaan
+     jalan lagi lewat jaring pengaman di closeModal()).
+   - Modal tidak bisa ditutup dengan tombol X (layarnya memang
+     tidak menggambar tombol X) dan tidak bisa ditutup dengan
+     klik latar: closeModal() menolak selama layar modal wajib
+     sendiri yang tampil (penanda screen).
+   - Sheets tidak bisa dihubungi -> layar diagnosis: penyebab
+     yang terdeteksi ditampilkan spesifik (URL kosong, internet
+     perangkat putus, jawaban bukan JSON / HTTP error, versi
+     script lama), sisanya sebagai daftar periksa — tidak ada
+     penyebab yang dikarang di luar hasil pemeriksaan.
+   - SATU pengecualian penutup: URL Apps Script belum pernah
+     diisi (mode lokal). Di sana tidak ada Sheets yang bisa
+     dihubungi, jadi modal menawarkan "Buka Pengaturan" DAN
+     "Lanjutkan Tanpa Sync". Bila URL sudah terisi tetapi Sheets
+     tidak bisa dihubungi, modal tetap terkunci sampai "Coba
+     Lagi" berhasil (atau data tersamakan lewat Pengaturan).
+   - Aplikasi yang halamannya saja tidak bisa dibuka (internet
+     mati total) tidak diurus di sini: modal ini hanya berjalan
+     sesudah halaman terbuka dan pengguna login.
+   ============================================================ */
+var syncGate={started:false,active:false,resolved:false,screen:false,atSettings:false};
+/* Penanda muat halaman: perangkat kosong SAAT HALAMAN DIMUAT.
+   Diisi di bagian Mulai (sebelum maybeAutoPull() dipanggil):
+   perangkat seperti itu sepenuhnya milik alur tarik otomatis
+   untuk muat halaman ini — modal wajib tidak ikut campur,
+   bahkan bila tarik otomatisnya keburu selesai sebelum login
+   dan perangkat tidak lagi kosong saat pengguna masuk. */
+var gateSkipForEmptyDevice=false;
+
+/* Kepala modal wajib: sama seperti modalHead tetapi TANPA tombol X. */
+function gateHead(title,sub){
+  return '<div class="modal-head"><div><h3>'+esc(title)+'</h3>'+(sub?'<div class="small muted">'+esc(sub)+'</div>':'')+'</div></div>';
+}
+/* Gambar layar modal wajib: backdrop dikunci (z-index di atas
+   drawer) dan penanda screen dinyalakan supaya closeModal()
+   menolak penutupan dari luar. */
+function gateOpen(html,wide){
+  document.getElementById('modalBack').classList.add('gate-locked');
+  openModal(html,wide);
+  syncGate.screen=true;
+}
+/* Modal wajib selesai: halaman utama bebas dipakai lagi. */
+function gateResolve(){
+  syncGate.resolved=true; syncGate.active=false; syncGate.screen=false; syncGate.atSettings=false;
+  var back=document.getElementById('modalBack');
+  if(back) back.classList.remove('gate-locked');
+}
+/* Pemicu sesudah login. Perangkat kosong dilewatkan ke tarik
+   otomatis; perangkat berisi wajib lewat pemeriksaan ini. */
+function maybeStartSyncGate(){
+  if(syncGate.started) return;
+  if(!state.loggedIn) return;
+  if(gateSkipForEmptyDevice) return; /* kosong saat halaman dimuat: tarik otomatis yang bekerja */
+  if(localTotallyEmpty()) return; /* masih kosong (tarik otomatis belum selesai): jangan menumpuk di atasnya */
+  syncGate.started=true; syncGate.active=true; syncGate.resolved=false;
+  runGateCheck();
+}
+/* Jaring pengaman dari closeModal(): modal wajib belum selesai
+   tetapi sebuah modal baru saja tertutup. Tahan diri bila modal
+   lain masih terbuka (alur serah-terima masih berjalan — jaring
+   ini menyala lagi saat modal itu ditutup) atau bila pengguna
+   sedang berada di Pengaturan untuk memperbaiki (pemeriksaan
+   jalan lagi saat ia berpindah halaman, lewat go()). */
+function gateReshowIfNeeded(){
+  if(!syncGate.active||syncGate.resolved||syncGate.atSettings) return;
+  var back=document.getElementById('modalBack');
+  if(back&&back.classList.contains('open')) return;
+  if(state.view==='pengaturan'){ syncGate.atSettings=true; return; }
+  runGateCheck();
+}
+/* Dari modal wajib ke Pengaturan (memperbaiki URL / menempel kode
+   baru): modal ditutup tanpa menyelesaikan kewajiban; pemeriksaan
+   jalan lagi begitu pengguna meninggalkan Pengaturan. */
+function gateGoSettings(){
+  syncGate.atSettings=true; syncGate.screen=false;
+  document.getElementById('modalBack').classList.remove('gate-locked');
+  closeModal();
+  go('pengaturan');
+}
+/* Ambil cekSync dengan hasil pemeriksaan yang bisa dibedakan:
+   status HTTP, apakah jawabannya JSON yang sah, dan apakah
+   isinya respons cekSync yang utuh — bahan diagnosis di bawah,
+   bukan sekadar berhasil/gagal. */
+function gateFetchCekSync(){
+  var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
+  return fetch(url,{method:'GET'}).then(function(r){
+    return r.text().then(function(txt){
+      var res=null; try{ res=JSON.parse(txt); }catch(e){ res=null; }
+      if(!r.ok) return {ok:false,kind:'http',status:r.status};
+      if(!res) return {ok:false,kind:'badjson',status:r.status};
+      if(!res.ok||!res.tabs) return {ok:false,kind:'badres',status:r.status};
+      return {ok:true,res:res};
+    });
+  }).catch(function(){
+    if(typeof navigator!=='undefined'&&navigator.onLine===false) return {ok:false,kind:'offline'};
+    return {ok:false,kind:'network'};
+  });
+}
+function runGateCheck(){
+  if(!syncGate.active||syncGate.resolved) return;
+  if(!state.appsUrl){ showGateNoUrl(); return; }
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){ showGateDiagnosis('offline',{}); return; }
+  gateOpen(gateHead('Sync Saat Aplikasi Dibuka','Pemeriksaan wajib sebelum halaman utama dipakai')+
+  '<div style="text-align:center;padding:.7rem 0 .3rem"><div class="gate-spin" aria-hidden="true"></div>'+
+  '<p class="small" style="margin:.9rem 0 0"><b>Memeriksa data Sheets...</b></p>'+
+  '<p class="small muted" style="margin:.3rem 0 0">Data di perangkat ini sedang dibandingkan dengan data di Google Sheets.</p></div>');
+  gateFetchCekSync().then(function(out){
+    if(!syncGate.active||syncGate.resolved) return;
+    if(!out.ok){ showGateDiagnosis(out.kind,out); return; }
+    var res=out.res;
+    noteScriptVersion(res);
+    noteSheetIdMax(res.tabs);
+    /* Versi script yang jalan ikut diperiksa: script lama tidak
+       mengenal tab dan kolom versi terbaru (mis. jasa_baku dan
+       mekanik), jadi perbandingan isinya tidak bisa dipercaya —
+       tampilkan diagnosis versinya, bukan hasil banding yang
+       menyesatkan. Script yang tidak melaporkan versi sama
+       sekali adalah script sebelum penanda versi ada. */
+    var v=(res.script_version===undefined||res.script_version===null)?'':String(res.script_version);
+    if(v!==EXPECTED_SCRIPT_VERSION){ showGateDiagnosis('version',{detected:v}); return; }
+    var diff=diffSyncIsi(buildSheetRows(),res.tabs);
+    if(diff.totBaru+diff.totBerubah+diff.totSheetsOnly===0) showGateSama();
+    else showGateDiff(diff);
+  });
+}
+function showGateSama(){
+  gateOpen(gateHead('Sync Saat Aplikasi Dibuka','Pemeriksaan selesai')+
+  '<div style="background:var(--green-bg);color:var(--green);border-radius:12px;padding:.85rem 1rem"><b class="small">Data sudah sama dengan Sheets</b><p class="small" style="margin:.3rem 0 0">Semua baris di perangkat ini dan di Google Sheets isinya sama persis. Tidak ada yang perlu dikirim atau ditarik, jadi kamu bisa langsung melanjutkan.</p></div>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" id="gateLanjut">Lanjutkan</button></div>');
+  document.getElementById('gateLanjut').addEventListener('click',function(){ gateResolve(); closeModal(); });
+}
+function showGateDiff(diff){
+  var html=gateHead('Sync Saat Aplikasi Dibuka','Data perangkat ini dan Sheets belum sama')+
+  '<p class="small" style="margin:0 0 .8rem">Ada perbedaan antara data di perangkat ini dan di Google Sheets. Pilih satu jalan untuk menyamakannya dulu, baru halaman utama bisa dipakai:</p>'+
+  '<div class="grid grid-stats stats-3">'+
+    '<div class="stat-card"><div class="lbl">Baru di Perangkat Ini</div><div class="val green num">'+diff.totBaru+'</div><div class="sub">Belum ada di Sheets</div></div>'+
+    '<div class="stat-card"><div class="lbl">Baris Berubah</div><div class="val orange num">'+diff.totBerubah+'</div><div class="sub">ID sama, isi berbeda</div></div>'+
+    '<div class="stat-card"><div class="lbl">Hanya di Sheets</div><div class="val num">'+diff.totSheetsOnly+'</div><div class="sub">Belum ada di perangkat ini</div></div>'+
+  '</div>'+
+  (state.pendingSync>0?'<p class="small" style="margin-top:.8rem"><span class="badge b-amber">Menunggu Sync: '+state.pendingSync+' Perubahan Belum Terkirim</span></p>':'')+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="gatePull">Tarik Data Terbaru</button><button class="btn btn-primary" id="gatePush">Sync ke Sheets</button></div>'+
+  '<p class="small muted" style="margin-top:.7rem"><b>Sync ke Sheets</b> mengirim data perangkat ini ke Sheets lewat pengiriman otomatis, jadi tidak memakai jatah Sync manual 1 kali per hari. <b>Tarik Data Terbaru</b> mengambil data Sheets ke perangkat ini lewat pratinjau per baris, sama seperti Tarik Ulang biasa: tidak ada baris yang ditimpa sebelum kamu menekan Terapkan Pilihan di pratinjau itu.</p>';
+  gateOpen(html,true);
+  document.getElementById('gatePush').addEventListener('click',gatePushAndFinish);
+  document.getElementById('gatePull').addEventListener('click',gateStartPull);
+}
+/* Jalan "Sync ke Sheets" dari modal wajib: memakai jalur Sync
+   OTOMATIS — antrean pendingSync dikirim lewat attemptAutoSync(),
+   dan bila tidak ada antrean tetapi isi masih berbeda, snapshot
+   penuh dikirim dengan otomatis:true seperti pengiriman otomatis
+   biasa. Sync manual (startSync) tidak disentuh sama sekali di
+   sini, jadi batas 1 kali per harinya tidak bisa memblokir
+   penutupan modal ini. */
+function gatePushAndFinish(){
+  gateOpen(gateHead('Sync ke Sheets','Mengirim data perangkat ini ke Sheets')+
+  '<div style="text-align:center;padding:.7rem 0 .3rem"><div class="gate-spin" aria-hidden="true"></div>'+
+  '<p class="small" style="margin:.9rem 0 0"><b>Mengirim perubahan ke Sheets...</b></p>'+
+  '<p class="small muted" style="margin:.3rem 0 0">Pengiriman memakai jalur Sync otomatis, bukan Sync manual.</p></div>');
+  var tried=false, waited=0;
+  function fail(){
+    if(!syncGate.active||syncGate.resolved) return;
+    showGateDiagnosis((typeof navigator!=='undefined'&&navigator.onLine===false)?'offline':'network',{});
+  }
+  function done(){
+    gateResolve();
+    closeModal();
+    render();
+    updateSyncStatusUI();
+    toast('Data perangkat ini sudah terkirim ke Sheets.');
+    checkSheetsNewer();
+  }
+  function step(){
+    if(!syncGate.active||syncGate.resolved) return;
+    if(autoSyncInFlight){
+      waited+=400;
+      if(waited>45000){ fail(); return; }
+      setTimeout(step,400);
+      return;
+    }
+    if(state.pendingSync>0){
+      if(tried){ fail(); return; } /* pengiriman barusan selesai tetapi antrean tidak habis: pengirimannya gagal */
+      tried=true; waited=0;
+      attemptAutoSync();
+      if(autoSyncInFlight){ setTimeout(step,400); }
+      else if(state.pendingSync>0){ fail(); } /* ditolak sebelum berangkat, mis. internet putus */
+      else { done(); }
+      return;
+    }
+    if(tried){ done(); return; } /* antrean terkirim habis oleh Sync otomatis */
+    /* Tidak ada antrean, tetapi perbandingan isi tadi menunjukkan
+       perbedaan: kirim snapshot penuh perangkat ini lewat jalur
+       otomatis yang sama supaya Sheets menyamai perangkat ini. */
+    gateDirectPush().then(function(ok){
+      if(!syncGate.active||syncGate.resolved) return;
+      if(ok) done(); else fail();
+    });
+  }
+  step();
+}
+function gateDirectPush(){
+  var data=buildSheetRows();
+  return fetch(state.appsUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'sync',otomatis:true,perangkat:deviceLabel(),data:data})})
+  .then(function(r){ return r.text(); }).then(function(txt){
+    var res=null; try{ res=JSON.parse(txt); }catch(e){ res=null; }
+    if(!res||!res.ok) return false;
+    state.mode='live';
+    state.lastAutoSync=freshSyncStamp(res);
+    saveData();
+    updateSyncStatusUI();
+    return true;
+  }).catch(function(){ return false; });
+}
+/* Jalan "Tarik Data Terbaru" dari modal wajib: serahkan modal ke
+   alur Tarik Ulang yang sudah ada (pauseAutoSyncForPull, gerbang
+   peringatan, pratinjau per baris). Keberhasilannya menandai
+   modal wajib selesai lewat gateResolve(); pembatalannya
+   menutup modal Tarik Ulang dan jaring pengaman di closeModal()
+   menjalankan pemeriksaan wajib lagi dari awal. */
+function gateStartPull(){
+  syncGate.screen=false;
+  document.getElementById('modalBack').classList.remove('gate-locked');
+  startTarikUlang();
+}
+/* Pengecualian tanpa URL: URL Apps Script belum pernah diisi,
+   jadi tidak ada Sheets yang bisa dihubungi dan tidak ada yang
+   bisa disinkronkan. Mode lokal adalah mode aplikasi yang sah,
+   jadi modal ini boleh ditutup lewat Lanjutkan Tanpa Sync.
+   Pengecualian ini HANYA berlaku selama URL kosong. */
+function showGateNoUrl(){
+  gateOpen(gateHead('Sync Saat Aplikasi Dibuka','Mode lokal: belum terhubung ke Sheets')+
+  '<p class="small" style="margin:0">URL Apps Script di perangkat ini <b>belum pernah diisi</b>, jadi belum ada Google Sheets yang bisa dihubungi dan tidak ada data yang bisa disinkronkan. Ini bukan kerusakan: aplikasi tetap bisa dipakai dalam mode lokal dan semua data tersimpan aman di perangkat ini.</p>'+
+  '<p class="small muted" style="margin-top:.6rem">Bila bengkelmu memakai Google Sheets, isi URL Web App-nya dulu di halaman Pengaturan supaya pemeriksaan Sync ini bisa berjalan. Bila memang tidak memakai Sheets, lanjutkan saja tanpa Sync.</p>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="gateNoUrlSettings">Buka Pengaturan</button><button class="btn btn-primary" id="gateNoUrlGo">Lanjutkan Tanpa Sync</button></div>');
+  document.getElementById('gateNoUrlSettings').addEventListener('click',gateGoSettings);
+  document.getElementById('gateNoUrlGo').addEventListener('click',function(){ gateResolve(); closeModal(); });
+}
+/* Layar diagnosis: Sheets tidak bisa dihubungi (atau script-nya
+   bermasalah). Penyebab yang terdeteksi dari hasil pemeriksaan
+   ditampilkan spesifik; yang tidak bisa dibedakan ditampilkan
+   sebagai daftar periksa. Selama URL terisi, layar ini TIDAK
+   punya tombol Lanjutkan: jalan keluarnya hanya Coba Lagi yang
+   berhasil, atau memperbaiki lewat Buka Pengaturan. */
+function showGateDiagnosis(kind,info){
+  info=info||{};
+  var box='', steps='';
+  if(kind==='offline'){
+    box='<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.85rem 1rem"><b class="small">Tidak Ada Internet di Perangkat Ini</b><p class="small" style="margin:.3rem 0 0">Halaman aplikasi sudah terbuka, tetapi perangkat ini melaporkan <b>tidak ada sambungan internet</b> (navigator.onLine mati), jadi Sheets memang tidak bisa dihubungi dari sini. Ini masalah sambungan perangkat, bukan kerusakan di Sheets atau di Apps Script.</p></div>'+
+    '<p class="small" style="margin-top:.8rem">Yang perlu dilakukan: periksa Wi-Fi atau paket data, matikan mode pesawat bila menyala, lalu tekan <b>Coba Lagi</b>. Modal ini tertutup sendiri begitu pemeriksaan berhasil.</p>';
+  } else if(kind==='version'){
+    var det= info.detected? 'versi <b>'+esc(info.detected)+'</b>' : '<b>tidak melaporkan versi sama sekali</b> (script yang jalan lebih lama dari penanda versi)';
+    box='<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.85rem 1rem"><b class="small">Script yang Jalan di Sheets Masih Versi Lama</b><p class="small" style="margin:.3rem 0 0">Pemeriksaan cekSync menjawab, tetapi script yang benar-benar jalan di Sheets terdeteksi '+det+', sedangkan aplikasi ini membutuhkan versi <b>'+esc(EXPECTED_SCRIPT_VERSION)+'</b>. Artinya kode Apps Script terbaru belum di-deploy ulang sebagai <b>New version</b> — menempel kode saja tidak cukup, karena yang jalan adalah versi yang terakhir di-deploy. Data dari script lama tidak dibandingkan di sini karena tab dan kolomnya belum tentu sama dengan yang aplikasi ini pakai.</p></div>'+
+    '<p class="small" style="margin-top:.8rem">Cara memperbaiki: buka <b>Pengaturan</b>, salin kode Apps Script terbaru, tempel di editor Apps Script, lalu <b>Deploy → Manage deployments → Edit → Version: New version</b>. Sesudah itu tekan <b>Coba Lagi</b> di sini.</p>';
+  } else if(kind==='http'){
+    box='<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.85rem 1rem"><b class="small">URL Apps Script Menjawab Dengan Error'+(info.status?' (HTTP '+esc(info.status)+')':'')+'</b><p class="small" style="margin:.3rem 0 0">Perangkat ini tersambung ke internet dan URL terisi, tetapi jawaban dari URL itu adalah halaman error, bukan data cekSync. Penyebab yang sesuai dengan hasil pemeriksaan ini: <b>deployment Web App tidak aktif atau sudah dihapus</b>, atau <b>kode Apps Script error saat dijalankan</b>.</p></div>'+
+    '<p class="small" style="margin-top:.8rem">Cara memeriksa: buka Apps Script → <b>Deploy → Manage deployments</b> dan pastikan deployment Web App masih ada dan aktif; jalankan fungsi <b>setupSheets()</b> dari editor untuk melihat error-nya bila ada. Kamu juga bisa menekan <b>Tes Koneksi</b> di Pengaturan sesudah memperbaikinya, lalu kembali ke sini dan tekan <b>Coba Lagi</b>.</p>';
+  } else if(kind==='badjson'||kind==='badres'){
+    box='<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.85rem 1rem"><b class="small">Jawaban Dari URL Bukan Data cekSync</b><p class="small" style="margin:.3rem 0 0">URL menjawab, tetapi isinya bukan respons cekSync yang sah'+(kind==='badres'?' — Apps Script melaporkan pemeriksaannya sendiri gagal':'')+'. Penyebab yang sesuai dengan hasil pemeriksaan ini: <b>deployment sudah dihapus atau tidak aktif</b>, <b>akses Web App belum diatur ke "Anyone"</b> (yang menjawab malah halaman masuk Google), <b>URL yang terisi bukan URL Web App /exec</b>, atau <b>kode Apps Script error</b>.</p></div>'+
+    '<p class="small" style="margin-top:.8rem">Cara memeriksa: samakan URL di <b>Pengaturan</b> dengan URL Web App di Apps Script (diakhiri <b>/exec</b>), pastikan akses deployment-nya <b>Anyone</b>, lalu tekan <b>Coba Lagi</b>.</p>';
+  } else {
+    /* kind 'network': permintaan gagal di tengah jalan selagi
+       perangkat mengaku online — penyebab pastinya tidak bisa
+       dibedakan dari sini, jadi tampilkan daftar periksa. */
+    box='<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.85rem 1rem"><b class="small">Permintaan ke Sheets Gagal di Tengah Jalan</b><p class="small" style="margin:.3rem 0 0">Perangkat ini mengaku tersambung internet dan URL sudah terisi, tetapi permintaan ke Sheets tidak sampai atau tidak kembali. Dari hasil pemeriksaan ini penyebab pastinya <b>belum bisa dibedakan</b> — jangan menebak: periksa kemungkinan berikut satu per satu.</p></div>';
+    steps='<ol class="steps" style="margin-top:.9rem">'+
+    '<li><span class="n"></span><div><b>URL salah ketik.</b> Samakan URL di Pengaturan dengan URL Web App di Apps Script, persis sampai akhiran <b>/exec</b>-nya.</div></li>'+
+    '<li><span class="n"></span><div><b>Deployment Web App dihapus atau tidak aktif.</b> Buka Apps Script → Deploy → Manage deployments, pastikan deployment-nya masih ada.</div></li>'+
+    '<li><span class="n"></span><div><b>Spreadsheet dihapus atau aksesnya dicabut.</b> Buka file Google Sheets-nya dari akun yang sama dan pastikan masih ada dan bisa dibuka.</div></li>'+
+    '<li><span class="n"></span><div><b>Kuota Google terlampaui.</b> Tunggu beberapa saat, lalu tekan Coba Lagi.</div></li>'+
+    '<li><span class="n"></span><div><b>Layanan Google sedang gangguan.</b> Coba buka Sheets dari perangkat lain; bila di sana juga gagal, tunggu sampai layanannya pulih lalu tekan Coba Lagi.</div></li>'+
+    '</ol>';
+  }
+  gateOpen(gateHead('Sheets Belum Bisa Dihubungi','Diagnosis dari hasil pemeriksaan perangkat ini')+box+steps+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="gateDiagSettings">Buka Pengaturan</button><button class="btn btn-primary" id="gateRetry">Coba Lagi</button></div>');
+  document.getElementById('gateRetry').addEventListener('click',runGateCheck);
+  document.getElementById('gateDiagSettings').addEventListener('click',gateGoSettings);
 }
 
 /* ============================================================
@@ -6220,6 +6574,11 @@ render();
 if(state.pendingSync>0) scheduleAutoSync(800);
 /* Perangkat baru (data lokal masih kosong): tarik data dari Sheets
    secara otomatis. Perangkat yang sudah berisi data tidak ditimpa. */
+/* Modal Sync Wajib: perangkat yang kosong saat halaman dimuat
+   sepenuhnya milik tarik otomatis di bawah ini — catat keadaannya
+   SEBELUM tarik berjalan, supaya modal wajib tidak menumpuk di
+   atasnya pada muat halaman ini. */
+if(localTotallyEmpty()) gateSkipForEmptyDevice=true;
 maybeAutoPull();
 </script>
 </body>
