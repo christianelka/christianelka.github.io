@@ -107,7 +107,7 @@
 
       /* ---------- Login ---------- */
       .login-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:var(--bg)}
-      .login-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:2rem 1.75rem;max-width:400px;width:100%}
+      .login-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:2rem 1.75rem;max-width:400px;width:100%;text-align:center}
       .login-mark{width:56px;height:56px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:1rem}
       .login-mark svg{width:30px;height:30px;stroke:var(--on-accent)}
       /* Logo JPT Garage (gambar unggahan pemilik, latar merah penuh):
@@ -115,7 +115,7 @@
          object-fit:cover pada gambar persegi tidak memotong apa pun,
          dan latar merah gambar menyatu dengan aksen merah aplikasi. */
       .brand-logo{width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none;display:block}
-      .login-logo{width:92px;height:92px;border-radius:16px;object-fit:cover;display:block;margin-bottom:1rem}
+      .login-logo{width:92px;height:92px;border-radius:16px;object-fit:cover;display:block;margin:0 auto 1rem}
       .login-card h1{font-size:1.45rem;font-weight:800;letter-spacing:-.01em}
       .login-card p.sub{color:var(--muted);margin:.4rem 0 1.25rem}
       .pin-input{font-size:1.5rem;letter-spacing:.55em;text-align:center;font-weight:800;padding:.7rem}
@@ -645,9 +645,27 @@
          kelompok, dan total akhir. */
       table.rep td{font-size:.93rem}
       tr.rep-head td{background:var(--surface-2);font-weight:800;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-      tr.rep-total td{font-weight:800;border-top:2px solid var(--line)}
-      tr.rep-grand td{font-weight:800;font-size:1rem;border-top:2.5px solid var(--ink)}
+      tr.rep-total td{font-weight:800;background:var(--surface-2);border-top:2px solid var(--muted);border-bottom:1px solid var(--line)}
+      tr.rep-grand td{font-weight:800;font-size:1rem;background:var(--surface-2);border-top:2.5px solid var(--ink)}
       tr.rep-sub td:first-child{padding-left:1.9rem}
+      /* Angka negatif pada laporan Pembukuan dan kolom Saldo Buku
+         Besar tampil merah, sama seperti penanda peringatan lain. */
+      td.neg{color:var(--red)}
+      /* Laporan Pembukuan (Neraca Saldo, Laba Rugi, Neraca): di
+         desktop wadah tabel bisa di-scroll sendiri dan kepala
+         tabelnya menempel di atas saat isi tabel digeser; di HP
+         tabel mengalir mengikuti scroll halaman seperti halaman
+         lain. */
+      .table-wrap.rep-scroll thead th{position:sticky;top:0;z-index:3}
+      @media (min-width:801px){
+        .table-wrap.rep-scroll{max-height:65vh;overflow-y:auto}
+      }
+      /* Strip ringkasan di atas Jurnal Umum: Total Debit, Total
+         Kredit, dan Selisih periode berjalan. */
+      .jurnal-strip{display:flex;gap:1.4rem;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:.85rem 1.1rem;margin-bottom:1rem}
+      .jurnal-strip .js-lbl{display:block;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+      .jurnal-strip .js-val{font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .jurnal-strip .js-val.neg{color:var(--red)}
       .balance-warn{background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem}
       .balance-ok{background:var(--green-bg);color:var(--green);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem}
       /* Pemilih bulan laporan Pembukuan: input bulan tidak selebar
@@ -917,7 +935,7 @@ var DEFAULT_APPS_URL='https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q
    GitHub Pages, nomor/waktu build di HP akan berbeda dari yang
    terbaru — pengguna bisa memastikan HP-nya sudah memuat versi ini
    (Select2 di semua perangkat + waktu Sync Asia/Jakarta). */
-var BUILD_VERSION='Build 8 Desember 2026, Pukul 20.30 WIB';
+var BUILD_VERSION='Build 8 Desember 2026, Pukul 20.47 WIB';
 var hadSavedRecord=false;
 /* Foto data terakhir yang tersimpan di perangkat. Bila isi DB berbeda
    dari foto ini saat saveData() dipanggil, berarti ada perubahan data
@@ -973,7 +991,7 @@ function loadData(){
          samakan bentuknya menjadi {nama, aktif} tanpa mengubah nama. */
       MEKANIK=s.MEKANIK.map(function(m){
         if(typeof m==='string') return {nama:m,aktif:true};
-        return {nama:String((m&&m.nama)||''),aktif:!(m&&m.aktif===false)};
+        return {id:(m&&m.id)?String(m.id):'',nama:String((m&&m.nama)||''),aktif:!(m&&m.aktif===false)};
       }).filter(function(m){ return !!m.nama; });
       if(!MEKANIK.length) MEKANIK=[{nama:'Rian',aktif:true},{nama:'Dedi',aktif:true},{nama:'Bima',aktif:true}];
     }
@@ -997,6 +1015,29 @@ loadData();
    pengguna menghapus semua akun), daftar itu yang dipakai. */
 if(!Array.isArray(DB.akun)) DB.akun=seedAkunBaku();
 if(!Array.isArray(DB.jurnalManual)) DB.jurnalManual=[];
+/* ID tetap untuk Jasa Baku dan Mekanik: kunci baris kedua daftar
+   ini pada tab jasa_baku dan mekanik di Google Sheets. ID hanya
+   diberikan sekali — saat data lama yang belum ber-ID dimuat atau
+   entri baru dibuat — dan tidak pernah berubah walau nama atau
+   harga diubah, supaya Sync mengenali baris yang sama. Jasa Baku
+   lama juga belum punya status aktif: bawaan dianggap aktif. */
+function nextListId(list,prefix){
+  var max=0;
+  (list||[]).forEach(function(x){ var m=String((x&&x.id)||'').match(/(\d+)$/); if(m) max=Math.max(max,parseInt(m[1],10)); });
+  return prefix+'-'+String(max+1).padStart(3,'0');
+}
+function ensureJasaMekanikIds(){
+  JASA_BAKU.forEach(function(j){
+    if(!j) return;
+    if(!j.id) j.id=nextListId(JASA_BAKU,'JSA');
+    if(j.aktif===undefined) j.aktif=true;
+  });
+  MEKANIK.forEach(function(m){
+    if(!m) return;
+    if(!m.id) m.id=nextListId(MEKANIK,'MEK');
+  });
+}
+ensureJasaMekanikIds();
 /* Perangkat yang belum pernah menyimpan apa pun: pakai URL Apps
    Script bawaan, supaya tarik data otomatis dari Sheets bisa jalan
    tanpa pengguna menempel URL dulu. */
@@ -1419,6 +1460,54 @@ function enhanceSelects(scope){
       jQuery(sel).on('select2:select.s2bridge select2:unselect.s2bridge select2:clear.s2bridge',function(){
         sel.dispatchEvent(new Event('change',{bubbles:true}));
       });
+      /* Dropdown Select2 di dalam modal SELALU terbuka ke BAWAH,
+         tidak pernah ke atas. Bawaan Select2 membalik dropdown ke
+         atas bila ruang viewport di bawah select dirasa kurang —
+         di modal Servis (select Part/Jasa dekat bagian bawah
+         modal) itu membuat daftar opsi menutupi isi modal dan
+         terpotong tepi atas layar. Dua lapis perbaikan:
+         (1) sesaat sebelum dropdown dibuka, gulir modal otomatis
+         sampai select berada di tengah area terlihat, sehingga
+         ruang di bawahnya cukup dan Select2 sendiri memilih arah
+         bawah; (2) bila dropdown tetap terlanjur digambar di
+         atas, paksa pindah ke bawah select dengan menggeser
+         posisi wadahnya sejauh tinggi select + tinggi dropdown. */
+      if(modal){
+        jQuery(sel).on('select2:opening.s2down',function(){
+          var cont=sel.nextElementSibling;
+          var target=(cont&&cont.classList&&cont.classList.contains('select2-container'))?cont:sel;
+          try{ target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}); }
+          catch(e){ try{ target.scrollIntoView(); }catch(e2){} }
+        });
+        jQuery(sel).on('select2:open.s2down',function(){
+          try{
+            var dd=modal.querySelector('.select2-dropdown--above');
+            if(!dd||!dd.parentElement) return;
+            var wrap=dd.parentElement;
+            var cont=sel.nextElementSibling;
+            var cur=parseFloat(wrap.style.top)||0;
+            var delta=(cont?cont.offsetHeight:0)+(dd.offsetHeight||0);
+            dd.classList.remove('select2-dropdown--above');
+            dd.classList.add('select2-dropdown--below');
+            wrap.style.top=(cur+delta)+'px';
+          }catch(e){}
+        });
+      }
+      /* Select2 menyalin teks placeholder ("Cari dan pilih
+         part...") menjadi atribut title pada tampilannya, dan
+         browser menggambarnya sebagai tooltip hitam bawaan yang
+         melayang menutupi isi modal saat kursor berhenti di atas
+         select. Buang atribut title itu — saat inisialisasi dan
+         setiap kali pilihan berubah (Select2 menggambar ulang
+         judulnya setiap pilihan berganti). */
+      function stripS2Title(){
+        var cont=sel.nextElementSibling;
+        if(!cont||!cont.classList||!cont.classList.contains('select2-container')) return;
+        cont.removeAttribute('title');
+        cont.querySelectorAll('[title]').forEach(function(n){ n.removeAttribute('title'); });
+      }
+      stripS2Title();
+      jQuery(sel).on('select2:select.s2title select2:unselect.s2title select2:clear.s2title',stripS2Title);
     }catch(e){ /* gagal mempercantik: select bawaan tetap berfungsi */ }
   });
 }
@@ -1934,8 +2023,8 @@ function openJasaForm(i){
     var harga=+document.getElementById('jbHarga').value||0;
     if(!nama){ toast('Nama jasa wajib diisi.',true); return; }
     if(harga<=0){ toast('Harga jasa harus lebih dari 0.',true); return; }
-    if(isNew) JASA_BAKU.push({nama:nama,harga:harga});
-    else JASA_BAKU[i]={nama:nama,harga:harga};
+    if(isNew) JASA_BAKU.push({id:nextListId(JASA_BAKU,'JSA'),nama:nama,harga:harga,aktif:true});
+    else JASA_BAKU[i]={id:j.id||nextListId(JASA_BAKU,'JSA'),nama:nama,harga:harga,aktif:j.aktif!==false};
     closeModal(); render();
     toast(isNew?'Jasa baku "'+nama+'" ditambahkan.':'Jasa baku "'+nama+'" diperbarui.');
   });
@@ -2027,7 +2116,7 @@ function openMekanikForm(i){
     if(!nama){ toast('Nama mekanik wajib diisi.',true); return; }
     var duplikat=MEKANIK.some(function(x,xi){ return (!isNew&&xi===i)?false : x.nama.toLowerCase()===nama.toLowerCase(); });
     if(duplikat){ toast('Mekanik "'+nama+'" sudah ada di daftar. Pakai nama lain.',true); return; }
-    if(isNew) MEKANIK.push({nama:nama,aktif:true});
+    if(isNew) MEKANIK.push({id:nextListId(MEKANIK,'MEK'),nama:nama,aktif:true});
     else {
       var lama=MEKANIK[i].nama;
       MEKANIK[i].nama=nama;
@@ -2958,9 +3047,9 @@ function viewBukuAkun(){
     var acts='<button class="btn btn-ghost btn-sm" data-akun-ubah="'+esc(a.kode)+'">Ubah</button>'+
       '<button class="btn btn-ghost btn-sm" data-akun-aktif="'+esc(a.kode)+'">'+(a.aktif?'Nonaktifkan':'Aktifkan')+'</button>'+
       (dipakai?'':'<button class="btn btn-danger-ghost btn-sm" data-akun-hapus="'+esc(a.kode)+'">Hapus</button>');
-    return '<tr'+(a.aktif?'':' style="opacity:.55"')+'><td data-label="Kode Akun"><b>'+esc(a.kode)+'</b></td><td data-label="Nama Akun">'+esc(a.nama)+'</td><td data-label="Kelompok">'+esc(a.kelompok)+'</td><td data-label="Saldo Normal">'+esc(a.saldoNormal)+'</td><td data-label="Saldo Awal" class="money num">'+fmtRp(a.saldoAwal)+'</td><td data-label="Status">'+(a.aktif?'<span class="badge b-green">Aktif</span>':'<span class="badge b-grey">Nonaktif</span>')+'</td><td data-label="Aksi"><div class="row-actions">'+acts+'</div></td></tr>';
+    return '<tr'+(a.aktif?'':' style="opacity:.55"')+'><td data-label="Kode Akun"><b>'+esc(a.kode)+'</b></td><td data-label="Nama Akun">'+esc(a.nama)+'</td><td data-label="Kelompok">'+esc(a.kelompok)+'</td><td data-label="Saldo Normal">'+esc(a.saldoNormal)+'</td><td data-label="Saldo Awal" class="money num" data-order="'+(+a.saldoAwal||0)+'">'+fmtRp(a.saldoAwal)+'</td><td data-label="Status">'+(a.aktif?'<span class="badge b-green">Aktif</span>':'<span class="badge b-grey">Nonaktif</span>')+'</td><td data-label="Aksi"><div class="row-actions">'+acts+'</div></td></tr>';
   }).join('');
-  var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Kode Akun</th><th>Nama Akun</th><th>Kelompok</th><th>Saldo Normal</th><th class="money">Saldo Awal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  var body=list.length? '<div class="table-wrap"><table class="resp dt-table" id="dtAkun"><thead><tr><th data-priority="2">Kode Akun</th><th data-priority="1">Nama Akun</th><th data-priority="4">Kelompok</th><th data-priority="5">Saldo Normal</th><th class="money" data-priority="3">Saldo Awal</th><th data-priority="2">Status</th><th data-priority="1">Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>Bagan Akun masih kosong</b>Tambah akun pertama lewat tombol Tambah Akun di kanan atas.</div>';
   return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnAkunBaru">'+ic(ICON.plus)+'Tambah Akun</button></div>'+
   '<p class="small muted" style="margin:0 0 .9rem">Saldo Awal adalah saldo akun sebelum jurnal pertama dicatat (bawaan Rp 0, bisa diisi lewat tombol Ubah). Akun yang sudah pernah dipakai di jurnal tidak bisa dihapus, tetapi bisa dinonaktifkan. Perubahan akun ikut terkirim otomatis ke Google Sheets (tab akun).</p>'+body;
@@ -2969,20 +3058,31 @@ function bindBukuAkun(){
   var nb=document.getElementById('btnAkunBaru');
   if(nb) nb.addEventListener('click',function(){ openAkunForm(null); });
   var el=document.getElementById('view');
-  el.querySelectorAll('[data-akun-ubah]').forEach(function(x){ x.addEventListener('click',function(){ openAkunForm(akunByKode(x.getAttribute('data-akun-ubah'))); }); });
-  el.querySelectorAll('[data-akun-aktif]').forEach(function(x){ x.addEventListener('click',function(){
-    var a=akunByKode(x.getAttribute('data-akun-aktif')); if(!a) return;
-    a.aktif=!a.aktif; render();
-    toast('Akun '+a.kode+' '+(a.aktif?'diaktifkan kembali.':'dinonaktifkan. Akun nonaktif tidak muncul sebagai pilihan jurnal manual baru, tetapi riwayatnya tetap terbaca.'));
-  }); });
-  el.querySelectorAll('[data-akun-hapus]').forEach(function(x){ x.addEventListener('click',function(){
-    var a=akunByKode(x.getAttribute('data-akun-hapus')); if(!a) return;
-    if(akunDipakai(a.kode)){ toast('Akun '+a.kode+' sudah pernah dipakai di jurnal, jadi tidak bisa dihapus. Nonaktifkan saja bila tidak dipakai lagi.',true); return; }
-    confirmDangerModal('Hapus Akun Ini?','Akun '+a.kode+' · '+a.nama+' akan dihapus dari Bagan Akun. Akun ini belum pernah dipakai di jurnal mana pun, jadi penghapusan aman.','Ya, Hapus Akun',function(){
-      DB.akun=getAkun().filter(function(x2){ return x2.kode!==a.kode; });
-      render(); toast('Akun '+a.kode+' dihapus dari Bagan Akun.');
-    });
-  }); });
+  /* Aksi baris lewat delegasi klik pada #view (pola yang sama
+     dengan Servis): tetap bekerja walau DataTables memindah baris
+     ke halaman paging lain atau mengembangkannya jadi baris anak. */
+  if(el._akunAct) el.removeEventListener('click',el._akunAct);
+  el._akunAct=function(ev){
+    var t=ev.target&&ev.target.closest? ev.target.closest('[data-akun-ubah],[data-akun-aktif],[data-akun-hapus]') : null;
+    if(!t||!el.contains(t)) return;
+    if(t.hasAttribute('data-akun-ubah')){ openAkunForm(akunByKode(t.getAttribute('data-akun-ubah'))); return; }
+    if(t.hasAttribute('data-akun-aktif')){
+      var a=akunByKode(t.getAttribute('data-akun-aktif')); if(!a) return;
+      a.aktif=!a.aktif; render();
+      toast('Akun '+a.kode+' '+(a.aktif?'diaktifkan kembali.':'dinonaktifkan. Akun nonaktif tidak muncul sebagai pilihan jurnal manual baru, tetapi riwayatnya tetap terbaca.'));
+      return;
+    }
+    if(t.hasAttribute('data-akun-hapus')){
+      var h=akunByKode(t.getAttribute('data-akun-hapus')); if(!h) return;
+      if(akunDipakai(h.kode)){ toast('Akun '+h.kode+' sudah pernah dipakai di jurnal, jadi tidak bisa dihapus. Nonaktifkan saja bila tidak dipakai lagi.',true); return; }
+      confirmDangerModal('Hapus Akun Ini?','Akun '+h.kode+' · '+h.nama+' akan dihapus dari Bagan Akun. Akun ini belum pernah dipakai di jurnal mana pun, jadi penghapusan aman.','Ya, Hapus Akun',function(){
+        DB.akun=getAkun().filter(function(x2){ return x2.kode!==h.kode; });
+        render(); toast('Akun '+h.kode+' dihapus dari Bagan Akun.');
+      });
+    }
+  };
+  el.addEventListener('click',el._akunAct);
+  initDataTable('dtAkun',{order:[[0,'asc']],columnDefs:[{orderable:false,targets:6}],responsive:{details:{type:'inline',target:1}}});
 }
 function openAkunForm(a){
   var edit=!!a;
@@ -3029,39 +3129,53 @@ function viewBukuJurnal(){
       : '<span class="tiny muted">Sumber: '+esc(e.sumber||'—')+'</span>';
     e.lines.forEach(function(l){
       totD+=+l.debit||0; totK+=+l.kredit||0;
-      rows+='<tr><td data-label="Tanggal">'+fmtDayShort(e.tanggal)+'</td>'+
+      rows+='<tr><td data-label="Tanggal" data-order="'+esc(e.tanggal)+'">'+fmtDayShort(e.tanggal)+'</td>'+
       '<td data-label="No Jurnal"><b>'+esc(e.noJurnal)+'</b><br>'+jurnalBadge(e.jenis)+'</td>'+
       '<td data-label="Keterangan">'+esc(e.keterangan)+'</td>'+
       '<td data-label="Akun">'+esc(akunLabel(l.akun))+'</td>'+
-      '<td data-label="Debit" class="money num">'+(l.debit?fmtRp(l.debit):'–')+'</td>'+
-      '<td data-label="Kredit" class="money num">'+(l.kredit?fmtRp(l.kredit):'–')+'</td>'+
+      '<td data-label="Debit" class="money num" data-order="'+(+l.debit||0)+'">'+(l.debit?fmtRp(l.debit):'–')+'</td>'+
+      '<td data-label="Kredit" class="money num" data-order="'+(+l.kredit||0)+'">'+(l.kredit?fmtRp(l.kredit):'–')+'</td>'+
       '<td data-label="Aksi">'+acts+'</td></tr>';
     });
   });
-  var body=entries.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Tanggal</th><th>No Jurnal</th><th>Keterangan</th><th>Akun</th><th class="money">Debit</th><th class="money">Kredit</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  var body=entries.length? '<div class="table-wrap"><table class="resp dt-table" id="dtJurnal"><thead><tr><th data-priority="2">Tanggal</th><th data-priority="1">No Jurnal</th><th data-priority="3">Keterangan</th><th data-priority="2">Akun</th><th class="money" data-priority="4">Debit</th><th class="money" data-priority="4">Kredit</th><th data-priority="1">Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>Belum ada jurnal pada bulan ini</b>Jurnal otomatis muncul sendiri dari servis yang Selesai, stok masuk, pengeluaran, dan pemasukan pada bulan ini. Jurnal manual bisa ditambah lewat tombol Tambah Jurnal.</div>';
+  /* Strip ringkasan periode di atas tabel: total debit, total
+     kredit, dan selisihnya — Rp 0 dan lencana Seimbang bila cocok,
+     merah dan lencana Tidak Seimbang bila berbeda. */
+  var selisih=totD-totK;
+  var strip=entries.length? '<div class="jurnal-strip">'+
+    '<div><span class="js-lbl">Total Debit Periode</span><span class="js-val num">'+fmtRp(totD)+'</span></div>'+
+    '<div><span class="js-lbl">Total Kredit Periode</span><span class="js-val num">'+fmtRp(totK)+'</span></div>'+
+    '<div><span class="js-lbl">Selisih</span><span class="js-val num'+(selisih!==0?' neg':'')+'">'+fmtRp(selisih)+'</span></div>'+
+    (selisih===0? '<span class="badge b-green">Seimbang</span>' : '<span class="badge b-red">Tidak Seimbang</span>')+
+    '</div>' : '';
   var foot=entries.length? '<div class="'+(totD===totK?'balance-ok':'balance-warn')+'"><b>Total Debit '+fmtRp(totD)+' · Total Kredit '+fmtRp(totK)+'</b> — '+(totD===totK?'jurnal bulan ini seimbang.':'<b>TIDAK SEIMBANG</b>, selisih '+fmtRp(Math.abs(totD-totK))+'. Periksa jurnal manual bulan ini.')+'</div>' : '';
   return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnJurnalBaru">'+ic(ICON.plus)+'Tambah Jurnal</button></div>'+
-  '<p class="small muted" style="margin:0 0 .9rem">Jurnal berpenanda <b>Otomatis</b> dibuat dari transaksi asalnya dan tidak bisa diubah atau dihapus dari sini — perbaikannya lewat halaman transaksi asalnya. Bila transaksi asal dibatalkan, jurnalnya tetap ada dan dibuatkan jurnal pembalik <b>Storno Otomatis</b>. Jurnal <b>Manual</b> bisa diubah dan dihapus.</p>'+body+foot;
+  '<p class="small muted" style="margin:0 0 .9rem">Jurnal berpenanda <b>Otomatis</b> dibuat dari transaksi asalnya dan tidak bisa diubah atau dihapus dari sini — perbaikannya lewat halaman transaksi asalnya. Bila transaksi asal dibatalkan, jurnalnya tetap ada dan dibuatkan jurnal pembalik <b>Storno Otomatis</b>. Jurnal <b>Manual</b> bisa diubah dan dihapus.</p>'+strip+body+foot;
 }
 function bindBukuJurnal(){
   var nb=document.getElementById('btnJurnalBaru');
   if(nb) nb.addEventListener('click',function(){ openJurnalForm(null); });
   var el=document.getElementById('view');
-  el.querySelectorAll('[data-jurnal-ubah]').forEach(function(x){ x.addEventListener('click',function(){
-    var id=x.getAttribute('data-jurnal-ubah'), m=null;
-    (DB.jurnalManual||[]).forEach(function(j){ if(j.id===id) m=j; });
-    if(m) openJurnalForm(m);
-  }); });
-  el.querySelectorAll('[data-jurnal-hapus]').forEach(function(x){ x.addEventListener('click',function(){
-    var id=x.getAttribute('data-jurnal-hapus'), m=null;
+  /* Aksi baris lewat delegasi klik pada #view (pola yang sama
+     dengan Servis): tetap bekerja walau DataTables memindah baris
+     ke halaman paging lain atau mengembangkannya jadi baris anak. */
+  if(el._jurnalAct) el.removeEventListener('click',el._jurnalAct);
+  el._jurnalAct=function(ev){
+    var t=ev.target&&ev.target.closest? ev.target.closest('[data-jurnal-ubah],[data-jurnal-hapus]') : null;
+    if(!t||!el.contains(t)) return;
+    var id=t.getAttribute('data-jurnal-ubah')||t.getAttribute('data-jurnal-hapus'), m=null;
     (DB.jurnalManual||[]).forEach(function(j){ if(j.id===id) m=j; });
     if(!m) return;
+    if(t.hasAttribute('data-jurnal-ubah')){ openJurnalForm(m); return; }
     confirmDangerModal('Hapus Jurnal Manual Ini?','Jurnal "'+(m.keterangan||'')+'" tanggal '+fmtDate(m.tanggal)+' akan dihapus dari Jurnal Umum. Jurnal otomatis tidak bisa dihapus dari sini.','Ya, Hapus Jurnal',function(){
       DB.jurnalManual=(DB.jurnalManual||[]).filter(function(j){ return j.id!==id; });
       render(); toast('Jurnal manual dihapus.');
     });
-  }); });
+  };
+  el.addEventListener('click',el._jurnalAct);
+  initDataTable('dtJurnal',{order:[[0,'asc'],[1,'asc']],columnDefs:[{orderable:false,targets:6}],responsive:{details:{type:'inline',target:1}}});
 }
 function jurnalAkunOptions(sel){
   return getAkun().filter(function(a){ return a.aktif||a.kode===sel; }).sort(byKode)
@@ -3069,7 +3183,7 @@ function jurnalAkunOptions(sel){
 }
 function jurnalLineRow(l){
   l=l||{akun:'',debit:0,kredit:0};
-  return '<div class="jrn-row"><select class="jl-akun" aria-label="Pilih akun">'+jurnalAkunOptions(l.akun)+'</select>'+
+  return '<div class="jrn-row"><select class="jl-akun sel-search" aria-label="Pilih akun">'+jurnalAkunOptions(l.akun)+'</select>'+
   '<input class="jl-debit" type="number" min="0" step="500" placeholder="Debit" aria-label="Jumlah debit" value="'+(l.debit?l.debit:'')+'">'+
   '<input class="jl-kredit" type="number" min="0" step="500" placeholder="Kredit" aria-label="Jumlah kredit" value="'+(l.kredit?l.kredit:'')+'">'+
   '<button class="icon-btn jl-hapus" type="button" aria-label="Hapus baris jurnal">'+ic(ICON.x)+'</button></div>';
@@ -3171,24 +3285,29 @@ function viewBukuBesar(){
     e.lines.forEach(function(l){ if(l.akun===a.kode) saldo+=signed(l); });
   });
   var saldoAwalPeriode=saldo;
-  var rows='<tr><td data-label="Tanggal">–</td><td data-label="No Jurnal">–</td><td data-label="Keterangan"><b>Saldo Awal Periode</b><br><span class="tiny muted">Termasuk Saldo Awal Akun '+fmtRp(a.saldoAwal)+' dan mutasi sebelum '+esc(namaBulan(state.bukuBulan))+'</span></td><td data-label="Debit" class="money num">–</td><td data-label="Kredit" class="money num">–</td><td data-label="Saldo" class="money num">'+fmtRp(saldo)+'</td></tr>';
+  var rows='<tr><td data-label="Tanggal" data-order="0000-01-01">–</td><td data-label="No Jurnal">–</td><td data-label="Keterangan"><b>Saldo Awal Periode</b><br><span class="tiny muted">Termasuk Saldo Awal Akun '+fmtRp(a.saldoAwal)+' dan mutasi sebelum '+esc(namaBulan(state.bukuBulan))+'</span></td><td data-label="Debit" class="money num" data-order="0">–</td><td data-label="Kredit" class="money num" data-order="0">–</td><td data-label="Saldo" class="money num'+(saldo<0?' neg':'')+'" data-order="'+saldo+'">'+fmtRp(saldo)+'</td></tr>';
   var ada=false;
   entries.forEach(function(e){
     if(e.tanggal<r.start||e.tanggal>r.end) return;
     e.lines.forEach(function(l){
       if(l.akun!==a.kode) return;
       ada=true; saldo+=signed(l);
-      rows+='<tr><td data-label="Tanggal">'+fmtDayShort(e.tanggal)+'</td><td data-label="No Jurnal"><b>'+esc(e.noJurnal)+'</b></td><td data-label="Keterangan">'+esc(e.keterangan)+'</td><td data-label="Debit" class="money num">'+(l.debit?fmtRp(l.debit):'–')+'</td><td data-label="Kredit" class="money num">'+(l.kredit?fmtRp(l.kredit):'–')+'</td><td data-label="Saldo" class="money num">'+fmtRp(saldo)+'</td></tr>';
+      rows+='<tr><td data-label="Tanggal" data-order="'+esc(e.tanggal)+'">'+fmtDayShort(e.tanggal)+'</td><td data-label="No Jurnal"><b>'+esc(e.noJurnal)+'</b></td><td data-label="Keterangan">'+esc(e.keterangan)+'</td><td data-label="Debit" class="money num" data-order="'+(+l.debit||0)+'">'+(l.debit?fmtRp(l.debit):'–')+'</td><td data-label="Kredit" class="money num" data-order="'+(+l.kredit||0)+'">'+(l.kredit?fmtRp(l.kredit):'–')+'</td><td data-label="Saldo" class="money num'+(saldo<0?' neg':'')+'" data-order="'+saldo+'">'+fmtRp(saldo)+'</td></tr>';
     });
   });
   var opts=list.map(function(x){ return '<option value="'+esc(x.kode)+'"'+(x.kode===a.kode?' selected':'')+'>'+esc(x.kode+' · '+x.nama)+'</option>'; }).join('');
-  return '<div class="toolbar"><div><label for="bukuAkunSel">Pilih Akun</label><select id="bukuAkunSel">'+opts+'</select></div></div>'+
-  '<div class="table-wrap" style="margin-top:.9rem"><table class="resp"><thead><tr><th>Tanggal</th><th>No Jurnal</th><th>Keterangan</th><th class="money">Debit</th><th class="money">Kredit</th><th class="money">Saldo</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  return '<div class="toolbar"><div><label for="bukuAkunSel">Pilih Akun</label><select id="bukuAkunSel" class="sel-search">'+opts+'</select></div></div>'+
+  '<div class="table-wrap" style="margin-top:.9rem"><table class="resp dt-table" id="dtBukuBesar"><thead><tr><th data-priority="2">Tanggal</th><th data-priority="3">No Jurnal</th><th data-priority="1">Keterangan</th><th class="money" data-priority="4">Debit</th><th class="money" data-priority="4">Kredit</th><th class="money" data-priority="2">Saldo</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<p class="small muted" style="margin-top:.7rem">Buku Besar akun <b>'+esc(akunLabel(a.kode))+'</b> (saldo normal '+esc(a.saldoNormal)+') selama '+esc(namaBulan(state.bukuBulan))+'. '+(ada?'Saldo akhir periode: <b>'+fmtRp(saldo)+'</b>.':'Tidak ada mutasi pada akun ini di bulan ini; saldo tetap <b>'+fmtRp(saldoAwalPeriode)+'</b>.')+'</p>';
 }
 function bindBukuBesar(){
   var s=document.getElementById('bukuAkunSel');
   if(s) s.addEventListener('change',function(){ state.bukuAkun=this.value; renderView(); });
+  /* Urutan awal dibiarkan apa adanya (order kosong): Saldo adalah
+     saldo berjalan, jadi baris tidak diurutkan ulang saat halaman
+     dibuka — pengurutan per kolom tetap tersedia lewat DataTables,
+     dan Cari + paging bekerja seperti halaman lain. */
+  initDataTable('dtBukuBesar',{order:[],responsive:{details:{type:'inline',target:2}}});
 }
 
 /* ---------- Tab Neraca Saldo ---------- */
@@ -3198,7 +3317,7 @@ function viewBukuSaldo(){
     return '<tr><td data-label="Kode"><b>'+esc(x.akun.kode)+'</b></td><td data-label="Nama Akun">'+esc(x.akun.nama)+'</td><td data-label="Debit" class="money num">'+(x.debit?fmtRp(x.debit):'–')+'</td><td data-label="Kredit" class="money num">'+(x.kredit?fmtRp(x.kredit):'–')+'</td></tr>';
   }).join('');
   var seimbang=d.totalDebit===d.totalKredit;
-  return '<div class="table-wrap"><table class="resp"><thead><tr><th>Kode</th><th>Nama Akun</th><th class="money">Debit</th><th class="money">Kredit</th></tr></thead><tbody>'+rows+
+  return '<div class="table-wrap rep-scroll"><table class="resp"><thead><tr><th>Kode</th><th>Nama Akun</th><th class="money">Debit</th><th class="money">Kredit</th></tr></thead><tbody>'+rows+
   '<tr class="rep-total"><td data-label="Kode"></td><td data-label="Nama Akun">Total</td><td data-label="Debit" class="money num">'+fmtRp(d.totalDebit)+'</td><td data-label="Kredit" class="money num">'+fmtRp(d.totalKredit)+'</td></tr>'+
   '</tbody></table></div>'+
   '<p class="small muted" style="margin-top:.7rem">Saldo per akhir '+esc(namaBulan(state.bukuBulan))+' ('+fmtDate(d.end)+'), sudah termasuk Saldo Awal tiap akun dan semua jurnal sampai tanggal itu.</p>'+
@@ -3211,18 +3330,19 @@ function viewBukuSaldo(){
 function viewBukuLabaRugi(){
   var d=labaRugiData(state.bukuBulan);
   function rowAkun(x,sub){
-    return '<tr'+(sub?' class="rep-sub"':'')+'><td>'+esc(x.akun.kode+' · '+x.akun.nama)+'</td><td class="money num">'+fmtRp(x.jumlah)+'</td></tr>';
+    return '<tr'+(sub?' class="rep-sub"':'')+'><td>'+esc(x.akun.kode+' · '+x.akun.nama)+'</td><td class="money num'+(x.jumlah<0?' neg':'')+'">'+fmtRp(x.jumlah)+'</td></tr>';
   }
-  var html='<div class="table-wrap"><table class="rep"><tbody>'+
+  function amt(v){ return '<td class="money num'+(v<0?' neg':'')+'">'+fmtRp(v)+'</td>'; }
+  var html='<div class="table-wrap rep-scroll"><table class="rep"><thead><tr><th>Uraian</th><th class="money">Jumlah</th></tr></thead><tbody>'+
   '<tr class="rep-head"><td colspan="2">Pendapatan</td></tr>'+
   d.pendapatan.map(function(x){ return rowAkun(x,true); }).join('')+
-  '<tr class="rep-total"><td>Total Pendapatan</td><td class="money num">'+fmtRp(d.totalPendapatan)+'</td></tr>'+
-  '<tr><td>Harga Pokok Part Terjual (5101)</td><td class="money num">'+fmtRp(d.hpp)+'</td></tr>'+
-  '<tr class="rep-total"><td>Laba Kotor</td><td class="money num">'+fmtRp(d.labaKotor)+'</td></tr>'+
+  '<tr class="rep-total"><td>Total Pendapatan</td>'+amt(d.totalPendapatan)+'</tr>'+
+  '<tr><td>Harga Pokok Part Terjual (5101)</td>'+amt(d.hpp)+'</tr>'+
+  '<tr class="rep-total"><td>Laba Kotor</td>'+amt(d.labaKotor)+'</tr>'+
   '<tr class="rep-head"><td colspan="2">Beban Operasional</td></tr>'+
   d.beban.map(function(x){ return rowAkun(x,true); }).join('')+
-  '<tr class="rep-total"><td>Total Beban Operasional</td><td class="money num">'+fmtRp(d.totalBeban)+'</td></tr>'+
-  '<tr class="rep-grand"><td>Laba Bersih</td><td class="money num">'+fmtRp(d.labaBersih)+'</td></tr>'+
+  '<tr class="rep-total"><td>Total Beban Operasional</td>'+amt(d.totalBeban)+'</tr>'+
+  '<tr class="rep-grand"><td>Laba Bersih</td>'+amt(d.labaBersih)+'</tr>'+
   '</tbody></table></div>'+
   '<p class="small muted" style="margin-top:.7rem">Laporan Laba Rugi '+esc(namaBulan(state.bukuBulan))+': pendapatan bulan ini dikurangi harga pokok part yang terjual dan beban operasional bulan ini, dihitung dari Jurnal Umum.</p>';
   return html;
@@ -3231,20 +3351,21 @@ function viewBukuLabaRugi(){
 /* ---------- Tab Neraca ---------- */
 function viewBukuNeraca(){
   var d=neracaData(state.bukuBulan);
+  function amt(v){ return '<td class="money num'+(v<0?' neg':'')+'">'+fmtRp(v)+'</td>'; }
   function grupHtml(judul,rows,totalLabel,total){
     return '<tr class="rep-head"><td colspan="2">'+judul+'</td></tr>'+
-    rows.map(function(x){ return '<tr class="rep-sub"><td>'+esc(x.akun.kode+' · '+x.akun.nama)+'</td><td class="money num">'+fmtRp(x.nilai)+'</td></tr>'; }).join('')+
-    '<tr class="rep-total"><td>'+totalLabel+'</td><td class="money num">'+fmtRp(total)+'</td></tr>';
+    rows.map(function(x){ return '<tr class="rep-sub"><td>'+esc(x.akun.kode+' · '+x.akun.nama)+'</td>'+amt(x.nilai)+'</tr>'; }).join('')+
+    '<tr class="rep-total"><td>'+totalLabel+'</td>'+amt(total)+'</tr>';
   }
   var seimbang=d.selisih===0;
-  return '<div class="table-wrap"><table class="rep"><tbody>'+
+  return '<div class="table-wrap rep-scroll"><table class="rep"><thead><tr><th>Uraian</th><th class="money">Jumlah</th></tr></thead><tbody>'+
   grupHtml('Aset',d.aset,'Total Aset',d.totalAset)+
   grupHtml('Kewajiban',d.kewajiban,'Total Kewajiban',d.totalKewajiban)+
   '<tr class="rep-head"><td colspan="2">Modal</td></tr>'+
-  d.modal.map(function(x){ return '<tr class="rep-sub"><td>'+esc(x.akun.kode+' · '+x.akun.nama)+'</td><td class="money num">'+fmtRp(x.nilai)+'</td></tr>'; }).join('')+
-  '<tr class="rep-sub"><td>Laba Bersih s.d. Periode Ini</td><td class="money num">'+fmtRp(d.laba)+'</td></tr>'+
-  '<tr class="rep-total"><td>Total Modal</td><td class="money num">'+fmtRp(d.totalModal)+'</td></tr>'+
-  '<tr class="rep-grand"><td>Total Kewajiban + Modal</td><td class="money num">'+fmtRp(d.totalPasiva)+'</td></tr>'+
+  d.modal.map(function(x){ return '<tr class="rep-sub"><td>'+esc(x.akun.kode+' · '+x.akun.nama)+'</td>'+amt(x.nilai)+'</tr>'; }).join('')+
+  '<tr class="rep-sub"><td>Laba Bersih s.d. Periode Ini</td>'+amt(d.laba)+'</tr>'+
+  '<tr class="rep-total"><td>Total Modal</td>'+amt(d.totalModal)+'</tr>'+
+  '<tr class="rep-grand"><td>Total Kewajiban + Modal</td>'+amt(d.totalPasiva)+'</tr>'+
   '</tbody></table></div>'+
   '<p class="small muted" style="margin-top:.7rem">Neraca per '+fmtDate(d.end)+' (akhir '+esc(namaBulan(state.bukuBulan))+'). Prive Pemilik tampil sebagai pengurang Modal. Laba Bersih dihitung kumulatif dari jurnal pertama sampai akhir periode ini.</p>'+
   (seimbang
@@ -3504,8 +3625,8 @@ function bindPengeluaran(){
    (kunci last_sync + sync_perangkat). Tarik Data dari Sheets
    ke Web termasuk alur manual ini.
    ============================================================ */
-var SHEET_TABS=['barang','stok_masuk','stok_keluar','servis','servis_rincian','pemasukan','pengeluaran','akun','jurnal'];
-var SHEET_TAB_LABEL={barang:'Barang',stok_masuk:'Stok Masuk',stok_keluar:'Stok Keluar',servis:'Servis',servis_rincian:'Rincian Servis',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',akun:'Bagan Akun',jurnal:'Jurnal Umum'};
+var SHEET_TABS=['barang','stok_masuk','stok_keluar','servis','servis_rincian','pemasukan','pengeluaran','akun','jurnal','jasa_baku','mekanik'];
+var SHEET_TAB_LABEL={barang:'Barang',stok_masuk:'Stok Masuk',stok_keluar:'Stok Keluar',servis:'Servis',servis_rincian:'Rincian Servis',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',akun:'Bagan Akun',jurnal:'Jurnal Umum',jasa_baku:'Jasa Baku',mekanik:'Mekanik'};
 var SHEET_HEADERS={
   barang:['id','kode','nama','kategori','merek','satuan','stok','stok_minimum','harga_beli','harga_jual','lokasi_rak','aktif'],
   stok_masuk:['id','tanggal','barang_id','jumlah','harga_beli','supplier','no_nota','keterangan','status'],
@@ -3515,7 +3636,9 @@ var SHEET_HEADERS={
   pemasukan:['id','tanggal','sumber','keterangan','metode_bayar','jumlah','servis_id','status'],
   pengeluaran:['id','tanggal','kategori','keterangan','metode_bayar','jumlah','penerima','stok_masuk_id','status'],
   akun:['kode','nama','kelompok','saldo_normal','saldo_awal','aktif'],
-  jurnal:['id','tanggal','no_jurnal','keterangan','akun_kode','debit','kredit','sumber','jenis']
+  jurnal:['id','tanggal','no_jurnal','keterangan','akun_kode','debit','kredit','sumber','jenis'],
+  jasa_baku:['id','nama','harga','aktif'],
+  mekanik:['id','nama','aktif']
 };
 
 /* Stempel Sync tersimpan sebagai teks dinding Asia/Jakarta
@@ -3649,7 +3772,7 @@ function sheetsNewerByTime(sheetLatest){
    Bila lebih lama, tidak cocok, atau tidak ada sama sekali di
    respons, berarti Sheets masih menjalankan script lama (lencana
    Madrid) dan kode terbaru perlu ditempel + deploy ulang. */
-var EXPECTED_SCRIPT_VERSION='3-WIB';
+var EXPECTED_SCRIPT_VERSION='4-WIB';
 function noteScriptVersion(res){
   if(!res||!res.script_version) return;
   var v=String(res.script_version);
@@ -3805,7 +3928,7 @@ window.addEventListener('offline',function(){ updateSyncStatusUI(); });
 
 /* Ubah data web menjadi baris-baris sesuai kolom tiap tab Sheets. */
 function buildSheetRows(){
-  var rows={barang:[],stok_masuk:[],stok_keluar:[],servis:[],servis_rincian:[],pemasukan:[],pengeluaran:[],akun:[],jurnal:[]};
+  var rows={barang:[],stok_masuk:[],stok_keluar:[],servis:[],servis_rincian:[],pemasukan:[],pengeluaran:[],akun:[],jurnal:[],jasa_baku:[],mekanik:[]};
   DB.barang.forEach(function(b){
     rows.barang.push({id:b.id,kode:b.kode,nama:b.nama,kategori:b.kategori,merek:b.merek,satuan:b.satuan,stok:b.stok,stok_minimum:b.stokMin,harga_beli:b.hargaBeli,harga_jual:b.hargaJual,lokasi_rak:b.rak,aktif:!!b.aktif});
   });
@@ -3852,6 +3975,16 @@ function buildSheetRows(){
       });
     });
   }
+  /* Jasa Baku dan Mekanik: daftar induk di luar DB, ikut dikirim
+     dengan ID tetapnya masing-masing (JSA-… dan MEK-…) supaya
+     perubahan nama atau harga dikenali sebagai baris yang sama. */
+  if(typeof ensureJasaMekanikIds==='function') ensureJasaMekanikIds();
+  JASA_BAKU.forEach(function(j){
+    rows.jasa_baku.push({id:j.id,nama:j.nama,harga:+j.harga||0,aktif:j.aktif!==false});
+  });
+  MEKANIK.forEach(function(m){
+    rows.mekanik.push({id:m.id,nama:m.nama,aktif:!!m.aktif});
+  });
   return rows;
 }
 
@@ -3883,6 +4016,7 @@ function sheetRowName(tab,row){
   if(tab==='servis_rincian') return row.nama_item||String(row.id);
   if(tab==='akun') return (row.kode||'')+' · '+(row.nama||'');
   if(tab==='jurnal') return (row.no_jurnal||'')+' · '+(row.keterangan||'');
+  if(tab==='jasa_baku'||tab==='mekanik') return row.nama||String(row.id);
   return row.keterangan||String(row.id);
 }
 
@@ -3948,7 +4082,7 @@ function startSync(){
     syncCtx={web:web,diff:diff,sheetTabs:res.tabs};
     showSyncSummary();
   }).catch(function(){
-    openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 3 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Sync yang gagal tidak dihitung sebagai Sync hari ini. Silakan coba lagi.');
+    openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 4 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Sync yang gagal tidak dihitung sebagai Sync hari ini. Silakan coba lagi.');
   });
 }
 
@@ -4043,7 +4177,7 @@ function doPushSync(){
     '<p class="small muted" style="margin-top:.9rem">Waktu Sync tercatat: <b>'+esc(fmtSync(state.lastSync))+'</b>, dari perangkat '+esc(deviceLabel())+'. Sesuai batas 1 kali per hari, Sync manual berikutnya bisa dilakukan besok. Pengiriman otomatis tetap berjalan untuk perubahan berikutnya dan tidak terhitung dalam batas ini.</p>'+
     '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Selesai</button></div>');
   }).catch(function(){
-    openSyncMsg('Sync Gagal Dikirim','Pengiriman ke Sheets gagal di tengah jalan. Sync ini tidak dihitung sebagai Sync hari ini, jadi kamu bisa mencoba lagi. Periksa koneksi internet dan pastikan Apps Script sudah memakai kode versi terbaru (Versi 3 - WIB) dan di-deploy ulang sebagai Web App.');
+    openSyncMsg('Sync Gagal Dikirim','Pengiriman ke Sheets gagal di tengah jalan. Sync ini tidak dihitung sebagai Sync hari ini, jadi kamu bisa mencoba lagi. Periksa koneksi internet dan pastikan Apps Script sudah memakai kode versi terbaru (Versi 4 - WIB) dan di-deploy ulang sebagai Web App.');
   });
 }
 
@@ -4073,7 +4207,7 @@ function sheetStrVal(v){ return (v===undefined||v===null)?'':String(v); }
 function buildWebDataFromSheets(tabs){
   tabs=tabs||{};
   function rowsOf(t){ return (tabs[t]||[]).filter(function(r){ return r && sheetStrVal(r.id)!==''; }); }
-  var out={barang:[],stokMasuk:[],stokKeluar:[],pemasukan:[],pengeluaran:[],servis:[],rincianCount:0,akun:[],jurnalManual:[],jurnalCount:0};
+  var out={barang:[],stokMasuk:[],stokKeluar:[],pemasukan:[],pengeluaran:[],servis:[],rincianCount:0,akun:[],jurnalManual:[],jurnalCount:0,jasaBaku:[],mekanik:[]};
   rowsOf('barang').forEach(function(r){
     out.barang.push({id:sheetStrVal(r.id),kode:sheetStrVal(r.kode),nama:sheetStrVal(r.nama),kategori:sheetStrVal(r.kategori),merek:sheetStrVal(r.merek),satuan:sheetStrVal(r.satuan),stok:sheetNum(r.stok),stokMin:sheetNum(r.stok_minimum),hargaBeli:sheetNum(r.harga_beli),hargaJual:sheetNum(r.harga_jual),rak:sheetStrVal(r.lokasi_rak),aktif:sheetBoolVal(r.aktif)});
   });
@@ -4093,6 +4227,14 @@ function buildWebDataFromSheets(tabs){
   (tabs['akun']||[]).forEach(function(r){
     if(!r||!sheetStrVal(r.kode)) return;
     out.akun.push({kode:sheetStrVal(r.kode),nama:sheetStrVal(r.nama),kelompok:sheetStrVal(r.kelompok)||'Aset',saldoNormal:sheetStrVal(r.saldo_normal)||'Debit',saldoAwal:sheetNum(r.saldo_awal),aktif:sheetBoolVal(r.aktif)});
+  });
+  /* Jasa Baku dan Mekanik dari tab jasa_baku dan mekanik: daftar
+     induk yang hidup di luar DB, disusun kembali apa adanya. */
+  rowsOf('jasa_baku').forEach(function(r){
+    out.jasaBaku.push({id:sheetStrVal(r.id),nama:sheetStrVal(r.nama),harga:sheetNum(r.harga),aktif:sheetBoolVal(r.aktif)});
+  });
+  rowsOf('mekanik').forEach(function(r){
+    out.mekanik.push({id:sheetStrVal(r.id),nama:sheetStrVal(r.nama),aktif:sheetBoolVal(r.aktif)});
   });
   /* Jurnal dari tab jurnal: hanya baris berjenis manual yang disusun
      kembali menjadi entri jurnal manual web. Baris otomatis dan
@@ -4176,6 +4318,8 @@ function doPullFromSheets(){
         DB.pemasukan=pulled.pemasukan; DB.pengeluaran=pulled.pengeluaran; DB.servis=pulled.servis;
         if(pulled.akun.length) DB.akun=pulled.akun;
         DB.jurnalManual=pulled.jurnalManual;
+        if(pulled.jasaBaku.length) JASA_BAKU=pulled.jasaBaku;
+        if(pulled.mekanik.length) MEKANIK=pulled.mekanik;
       } else {
         var byId=function(x){ return [x.id]; };
         mergeInto(DB.barang,pulled.barang,byId);
@@ -4194,6 +4338,9 @@ function doPullFromSheets(){
         });
         if(!Array.isArray(DB.jurnalManual)) DB.jurnalManual=[];
         mergeInto(DB.jurnalManual,pulled.jurnalManual,byId);
+        /* Jasa Baku dan Mekanik digabung berdasarkan ID tetapnya. */
+        mergeInto(JASA_BAKU,pulled.jasaBaku,byId);
+        mergeInto(MEKANIK,pulled.mekanik,byId);
       }
       state.lastSync=freshSyncStamp(sres);
       state.lastAutoSync=state.lastSync;
@@ -4224,7 +4371,7 @@ function doPullFromSheets(){
       toast('Data dari Sheets berhasil ditarik ke perangkat ini.');
     });
   }).catch(function(){
-    openSyncMsg('Tarik Data Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 3 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik yang gagal tidak dihitung sebagai Sync hari ini. Silakan coba lagi.');
+    openSyncMsg('Tarik Data Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 4 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik yang gagal tidak dihitung sebagai Sync hari ini. Silakan coba lagi.');
   });
 }
 
@@ -4256,7 +4403,7 @@ function startTarikUlang(){
     showPullSummary();
   }).catch(function(){
     pullCtx=null;
-    openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 3 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik Ulang dibatalkan dan tidak ada data yang berubah. Silakan coba lagi.');
+    openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 4 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik Ulang dibatalkan dan tidak ada data yang berubah. Silakan coba lagi.');
   });
 }
 function showPullSummary(){
@@ -4417,6 +4564,8 @@ function maybeAutoPull(){
       DB.pemasukan=pulled.pemasukan; DB.pengeluaran=pulled.pengeluaran; DB.servis=pulled.servis;
       if(pulled.akun.length) DB.akun=pulled.akun;
       DB.jurnalManual=pulled.jurnalManual;
+      if(pulled.jasaBaku.length) JASA_BAKU=pulled.jasaBaku;
+      if(pulled.mekanik.length) MEKANIK=pulled.mekanik;
       state.lastSync=freshSyncStamp(sres);
       state.lastAutoSync=state.lastSync;
       state.mode='live';
@@ -4436,17 +4585,21 @@ function maybeAutoPull(){
    PENGATURAN — Apps Script, Jasa Baku, PIN, Hosting
    ============================================================ */
 var APPS_SCRIPT_CODE=[
-'// JPT Garage — Kode Apps Script VERSI 3 - WIB (Sync satu arah Web ke Sheets).',
+'// JPT Garage — Kode Apps Script VERSI 4 - WIB (Sync satu arah Web ke Sheets).',
 '// PENTING: tempel ulang SELURUH kode ini ke Apps Script, lalu deploy ulang',
-'// sebagai Web App dengan Version: New version (URL tetap sama). Versi 3',
-'// menambahkan tab akun dan jurnal (menu Pembukuan), konstanta',
+'// sebagai Web App dengan Version: New version (URL tetap sama). Versi 4',
+'// menambahkan tab jasa_baku dan mekanik (total 12 tab termasuk',
+'// pengaturan), dan fungsi cekSync serta Sync sekarang MEMBUAT',
+'// OTOMATIS tab yang belum ada beserta headernya lewat ensureTabs()',
+'// — tab yang sudah ada tidak dihapus dan isinya tidak diubah.',
+'// Versi 3 menambahkan tab akun dan jurnal (menu Pembukuan), konstanta',
 '// SCRIPT_VERSION yang dikembalikan di respons cekSync (penanda versi',
 '// script di halaman Pengaturan web), dan penulisan waktu Sync yang',
 '// selalu memakai Utilities.formatDate dengan zona "Asia/Jakarta"',
 '// secara eksplisit — TANPA penambahan offset jam manual di mana pun,',
 '// dan tidak ada new Date() yang ditulis mentah ke sel: waktu selalu',
 '// ditulis sebagai teks hasil formatDate Asia/Jakarta.',
-'const SCRIPT_VERSION = "3-WIB";',
+'const SCRIPT_VERSION = "4-WIB";',
 'const HEADERS = {',
 '  barang: ["id","kode","nama","kategori","merek","satuan","stok","stok_minimum","harga_beli","harga_jual","lokasi_rak","aktif"],',
 '  stok_masuk: ["id","tanggal","barang_id","jumlah","harga_beli","supplier","no_nota","keterangan","status"],',
@@ -4457,17 +4610,28 @@ var APPS_SCRIPT_CODE=[
 '  pengeluaran: ["id","tanggal","kategori","keterangan","metode_bayar","jumlah","penerima","stok_masuk_id","status"],',
 '  akun: ["kode","nama","kelompok","saldo_normal","saldo_awal","aktif"],',
 '  jurnal: ["id","tanggal","no_jurnal","keterangan","akun_kode","debit","kredit","sumber","jenis"],',
+'  jasa_baku: ["id","nama","harga","aktif"],',
+'  mekanik: ["id","nama","aktif"],',
 '  pengaturan: ["kunci","nilai"]',
 '};',
 'const TABS = Object.keys(HEADERS);',
 '',
-'function setupSheets() {',
+'// Pastikan semua tab ada: tab yang belum ada dibuat beserta',
+'// headernya; tab yang sudah ada TIDAK dihapus dan isinya TIDAK',
+'// diubah (header hanya ditambah bila tab masih kosong sama',
+'// sekali). Dipanggil otomatis oleh cekSync dan Sync, jadi tidak',
+'// ada tab yang perlu dibuat manual di Sheets.',
+'function ensureTabs() {',
 '  const ss = SpreadsheetApp.getActiveSpreadsheet();',
 '  TABS.forEach(name => {',
 '    let sh = ss.getSheetByName(name);',
 '    if (!sh) sh = ss.insertSheet(name);',
 '    if (sh.getLastRow() === 0) sh.appendRow(HEADERS[name]);',
 '  });',
+'}',
+'',
+'function setupSheets() {',
+'  ensureTabs();',
 '}',
 '',
 'function jsonOut(obj) {',
@@ -4530,6 +4694,7 @@ var APPS_SCRIPT_CODE=[
 'function doGet(e) {',
 '  const aksi = (e.parameter.aksi || "");',
 '  if (aksi === "cekSync") {',
+'    ensureTabs();',
 '    const tabs = {};',
 '    TABS.forEach(t => { if (t !== "pengaturan") tabs[t] = sheetRows(t); });',
 '    return jsonOut({ ok: true, aksi: "cekSync", script_version: SCRIPT_VERSION, tabs: tabs, last_sync: getPengaturan("last_sync"), last_auto_sync: getPengaturan("last_auto_sync"), sync_perangkat: getPengaturan("sync_perangkat") });',
@@ -4566,6 +4731,7 @@ var APPS_SCRIPT_CODE=[
 'function doPost(e) {',
 '  const body = JSON.parse(e.postData.contents || "{}");',
 '  if (body.aksi === "sync") {',
+'    ensureTabs();',
 '    let baru = 0, diperbarui = 0;',
 '    TABS.forEach(t => {',
 '      if (t === "pengaturan" || !body.data || !body.data[t]) return;',
@@ -4704,6 +4870,8 @@ function viewPengaturan(){
     ['pengeluaran','id, tanggal, kategori, keterangan, metode_bayar, jumlah, penerima, stok_masuk_id, status'],
     ['akun','kode, nama, kelompok, saldo_normal, saldo_awal, aktif'],
     ['jurnal','id, tanggal, no_jurnal, keterangan, akun_kode, debit, kredit, sumber, jenis'],
+    ['jasa_baku','id, nama, harga, aktif'],
+    ['mekanik','id, nama, aktif'],
     ['pengaturan','kunci, nilai']];
   var tabRows=tabs.map(function(t){ return '<tr><td data-label="Nama Tab"><b>'+t[0]+'</b></td><td data-label="Kolom" class="small">'+esc(t[1])+'</td></tr>'; }).join('');
   return ''+
@@ -4718,12 +4886,12 @@ function viewPengaturan(){
   '<p class="small muted" style="margin-top:.6rem">Versi halaman di perangkat ini: <b>'+esc(BUILD_VERSION)+'</b>. Semua waktu Sync (termasuk Terakhir Sync di atas) memakai <b>Waktu WIB (Asia/Jakarta)</b>. Bila penanda versi di HP berbeda dari versi terbaru yang kamu dengar, HP itu masih memuat salinan lama dari cache: tutup tab-nya, buka lagi alamatnya, dan muat ulang.</p>'+
   (state.lastTest?'<p class="small" style="margin-top:.6rem">'+esc(state.lastTest)+'</p>':'')+
   '<div class="section-head"><h3>Langkah Menyiapkan Apps Script</h3></div><ol class="steps">'+
-  '<li><span class="n"></span><div>Buat file Google Sheets baru. Sepuluh tab beserta judul kolomnya dibuat otomatis oleh fungsi <b>setupSheets()</b> pada langkah berikutnya. Struktur lengkapnya ada di tabel di bawah.</div></li>'+
-  '<li><span class="n"></span><div>Di Sheets, buka <b>Extensions → Apps Script</b>, hapus isi editor, lalu tempel kode <b>versi 3 - WIB</b> di bawah ini dan jalankan fungsi <b>setupSheets()</b> satu kali.</div></li>'+
+  '<li><span class="n"></span><div>Buat file Google Sheets baru. Dua belas tab beserta judul kolomnya dibuat otomatis oleh fungsi <b>setupSheets()</b> pada langkah berikutnya — dan sesudah itu <b>cekSync</b> serta <b>Sync</b> ikut membuat otomatis tab apa pun yang belum ada, jadi tidak ada tab yang perlu dibuat manual. Struktur lengkapnya ada di tabel di bawah.</div></li>'+
+  '<li><span class="n"></span><div>Di Sheets, buka <b>Extensions → Apps Script</b>, hapus isi editor, lalu tempel kode <b>versi 4 - WIB</b> di bawah ini dan jalankan fungsi <b>setupSheets()</b> satu kali.</div></li>'+
   '<li><span class="n"></span><div>Klik <b>Deploy → New deployment → Web app</b>. Isi deskripsi bebas, <i>Execute as: Me</i>, <i>Who has access: Anyone</i>, lalu Deploy dan setujui izin akses Sheets. Bila sebelumnya sudah pernah deploy kode lama, pakai <b>Deploy → Manage deployments → Edit → Version: New version</b> supaya URL-nya tetap sama.</div></li>'+
   '<li><span class="n"></span><div>Salin URL Web App yang muncul (berakhiran <b>/exec</b>), tempel di kolom di atas, lalu klik Simpan URL dan Tes Koneksi.</div></li></ol>'+
-  '<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Kode di Bawah Ini Versi 3 - WIB: Wajib Tempel Ulang dan Deploy Ulang</b><p class="small" style="margin:.3rem 0 0">Versi 3 - WIB menambahkan dua tab baru untuk menu Pembukuan (<b>akun</b> dan <b>jurnal</b>) — delapan tab lama tidak diubah nama maupun urutan kolomnya — dan konstanta <b>SCRIPT_VERSION</b> yang dikembalikan di respons cekSync sebagai <b>script_version</b>, dasar lencana versi script di atas. Waktu Sync ditulis selalu dengan <b>Utilities.formatDate</b> zona <b>Asia/Jakarta</b> dan disimpan sebagai teks murni, tanpa tambahan offset manual, jadi stempel last_sync tidak lagi melompat 7 jam ke depan. Pengiriman <b>otomatis</b> dari web tetap dicatat terpisah sebagai <b>last_auto_sync</b>. Menempel kode saja <b>tidak cukup</b>: kode yang jalan adalah versi yang terakhir di-deploy, jadi setelah menempel, deploy ulang lewat <b>Deploy → Manage deployments → Edit → Version: New version</b> supaya URL tetap sama dan kode baru benar-benar dipakai.</p></div>'+
-  '<div style="display:flex;align-items:center;gap:.6rem;margin:.9rem 0 .4rem"><b class="small">Kode Apps Script: Versi 3 - WIB</b><div style="flex:1"></div><button class="btn btn-ghost btn-sm" id="btnCopyCode">Salin Kode</button></div>'+
+  '<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Kode di Bawah Ini Versi 4 - WIB: Wajib Tempel Ulang dan Deploy Ulang</b><p class="small" style="margin:.3rem 0 0">Versi 4 - WIB menambahkan dua tab baru (<b>jasa_baku</b> dan <b>mekanik</b>) sehingga totalnya 12 tab termasuk <b>pengaturan</b> — sepuluh tab lama tidak diubah nama maupun urutan kolomnya. Fungsi <b>cekSync</b> dan <b>Sync</b> sekarang membuat otomatis tab yang belum ada beserta headernya, jadi tidak ada tab yang perlu dibuat manual di Sheets; tab yang sudah ada tidak dihapus dan isinya tidak diubah. Konstanta <b>SCRIPT_VERSION</b> dikembalikan di respons cekSync sebagai <b>script_version</b>, dasar lencana versi script di atas. Waktu Sync ditulis selalu dengan <b>Utilities.formatDate</b> zona <b>Asia/Jakarta</b> dan disimpan sebagai teks murni, tanpa tambahan offset manual, jadi stempel last_sync tidak lagi melompat 7 jam ke depan. Pengiriman <b>otomatis</b> dari web tetap dicatat terpisah sebagai <b>last_auto_sync</b>. Menempel kode saja <b>tidak cukup</b>: kode yang jalan adalah versi yang terakhir di-deploy, jadi setelah menempel, deploy ulang lewat <b>Deploy → Manage deployments → Edit → Version: New version</b> supaya URL tetap sama dan kode baru benar-benar dipakai.</p></div>'+
+  '<div style="display:flex;align-items:center;gap:.6rem;margin:.9rem 0 .4rem"><b class="small">Kode Apps Script: Versi 4 - WIB</b><div style="flex:1"></div><button class="btn btn-ghost btn-sm" id="btnCopyCode">Salin Kode</button></div>'+
   '<pre class="code" id="appsCode">'+esc(APPS_SCRIPT_CODE)+'</pre></div>'+
 
   syncCardHtml()+
@@ -4774,7 +4942,7 @@ function bindPengaturan(){
       if(!res||!res.ok){ throw new Error('bad'); }
       noteScriptVersion(res);
       state.mode='live';
-      state.lastTest='Koneksi berhasil ('+fmtDate(todayISO())+'). Apps Script merespons dan sistem terhubung ke Google Sheets lewat URL ini. '+(state.scriptVersion===EXPECTED_SCRIPT_VERSION? 'Script yang jalan di Sheets adalah versi terbaru (v'+EXPECTED_SCRIPT_VERSION+', Barcelona).' : 'Perhatian: script yang jalan di Sheets masih versi lama (Madrid) — tempel kode Versi 3 - WIB di bawah dan deploy ulang sebagai New version.')+' Data yang sudah ada di perangkat ini tetap tersimpan.';
+      state.lastTest='Koneksi berhasil ('+fmtDate(todayISO())+'). Apps Script merespons dan sistem terhubung ke Google Sheets lewat URL ini. '+(state.scriptVersion===EXPECTED_SCRIPT_VERSION? 'Script yang jalan di Sheets adalah versi terbaru (v'+EXPECTED_SCRIPT_VERSION+', Barcelona).' : 'Perhatian: script yang jalan di Sheets masih versi lama (Madrid) — tempel kode Versi 4 - WIB di bawah dan deploy ulang sebagai New version.')+' Data yang sudah ada di perangkat ini tetap tersimpan.';
       render();
     }).catch(function(){
       state.lastTest='Koneksi belum berhasil. Penyebab tersering: URL salah ketik, Web App belum di-deploy, atau akses belum diatur ke "Anyone". Selama belum terhubung, data tetap tersimpan di perangkat ini.';
