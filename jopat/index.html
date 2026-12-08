@@ -132,6 +132,7 @@
       .mode-badge{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.22rem .65rem;font-size:.72rem;font-weight:800}
       .mode-local{background:var(--surface-2);color:var(--muted)}
       .mode-live{background:var(--green-bg);color:var(--green)}
+      .mode-pending{background:var(--amber-bg);color:var(--amber)}
       .mode-badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
       /* Badge status di sidebar: blok penuh selebar sidebar, bukan pil sempit,
          supaya teks "Terhubung ke Sheets · Terakhir Sync …" membungkus rapi
@@ -422,8 +423,19 @@
         .dyn-head{display:none}
         .dyn-row{grid-template-columns:1fr 1fr 44px}
         .dyn-row>select,.dyn-row>.select2-container{grid-column:1/-1}
-        .modal-back{padding:.6rem}
-        .modal{padding:1.1rem}
+        .modal-back{padding:.6rem;overflow:hidden;align-items:center}
+        .modal{padding:1.1rem;margin:0;max-height:calc(100dvh - 1.2rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+        /* Modal di HP bergulir di dalam dirinya sendiri: kepala modal
+           menempel di atas dan baris tombol aksi (ditandai .modal-actions
+           oleh openModal) menempel di bawah, jadi tombol Simpan / Update /
+           Batal selalu terlihat walau isi modal panjang. Margin negatif
+           sebesar padding modal membuat keduanya rata tepi modal. */
+        .modal-head{position:sticky;top:-1.1rem;margin:-1.1rem -1.1rem 1rem;padding:1.1rem 1.1rem .6rem;background:var(--surface);z-index:6;border-radius:16px 16px 0 0}
+        .modal-actions{position:sticky;bottom:-1.1rem;margin:1.1rem -1.1rem -1.1rem;padding:.7rem 1.1rem 1.1rem;background:var(--surface);border-top:1px solid var(--line);z-index:6}
+        /* Font 16px di semua isian HP: mencegah zoom otomatis iOS/Android
+           saat isian disentuh, yang dulu menggeser modal sampai tampak
+           bertumpuk keluar layar (termasuk saat memilih tanggal). */
+        input,select,textarea{font-size:16px}
         table.resp thead{display:none}
         table.resp tr{display:block;border-bottom:1px solid var(--line);padding:.5rem 0}
         table.resp td{display:flex;justify-content:space-between;gap:1rem;border-bottom:0;padding:.4rem .9rem;text-align:right}
@@ -528,6 +540,18 @@
       .select2-container--default .select2-results__option--highlighted[aria-selected]{background:var(--accent);color:var(--on-accent)}
       .select2-container--default .select2-results__option[aria-selected="true"]{background:var(--accent-soft);color:var(--accent-dark)}
       .select2-container--default .select2-results__message{color:var(--muted)}
+      /* ---------- Input tanggal di dalam modal ----------
+         Input tanggal bawaan browser punya lebar bawaan sendiri dan
+         bisa melebar keluar modal di HP. Kunci lebarnya ke wadahnya,
+         ikon kalender menempel di kanan, teks tanggal rata kiri. */
+      input[type="date"]{min-width:0;-webkit-appearance:none;appearance:none}
+      input[type="date"]::-webkit-date-and-time-value{text-align:left;min-width:0}
+      input[type="date"]::-webkit-calendar-picker-indicator{flex:none;margin-left:auto}
+      /* ---------- Kotak cari pendamping select bawaan (mode sentuh) ----------
+         Di HP Select2 diganti select bawaan + kotak cari ini di atasnya:
+         ketikan menyaring opsi yang tampil di pemilih bawaan perangkat. */
+      .msearch-input{margin-bottom:.45rem}
+      .dyn-row>.msearch-input{grid-column:1/-1;margin-bottom:0}
     </style>
     <style>
       /* ---------- Ringkasan Bisnis (Dashboard) ---------- */
@@ -771,6 +795,9 @@ function saveData(){
     else {
       state.pendingSync=(state.pendingSync||0)+1;
       if(typeof scheduleAutoSync==='function') scheduleAutoSync(2000);
+      /* Lencana dan kartu status Sync langsung menunjukkan antrean
+         baru ini, tanpa menunggu gambar ulang halaman penuh. */
+      if(typeof updateSyncStatusUI==='function') updateSyncStatusUI();
     }
   }
   lastSavedSnapshot=snap;
@@ -890,9 +917,7 @@ function render(){
     }).join('');
     return '<div class="nav-label">'+esc(g.label)+'</div>'+items;
   }).join('');
-  var modeBadge= (state.mode==='live'&&state.appsUrl)
-    ? '<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(latestSyncStr()?' · Terakhir Sync '+esc(fmtSyncShort(latestSyncStr())):'')+'</span>'
-    : '<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>';
+  var modeBadge=syncBadgeHtml();
   root.innerHTML=
   '<div class="app">'+
     '<aside class="sidebar">'+
@@ -1163,6 +1188,62 @@ window.addEventListener('resize',function(){
    Select2 pada select kecil terbukti membuat tampilannya
    bertumpuk keluar layar di HP. */
 function select2Ready(){ return !!(window.jQuery&&jQuery.fn&&jQuery.fn.select2); }
+/* Mode sentuh: layar sempit atau penunjuk kasar (jari). Di mode ini
+   Select2 TIDAK dipakai sama sekali: dropdown-nya menempel ke modal
+   yang bisa digulir, posisinya lompat saat papan ketik HP muncul, dan
+   ketukan pada opsi sering meleset / dropdown tertutup sendiri —
+   itu penyebab opsi tidak bisa dipilih di HP. Sebagai gantinya
+   select bawaan perangkat yang selalu bisa diketuk, didampingi
+   kotak cari penyaring opsi (enhanceNativeSearch). Select2 tetap
+   dipakai penuh di desktop. Aturan ini berlaku seragam untuk semua
+   halaman lewat enhanceSelects(): Servis, Inventaris, Jasa Baku,
+   Mekanik, Stok Masuk, Stok Keluar, Pemasukan, Pengeluaran, dan
+   Pengaturan — tidak ada halaman yang tertinggal. */
+function selectTouchMode(){
+  try{
+    if(!window.matchMedia) return false;
+    if(window.matchMedia('(max-width: 900px)').matches) return true;
+    /* Penunjuk kasar saja tidak cukup: laptop layar sentuh 1440px
+       adalah desktop dan tetap memakai Select2. Mode sentuh hanya
+       untuk penunjuk kasar pada lebar tablet ke bawah. */
+    return window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 1200px)').matches;
+  }catch(e){ return false; }
+}
+/* Select bawaan + kotak cari: ketikan di kotak cari menyaring opsi
+   dengan melepas opsi yang tidak cocok dari select (elemen opsi yang
+   sama dipasang kembali saat cocok lagi, jadi atribut data-harga dan
+   pilihan yang sedang terpilih tidak pernah hilang). Pilihan tetap
+   dilakukan lewat pemilih bawaan perangkat, jadi ketukan selalu
+   sampai dan event change bawaan terpicu seperti select biasa. */
+function enhanceNativeSearch(sel){
+  if(!sel.parentNode) return;
+  if(sel.dataset&&sel.dataset.msearch) return;
+  if(sel.dataset) sel.dataset.msearch='1';
+  var all=Array.prototype.slice.call(sel.options);
+  if(all.length<2) return;
+  var inp=document.createElement('input');
+  inp.type='search';
+  inp.className='msearch-input';
+  var ph=sel.getAttribute('data-placeholder');
+  inp.placeholder=ph? ph.replace(/^Cari dan pilih/i,'Cari') : 'Ketik untuk mencari…';
+  inp.setAttribute('aria-label', inp.placeholder);
+  inp.setAttribute('autocomplete','off');
+  sel.parentNode.insertBefore(inp,sel);
+  /* Enter di kotak cari tidak boleh ikut mengirim formulir. */
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); } });
+  inp.addEventListener('input',function(){
+    var q=inp.value.trim().toLowerCase();
+    var cur=sel.value;
+    all.forEach(function(op){
+      var keep=!q||op.value===''||op.value===cur||op.text.toLowerCase().indexOf(q)>=0;
+      if(keep){ if(op.parentNode!==sel) sel.appendChild(op); }
+      else if(op.parentNode===sel){ sel.removeChild(op); }
+    });
+    /* Kembalikan urutan asli opsi yang sedang terpasang. */
+    all.forEach(function(op){ if(op.parentNode===sel) sel.appendChild(op); });
+    if(sel.value!==cur) sel.value=cur;
+  });
+}
 function destroySelect2(scope){
   if(!select2Ready()||!scope||!scope.querySelectorAll) return;
   scope.querySelectorAll('select.select2-hidden-accessible').forEach(function(sel){
@@ -1170,7 +1251,7 @@ function destroySelect2(scope){
   });
 }
 function enhanceSelects(scope){
-  if(!select2Ready()||!scope||!scope.querySelectorAll) return;
+  if(!scope||!scope.querySelectorAll) return;
   scope.querySelectorAll('select:not(.select2-hidden-accessible)').forEach(function(sel){
     if(sel.closest&&sel.closest('.dataTables_wrapper')) return;
     /* Hitung opsi nyata: lewati opsi pertama yang kosong (tempat
@@ -1182,6 +1263,11 @@ function enhanceSelects(scope){
       nyata++;
     }
     if(nyata<5&&!sel.classList.contains('sel-search')) return;
+    /* Di perangkat sentuh: select bawaan + kotak cari, tanpa Select2.
+       Jalur ini sengaja TIDAK bergantung pada Select2/jQuery: walau
+       CDN gagal dimuat, pencarian di HP tetap bekerja. */
+    if(selectTouchMode()){ enhanceNativeSearch(sel); return; }
+    if(!select2Ready()) return;
     try{
       var cfg={
         width:'100%',
@@ -1506,7 +1592,24 @@ function openModal(html,wide){
   var box=document.getElementById('modalBox');
   box.className='modal'+(wide?' wide':''); box.innerHTML=html;
   document.getElementById('modalBack').classList.add('open');
+  box.scrollTop=0;
+  tagModalActions(box);
   if(typeof enhanceSelects==='function') enhanceSelects(box);
+}
+/* Baris tombol aksi modal (Batal / Simpan / Update / Selesai) selalu
+   memakai pola div flex rata kanan. Tandai baris terakhir pola itu
+   dengan .modal-actions supaya di HP ia menempel di bawah modal
+   (position:sticky) dan selalu terlihat walau isi modal panjang.
+   Tombolnya TIDAK dipindah dari tempatnya — tombol kirim tetap di
+   dalam formulirnya — hanya diberi kelas penempel. */
+function tagModalActions(box){
+  if(!box||!box.querySelectorAll) return;
+  var last=null;
+  box.querySelectorAll('div').forEach(function(d){
+    var st=(d.getAttribute('style')||'').replace(/\s/g,'');
+    if(st.indexOf('justify-content:flex-end')>=0 && d.querySelector('button')) last=d;
+  });
+  if(last) last.classList.add('modal-actions');
 }
 function closeModal(){
   var box=document.getElementById('modalBox');
@@ -2519,6 +2622,55 @@ function latestSyncStr(){
   var a=state.lastAutoSync||'', b=state.lastSync||'';
   return a>b?a:b;
 }
+/* Waktu Sync dari Sheets tidak selalu pulang dalam format yang sama:
+   jawaban POST sync membawa "yyyy-MM-dd HH:mm", tetapi cekSync membaca
+   sel pengaturan Sheets yang sudah diubah Sheets menjadi tanggal,
+   sehingga pulang sebagai teks tanggal panjang ("Wed Dec 09 2026
+   01:40:00 GMT+0700 …"). canonSyncTs hanya menerima format baku;
+   anySyncTs menampung format lain apa pun yang bisa dibaca sebagai
+   tanggal, lalu menuliskannya kembali dalam format baku setempat.
+   Tanpa penormalan ini perbandingan teks antarwaktu rusak dan
+   penanda Terakhir Sync bisa diam atau tampil berantakan. */
+function canonSyncTs(v){
+  if(v===null||v===undefined) return '';
+  var m=String(v).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  return m? (m[1]+'-'+m[2]+'-'+m[3]+' '+m[4]+':'+m[5]) : '';
+}
+function anySyncTs(v){
+  var c=canonSyncTs(v); if(c) return c;
+  if(!v) return '';
+  var d=new Date(String(v));
+  if(isNaN(d.getTime())) return '';
+  return toISO(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+/* Waktu Sync dari jawaban POST: pakai hanya yang formatnya baku;
+   di luar itu pemanggil memakai jam perangkat ini (localNowStr),
+   yang memang jam saat Sync berhasil terjadi. */
+function serverSyncTs(res){
+  if(!res) return '';
+  return canonSyncTs(res.last_auto_sync)||canonSyncTs(res.last_sync)||'';
+}
+/* Lencana status Sheets — satu-satunya sumber tampilan untuk
+   sidebar, topbar, drawer, dan halaman Pengaturan. Memakai penanda
+   data-sync-badge supaya updateSyncStatusUI() bisa mengecat ulang
+   isinya di tempat SETIAP kali status Sync berubah (perubahan baru,
+   pengiriman berjalan, Sync otomatis / manual / Tarik Ulang berhasil
+   atau gagal), tanpa menunggu gambar ulang halaman penuh. Dulu
+   lencana ini hanya digambar saat render() penuh, jadi Sync otomatis
+   yang berhasil tidak pernah menggerakkan tulisan Terakhir Sync
+   yang dilihat pengguna. */
+function syncBadgeHtml(){
+  if(!(state.mode==='live'&&state.appsUrl)){
+    return '<span class="mode-badge mode-local" data-sync-badge><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>';
+  }
+  if(state.autoSyncing){
+    return '<span class="mode-badge mode-live" data-sync-badge><span class="dot"></span>Terhubung ke Sheets · Sedang Mengirim ke Sheets…</span>';
+  }
+  if(state.pendingSync>0){
+    return '<span class="mode-badge mode-pending" data-sync-badge><span class="dot"></span>Menunggu Sync · '+state.pendingSync+' Perubahan Belum Terkirim'+(latestSyncStr()?' · Terakhir Sync '+esc(fmtSyncShort(latestSyncStr())):'')+'</span>';
+  }
+  return '<span class="mode-badge mode-live" data-sync-badge><span class="dot"></span>Terhubung ke Sheets'+(latestSyncStr()?' · Terakhir Sync '+esc(fmtSyncShort(latestSyncStr())):'')+'</span>';
+}
 
 function syncStatusHtml(){
   if(!state.appsUrl){
@@ -2544,6 +2696,23 @@ function syncStatusHtml(){
 function updateSyncStatusUI(){
   var slots=document.querySelectorAll('[data-sync-status]');
   for(var i=0;i<slots.length;i++){ slots[i].innerHTML=syncStatusHtml(); }
+  /* Lencana Terakhir Sync di sidebar / topbar / drawer / Pengaturan
+     ikut diperbarui di tempat: inilah yang membuat penanda waktu
+     bergerak setiap Sync berhasil, di halaman mana pun pengguna
+     sedang berada, dan berubah menjadi Menunggu Sync yang jelas
+     begitu ada perubahan yang belum terkirim atau pengiriman gagal. */
+  var badges=document.querySelectorAll('[data-sync-badge]');
+  if(badges.length){
+    var probe=document.createElement('span');
+    probe.innerHTML=syncBadgeHtml();
+    var fresh=probe.firstChild;
+    if(fresh){
+      for(var j=0;j<badges.length;j++){
+        badges[j].className=fresh.className;
+        badges[j].innerHTML=fresh.innerHTML;
+      }
+    }
+  }
 }
 
 function syncCardHtml(){
@@ -2591,7 +2760,7 @@ function attemptAutoSync(){
     if(!res||!res.ok){ throw new Error('bad'); }
     autoSyncInFlight=false; state.autoSyncing=false;
     state.mode='live';
-    state.lastAutoSync=String(res.last_auto_sync||res.last_sync||'')||localNowStr();
+    state.lastAutoSync=serverSyncTs(res)||localNowStr();
     state.pendingSync=Math.max(0,(state.pendingSync||0)-pendingAtSend);
     saveData();
     updateSyncStatusUI();
@@ -2725,7 +2894,7 @@ function startSync(){
        Sync manual dan dicatat di perangkat ini (state.lastSync).
        last_auto_sync dari Sheets hanya dipakai untuk menampilkan waktu
        tersinkron terakhir. */
-    var sheetAuto=String(res.last_auto_sync||'');
+    var sheetAuto=anySyncTs(res.last_auto_sync);
     if(sheetAuto && sheetAuto>(state.lastAutoSync||'')){ state.lastAutoSync=sheetAuto; saveData(); }
     var web=buildSheetRows();
     var diff=diffSync(web,res.tabs);
@@ -2810,11 +2979,12 @@ function doPushSync(){
     var baru=(typeof res.baru==='number')?res.baru:d.totBaru;
     var diperbarui=(typeof res.diperbarui==='number')?res.diperbarui:d.totBerubah;
     var totalKirim=(typeof res.total==='number')?res.total:(baru+diperbarui);
-    state.lastSync=String(res.last_sync||'')||localNowStr();
+    state.lastSync=serverSyncTs(res)||localNowStr();
     state.lastAutoSync=state.lastSync;
     state.mode='live';
     state.pendingSync=0; /* pemeriksaan penuh ini mengantar semua antrean */
     syncCtx=null;
+    updateSyncStatusUI();
     render();
     openModal(modalHead('Sync Berhasil','Data web sekarang tersimpan di Google Sheets')+
     '<div class="grid grid-stats stats-3">'+
@@ -2943,13 +3113,14 @@ function doPullFromSheets(){
         mergeInto(DB.pengeluaran,pulled.pengeluaran,byId);
         mergeInto(DB.servis,pulled.servis,function(x){ return [x.id,x.kode]; });
       }
-      state.lastSync=String(sres.last_sync||'')||localNowStr();
+      state.lastSync=serverSyncTs(sres)||localNowStr();
       state.lastAutoSync=state.lastSync;
       state.mode='live';
       state.pendingSync=0;
       state.sheetsNewer=false; state.sheetsNewerDismissed=false; /* data baru saja ditarik: penanda kedaluwarsa gugur */
       suppressAutoSync=true; /* data ini datang dari Sheets, bukan perubahan baru */
       syncCtx=null;
+      updateSyncStatusUI();
       go('dashboard');
       var countRows=[['Barang',pulled.barang.length],['Stok Masuk',pulled.stokMasuk.length],['Stok Keluar',pulled.stokKeluar.length],['Servis',pulled.servis.length],['Rincian Servis',pulled.rincianCount],['Pemasukan',pulled.pemasukan.length],['Pengeluaran',pulled.pengeluaran.length]];
       var totalMasuk=countRows.reduce(function(a,c){ return a+c[1]; },0);
@@ -3059,8 +3230,8 @@ function checkSheetsNewer(){
   fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
     sheetsCheckInFlight=false;
     if(!res||!res.ok||!res.tabs) return;
-    var sheetLatest=String(res.last_sync||'');
-    var sheetAuto=String(res.last_auto_sync||'');
+    var sheetLatest=anySyncTs(res.last_sync);
+    var sheetAuto=anySyncTs(res.last_auto_sync);
     if(sheetAuto>sheetLatest) sheetLatest=sheetAuto;
     if(!sheetLatest||sheetLatest<=latestSyncStr()){
       if(state.sheetsNewer){ state.sheetsNewer=false; if(state.view==='dashboard') renderView(); }
@@ -3126,7 +3297,7 @@ function maybeAutoPull(){
       }
       DB.barang=pulled.barang; DB.stokMasuk=pulled.stokMasuk; DB.stokKeluar=pulled.stokKeluar;
       DB.pemasukan=pulled.pemasukan; DB.pengeluaran=pulled.pengeluaran; DB.servis=pulled.servis;
-      state.lastSync=String(sres.last_sync||'')||localNowStr();
+      state.lastSync=serverSyncTs(sres)||localNowStr();
       state.lastAutoSync=state.lastSync;
       state.mode='live';
       state.pendingSync=0;
@@ -3392,7 +3563,7 @@ function viewPengaturan(){
   '<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Aturan Pemakaian Sheets</b><p class="small" style="margin:.3rem 0 0">Sheets hanya dibaca sebagai laporan. Jangan ubah data langsung di Sheets, semua perubahan hanya lewat sistem ini. Data masuk ke Sheets secara <b>otomatis</b> setiap ada perubahan di web (satu arah, Web ke Sheets). Tombol <b>Sync ke Sheets</b> tetap ada untuk pemeriksaan penuh dan Tarik Data dari Sheets, maksimal 1 kali per hari. Batas itu hanya untuk Sync manual, bukan untuk pengiriman otomatis.</p></div>'+
   '<div style="background:var(--surface-2);color:var(--ink);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Peringatan Mode Otomatis</b><p class="small" style="margin:.3rem 0 0">Mode otomatis: bila dua perangkat mengubah data yang sama, yang terakhir disimpan yang dipakai.</p></div>'+
   '<div class="form-grid" style="margin-top:.8rem"><div class="full"><label for="appsUrl">URL Web App Google Apps Script</label><input id="appsUrl" placeholder="https://script.google.com/macros/s/AKfyc…/exec" value="'+esc(state.appsUrl)+'"><div class="field-note">URL didapat setelah Apps Script di-deploy sebagai Web App.</div></div></div>'+
-  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+((state.mode==='live'&&state.appsUrl)?'<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(latestSyncStr()?' · Terakhir Sync '+esc(fmtSyncShort(latestSyncStr())):'')+'</span>':'<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>')+'</div>'+
+  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+syncBadgeHtml()+'</div>'+
   (state.lastTest?'<p class="small" style="margin-top:.6rem">'+esc(state.lastTest)+'</p>':'')+
   '<div class="section-head"><h3>Langkah Menyiapkan Apps Script</h3></div><ol class="steps">'+
   '<li><span class="n"></span><div>Buat file Google Sheets baru. Delapan tab beserta judul kolomnya dibuat otomatis oleh fungsi <b>setupSheets()</b> pada langkah berikutnya. Struktur lengkapnya ada di tabel di bawah.</div></li>'+
