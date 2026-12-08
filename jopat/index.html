@@ -126,7 +126,7 @@
       .topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:.8rem 1.4rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
       .topbar h2{font-size:1.25rem;font-weight:800}
       .topbar .spacer{flex:1}
-      .content{padding:1.4rem;max-width:1180px;width:100%;margin:0 auto;min-width:0}
+      .content{padding:1.4rem;max-width:1360px;width:100%;margin:0 auto;min-width:0}
       .burger{display:none}
       .drawer{display:none}
       .drawer-overlay{display:none}
@@ -437,6 +437,65 @@
         .dataTables_wrapper .dataTables_info,.dataTables_wrapper .dataTables_paginate{float:none;text-align:left}
       }
     </style>
+    <style>
+      /* ---------- Ringkasan Bisnis (Dashboard) ---------- */
+      .dash-head h1{font-size:1.7rem;font-weight:800;letter-spacing:-.02em}
+      .dash-head p{color:var(--muted);margin:.3rem 0 0;font-size:.95rem}
+      .dash-controls{margin-top:1.1rem;padding:.9rem 1.1rem}
+      .dash-controls-row{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+      .dash-controls-row .spacer{flex:1}
+      .period-tabs{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:.25rem;gap:.25rem;flex-wrap:wrap}
+      .period-tabs button{border:0;background:transparent;border-radius:8px;padding:.4rem .95rem;font-weight:700;font-size:.88rem;color:var(--muted);min-height:2.75rem}
+      .period-tabs button:hover{color:var(--ink)}
+      .period-tabs button.active{background:var(--accent);color:var(--on-accent)}
+      .periode-line{margin-top:.7rem;padding-top:.7rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+      .stat-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+      .delta{font-size:.74rem;font-weight:800;border-radius:999px;padding:.14rem .55rem;white-space:nowrap}
+      .delta.up{background:var(--green-bg);color:var(--green)}
+      .delta.down{background:var(--red-bg);color:var(--red)}
+      .delta.flat{background:var(--surface-2);color:var(--muted)}
+      .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;margin-bottom:.8rem;flex-wrap:wrap}
+      .panel-head h3{font-size:1rem;font-weight:800}
+      .stack-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--surface-2)}
+      .stack-bar i{display:block;height:100%}
+      .seg-jasa{background:var(--accent)}
+      .seg-part{background:var(--green)}
+      .seg-baru{background:var(--accent)}
+      .seg-setia{background:var(--green)}
+      .bd-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:.9rem}
+      .bd-card{background:var(--surface-2);border-radius:10px;padding:.85rem .95rem;min-width:0}
+      .bd-card .bd-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.85rem;font-weight:700}
+      .bd-card .bd-top svg{width:16px;height:16px;stroke:currentColor;vertical-align:-3px;margin-right:.3rem}
+      .bd-card .bd-pct{color:var(--accent-dark);font-weight:800;white-space:nowrap}
+      .bd-card .bd-val{font-size:1.3rem;font-weight:800;margin-top:.3rem}
+      .bd-card .bd-sub{display:flex;justify-content:space-between;gap:.5rem;font-size:.78rem;color:var(--muted);margin-top:.25rem;flex-wrap:wrap}
+      .trend-row{display:grid;grid-template-columns:118px 1fr auto;gap:.8rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--line)}
+      .trend-row:last-child{border-bottom:0}
+      .trend-lbl{font-size:.82rem;font-weight:600;color:var(--muted)}
+      .trend-track{background:var(--surface-2);border-radius:99px;height:12px;overflow:hidden;min-width:0}
+      .trend-track i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+      .trend-track i.profit{background:var(--green)}
+      .trend-val{font-weight:800;font-size:.9rem;white-space:nowrap}
+
+      /* ---------- Strip Piutang (Halaman Servis) ---------- */
+      .piutang-strip{display:flex;gap:1.2rem;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--amber);border-radius:var(--radius);padding:.85rem 1.1rem;margin-bottom:1rem}
+      .piutang-strip .ps-lbl{display:block;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--amber)}
+      .piutang-strip .ps-val{font-size:1.02rem;font-weight:800}
+      .piutang-strip .spacer{flex:1}
+
+      @media (max-width:600px){
+        .grid-stats{grid-template-columns:1fr}
+        .bd-grid{grid-template-columns:1fr}
+        .trend-row{grid-template-columns:88px 1fr auto;gap:.55rem}
+        .dash-head h1{font-size:1.38rem}
+        .piutang-strip{gap:.7rem}
+        .piutang-strip .spacer{display:none}
+        .piutang-strip .btn{flex:1 1 100%}
+      }
+      @media (prefers-reduced-motion: reduce){
+        .period-tabs button{transition:none}
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
@@ -530,7 +589,10 @@ var ICON={
   wa:'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
   menu:'M4 6h16M4 12h16M4 18h16',
   x:'M18 6L6 18M6 6l12 12',
-  sync:'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6'
+  sync:'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6',
+  trend:'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',
+  users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  chart:'M3 3v18h18M8 17v-6M13 17V7M18 17v-3'
 };
 </script>
 
@@ -574,7 +636,8 @@ var state={
   pendingSync:0, lastAutoSync:'', autoSyncing:false,
   fServisQ:'', fServisBayar:'Semua', fServisKerja:'Semua',
   fInvQ:'', fInvKat:'Semua', fInvKritis:false,
-  fPmMetode:'Semua', fPgKat:'Semua'
+  fPmMetode:'Semua', fPgKat:'Semua',
+  dashPeriode:'mingguan', dashTrend:'omzet'
 };
 
 /* ---------- Penyimpanan di Perangkat (localStorage) ---------- */
@@ -669,16 +732,27 @@ var NAV=[
   {id:'pengeluaran',label:'Pengeluaran',icon:'moneyOut'},
   {id:'pengaturan',label:'Pengaturan',icon:'gear'}
 ];
-var TITLES={dashboard:'Dashboard',servis:'Servis / Order Kerja',inventaris:'Inventaris', 'stok-masuk':'Stok Masuk','stok-keluar':'Stok Keluar',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',pengaturan:'Pengaturan'};
+var NAV_GROUPS=[
+  {label:'Menu Utama',items:['dashboard','servis']},
+  {label:'Operasional',items:['inventaris','stok-masuk','stok-keluar']},
+  {label:'Keuangan',items:['pemasukan','pengeluaran']},
+  {label:'Pengaturan',items:['pengaturan']}
+];
+var TITLES={dashboard:'Ringkasan Bisnis',servis:'Servis / Order Kerja',inventaris:'Inventaris', 'stok-masuk':'Stok Masuk','stok-keluar':'Stok Keluar',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',pengaturan:'Pengaturan'};
 
 function render(){
   saveData();
   var root=document.getElementById('root');
   if(!state.loggedIn){ root.innerHTML=viewLogin(); bindLogin(); return; }
   var piutangCount=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';}).length;
-  var navHtml=NAV.map(function(n){
-    var pill=(n.id==='servis'&&piutangCount>0)?'<span class="pill">'+piutangCount+' piutang</span>':'';
-    return '<button class="nav-btn'+(state.view===n.id?' active':'')+'" data-nav="'+n.id+'">'+ic(ICON[n.icon])+esc(n.label)+pill+'</button>';
+  var navById={}; NAV.forEach(function(n){ navById[n.id]=n; });
+  var navHtml=NAV_GROUPS.map(function(g){
+    var items=g.items.map(function(id){
+      var n=navById[id]; if(!n) return '';
+      var pill=(n.id==='servis'&&piutangCount>0)?'<span class="pill">'+piutangCount+' piutang</span>':'';
+      return '<button class="nav-btn'+(state.view===n.id?' active':'')+'" data-nav="'+n.id+'">'+ic(ICON[n.icon])+esc(n.label)+pill+'</button>';
+    }).join('');
+    return '<div class="nav-label">'+esc(g.label)+'</div>'+items;
   }).join('');
   var modeBadge= (state.mode==='live'&&state.appsUrl)
     ? '<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(latestSyncStr()?' · Terakhir Sync '+esc(fmtSyncShort(latestSyncStr())):'')+'</span>'
@@ -687,7 +761,7 @@ function render(){
   '<div class="app">'+
     '<aside class="sidebar">'+
       '<div class="brand"><div class="mark">'+ic(ICON.wrench)+'</div><div><b>'+esc(state.bengkelNama)+'</b><span>Sistem Inventaris Bengkel</span></div></div>'+
-      '<div class="nav-label">Menu Utama</div>'+navHtml+
+      navHtml+
       '<div class="sidebar-foot">'+modeBadge+'</div>'+
     '</aside>'+
     '<div class="main">'+
@@ -699,7 +773,7 @@ function render(){
   '<div class="drawer-overlay" id="drawerOverlay"></div>'+
   '<aside class="drawer" id="drawer" aria-label="Menu navigasi">'+
     '<div class="brand"><div class="mark">'+ic(ICON.wrench)+'</div><div><b>'+esc(state.bengkelNama)+'</b><span>Sistem Inventaris Bengkel</span></div><button class="drawer-x" id="btnDrawerClose" type="button" aria-label="Tutup menu">'+ic(ICON.x)+'</button></div>'+
-    '<div class="nav-label">Menu Utama</div>'+navHtml+
+    navHtml+
     '<div class="sidebar-foot">'+modeBadge+'</div>'+
   '</aside>';
   var btns=root.querySelectorAll('[data-nav]');
@@ -783,44 +857,6 @@ function rpTickShort(v){
   if(a>=1000) return 'Rp '+(v/1000).toLocaleString('id-ID',{maximumFractionDigits:0})+' rb';
   return fmtRp(v);
 }
-/* Laba 6 bulan terakhir, dihitung dari Pemasukan & Pengeluaran asli. */
-function laba6Bulan(){
-  var arr=[], now=new Date();
-  for(var i=5;i>=0;i--){
-    var d=new Date(now.getFullYear(),now.getMonth()-i,1);
-    var key=d.getFullYear()+'-'+pad(d.getMonth()+1);
-    var inn=sumBy(DB.pemasukan,function(x){ return monthKey(x.tanggal)===key?x.jumlah:0; });
-    var out=sumBy(DB.pengeluaran,function(x){ return monthKey(x.tanggal)===key?x.jumlah:0; });
-    arr.push({key:key,label:d.toLocaleDateString('id-ID',{month:'short',year:'numeric'}),inn:inn,out:out,laba:inn-out});
-  }
-  return arr;
-}
-/* Part terlaris: jumlah keluar dari Stok Keluar (alasan Servis/Terjual).
-   Baris Stok Keluar alasan Servis lahir dari rincian servis, jadi
-   rincian servis hanya ditambahkan bila baris stok keluarnya belum
-   ada — supaya tidak terhitung ganda. */
-function partTerlaris(){
-  var map={};
-  function add(id,qty){ if(id) map[id]=(map[id]||0)+(qty||0); }
-  DB.stokKeluar.forEach(function(k){
-    if(k.status!=='Aktif') return;
-    if(k.alasan!=='Servis'&&k.alasan!=='Terjual') return;
-    add(k.barangId,+k.jumlah||0);
-  });
-  DB.servis.forEach(function(s){
-    if(s.status!=='Aktif'||!s.stokKeluarDone) return;
-    var sudahAda=DB.stokKeluar.some(function(k){ return k.servisKode===s.kode&&k.status==='Aktif'; });
-    if(sudahAda) return;
-    (s.parts||[]).forEach(function(p){ add(p.barangId,+p.qty||0); });
-  });
-  var arr=Object.keys(map).map(function(id){
-    var b=barangById(id);
-    return {id:id,nama:b?b.nama:id,satuan:b?b.satuan:'Pcs',jumlah:map[id]};
-  }).filter(function(x){ return x.jumlah>0; });
-  arr.sort(function(a,b){ return (b.jumlah-a.jumlah)||(a.nama<b.nama?-1:1); });
-  return arr.slice(0,5);
-}
-
 /* ---------- DataTables ---------- */
 var dtInstances={};
 function destroyDataTables(){
@@ -829,12 +865,12 @@ function destroyDataTables(){
 }
 /* Inisialisasi DataTables untuk satu tabel. Mengembalikan true bila
    berhasil; false bila CDN tidak termuat (tabel dibiarkan apa adanya). */
-function initDataTable(id){
+function initDataTable(id,extra){
   if(!(window.jQuery&&jQuery.fn&&jQuery.fn.DataTable)) return false;
   var el=document.getElementById(id); if(!el) return false;
   try{
     if(jQuery.fn.DataTable.isDataTable(el)) jQuery(el).DataTable().destroy();
-    dtInstances[id]=jQuery(el).DataTable({
+    var cfg={
       responsive:true,
       pageLength:10,
       lengthMenu:[10,25,50],
@@ -849,45 +885,205 @@ function initDataTable(id){
         emptyTable:'Tidak ada data',
         paginate:{previous:'Sebelumnya',next:'Berikutnya'}
       }
-    });
+    };
+    if(extra){ for(var k in extra) cfg[k]=extra[k]; }
+    dtInstances[id]=jQuery(el).DataTable(cfg);
     el.classList.add('dt-active');
     return true;
   }catch(e){ return false; }
 }
 
-/* ---------- Dashboard ---------- */
+/* ---------- Dashboard: Ringkasan Bisnis ---------- */
+/* Rentang periode terpilih + periode sebelumnya (untuk perbandingan).
+   Mingguan mulai hari Minggu. Semua angka dihitung dari data asli. */
+function periodRange(kind){
+  var now=new Date();
+  var y=now.getFullYear(), mo=now.getMonth(), da=now.getDate();
+  var start,end,prevStart,prevEnd,nama;
+  if(kind==='harian'){
+    start=new Date(y,mo,da); end=new Date(y,mo,da);
+    prevStart=new Date(y,mo,da-1); prevEnd=new Date(y,mo,da-1);
+    nama='Per Hari';
+  } else if(kind==='bulanan'){
+    start=new Date(y,mo,1); end=new Date(y,mo+1,0);
+    prevStart=new Date(y,mo-1,1); prevEnd=new Date(y,mo,0);
+    nama='Per Bulan';
+  } else if(kind==='tahunan'){
+    start=new Date(y,0,1); end=new Date(y,11,31);
+    prevStart=new Date(y-1,0,1); prevEnd=new Date(y-1,11,31);
+    nama='Per Tahun';
+  } else {
+    kind='mingguan';
+    var dow=now.getDay();
+    start=new Date(y,mo,da-dow); end=new Date(y,mo,da-dow+6);
+    prevStart=new Date(y,mo,da-dow-7); prevEnd=new Date(y,mo,da-dow-1);
+    nama='Per Minggu';
+  }
+  return {kind:kind,nama:nama,start:toISO(start),end:toISO(end),prevStart:toISO(prevStart),prevEnd:toISO(prevEnd)};
+}
+function hargaBeliPart(p){
+  var b=p&&p.barangId?barangById(p.barangId):null;
+  return b?(+b.hargaBeli||0):0;
+}
+/* Semua angka Ringkasan Bisnis untuk satu rentang tanggal.
+   Omzet = total tagihan servis Selesai + penjualan part langsung
+   (Pemasukan sumber "Penjualan Part"). Profit = omzet dikurangi
+   harga beli part yang terjual dikurangi pengeluaran periode itu. */
+function metricsForRange(sISO,eISO){
+  var m={omzetJasa:0,omzetPart:0,partCost:0,partItems:0,jasaNota:0,transaksi:0,pengeluaran:0,omzet:0,profit:0,rataNota:0,margin:0};
+  DB.servis.forEach(function(s){
+    if(s.status!=='Aktif') return;
+    var t=normalizeISODate(s.tanggal);
+    if(!t||t<sISO||t>eISO) return;
+    m.transaksi++;
+    if(s.statusKerja!=='Selesai') return;
+    var tj=totalJasa(s);
+    m.omzetJasa+=tj;
+    if(tj>0) m.jasaNota++;
+    m.omzetPart+=totalPart(s);
+    (s.parts||[]).forEach(function(p){
+      m.partItems+=(+p.qty||0);
+      m.partCost+=(+p.qty||0)*hargaBeliPart(p);
+    });
+  });
+  m.omzetPart+=sumBy(DB.pemasukan,function(x){ return (x.sumber==='Penjualan Part'&&x.tanggal>=sISO&&x.tanggal<=eISO)?x.jumlah:0; });
+  DB.stokKeluar.forEach(function(k){
+    if(k.status!=='Aktif'||k.alasan!=='Terjual') return;
+    if(k.tanggal<sISO||k.tanggal>eISO) return;
+    m.partItems+=(+k.jumlah||0);
+    m.partCost+=(+k.jumlah||0)*hargaBeliPart(k);
+  });
+  m.pengeluaran=sumBy(DB.pengeluaran,function(x){ return (x.tanggal>=sISO&&x.tanggal<=eISO)?x.jumlah:0; });
+  m.omzet=m.omzetJasa+m.omzetPart;
+  m.profit=m.omzet-m.partCost-m.pengeluaran;
+  m.rataNota=m.transaksi? m.omzet/m.transaksi : 0;
+  m.margin=m.omzet? (m.profit/m.omzet*100) : 0;
+  return m;
+}
+/* Chip perbandingan dengan periode sebelumnya: naik hijau, turun
+   merah. Bila periode sebelumnya kosong, tampilkan 0% netral. */
+function deltaChip(cur,prev){
+  if(!prev) return '<span class="delta flat">0%</span>';
+  var pct=(cur-prev)/Math.abs(prev)*100;
+  if(pct>0) return '<span class="delta up">↑ '+Math.abs(pct).toLocaleString('id-ID',{maximumFractionDigits:1})+'%</span>';
+  if(pct<0) return '<span class="delta down">↓ '+Math.abs(pct).toLocaleString('id-ID',{maximumFractionDigits:1})+'%</span>';
+  return '<span class="delta flat">0%</span>';
+}
+function pctTxt(v){ return v.toLocaleString('id-ID',{maximumFractionDigits:1})+'%'; }
+/* Pelanggan Baru: servis pertamanya jatuh pada periode ini dan baru
+   servis satu kali. Pelanggan Setia: pelanggan pada periode ini yang
+   sudah servis lebih dari satu kali, atau sudah pernah servis
+   sebelum periode ini. Keduanya dihitung dari nama pelanggan. */
+function metrikPelanggan(sISO,eISO){
+  var first={}, total={}, inP={};
+  DB.servis.forEach(function(s){
+    if(s.status!=='Aktif') return;
+    var key=(s.pelanggan||'').trim().toLowerCase(); if(!key) return;
+    var t=normalizeISODate(s.tanggal); if(!t) return;
+    total[key]=(total[key]||0)+1;
+    if(!first[key]||t<first[key]) first[key]=t;
+    if(t>=sISO&&t<=eISO) inP[key]=true;
+  });
+  var baru=0,setia=0;
+  Object.keys(inP).forEach(function(k){
+    if(first[k]>=sISO&&total[k]<=1) baru++; else setia++;
+  });
+  return {baru:baru,setia:setia,total:baru+setia};
+}
+/* Ember Trend Performa: Harian & Mingguan per hari dalam minggu
+   berjalan (7 hari), Bulanan per minggu, Tahunan per bulan. */
+function trendBuckets(kind){
+  var now=new Date(), y=now.getFullYear(), mo=now.getMonth();
+  var buckets=[];
+  function push(label,s,e){ var m=metricsForRange(toISO(s),toISO(e)); buckets.push({label:label,omzet:m.omzet,profit:m.profit,nota:m.transaksi}); }
+  if(kind==='bulanan'){
+    var lastDay=new Date(y,mo+1,0).getDate();
+    var names=['Minggu 1','Minggu 2','Minggu 3','Minggu 4','Minggu 5'];
+    for(var w=0;w<5;w++){
+      var ds=1+w*7; if(ds>lastDay) break;
+      var de=Math.min(ds+6,lastDay);
+      push(names[w]+' ('+ds+'–'+de+' '+now.toLocaleDateString('id-ID',{month:'short'})+')', new Date(y,mo,ds), new Date(y,mo,de));
+    }
+  } else if(kind==='tahunan'){
+    for(var i=0;i<12;i++){
+      push(new Date(y,i,1).toLocaleDateString('id-ID',{month:'short'}), new Date(y,i,1), new Date(y,i+1,0));
+    }
+  } else {
+    var sunday=new Date(y,mo,now.getDate()-now.getDay());
+    for(var j=0;j<7;j++){
+      var dd=new Date(sunday.getFullYear(),sunday.getMonth(),sunday.getDate()+j);
+      push(dd.toLocaleDateString('id-ID',{weekday:'short'})+' '+pad(dd.getDate())+'/'+pad(dd.getMonth()+1), dd, dd);
+    }
+  }
+  return buckets;
+}
+function statCardHtml(icon,label,value,chip,sub){
+  return '<div class="stat-card"><div class="stat-top"><span class="lbl">'+ic(ICON[icon])+esc(label)+'</span>'+chip+'</div><div class="val num">'+value+'</div><div class="sub">'+sub+'</div></div>';
+}
+
 function viewDashboard(){
-  var t=todayISO(), mk=thisMonth();
-  var pmToday=sumBy(DB.pemasukan,function(x){return x.tanggal===t?x.jumlah:0;});
-  var pgToday=sumBy(DB.pengeluaran,function(x){return x.tanggal===t?x.jumlah:0;});
-  var pmMonth=sumBy(DB.pemasukan,function(x){return monthKey(x.tanggal)===mk?x.jumlah:0;});
-  var pgMonth=sumBy(DB.pengeluaran,function(x){return monthKey(x.tanggal)===mk?x.jumlah:0;});
+  var pr=periodRange(state.dashPeriode);
+  var cur=metricsForRange(pr.start,pr.end);
+  var prev=metricsForRange(pr.prevStart,pr.prevEnd);
+  var mk=metrikPelanggan(pr.start,pr.end);
+
   var berjalan=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusKerja!=='Selesai';});
   var kritis=stokKritis().slice().sort(function(a,b){return a.stok-b.stok;});
   var piutang=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';});
   var piutangTotal=piutang.reduce(function(a,s){return a+totalServis(s);},0);
 
-  var days=[],maxV=1;
-  for(var i=6;i>=0;i--){ var iso=offISO(-i);
-    var vi=sumBy(DB.pemasukan,function(x){return x.tanggal===iso?x.jumlah:0;});
-    var vo=sumBy(DB.pengeluaran,function(x){return x.tanggal===iso?x.jumlah:0;});
-    days.push({iso:iso,in:vi,out:vo}); if(vi>maxV)maxV=vi; if(vo>maxV)maxV=vo;
-  }
-  var chart=days.map(function(d){
-    var hi=Math.max(2,Math.round(d.in/maxV*118)), ho=Math.max(2,Math.round(d.out/maxV*118));
-    return '<div class="day"><div class="bars"><div class="bar bar-in" style="height:'+hi+'px" title="Masuk '+fmtRp(d.in)+'"></div><div class="bar bar-out" style="height:'+ho+'px" title="Keluar '+fmtRp(d.out)+'"></div></div><div class="dlabel">'+fmtDayShort(d.iso)+'</div></div>';
-  }).join('');
-
-  var kritisHtml= kritis.length? kritis.map(function(b){
-    return '<div class="list-row"><div class="avatar-dot">'+esc(b.kode.slice(0,3))+'</div><div class="grow"><b>'+esc(b.nama)+'</b><div class="tiny muted">Rak '+esc(b.rak)+' · Minimum '+b.stokMin+' '+esc(b.satuan)+'</div></div><span class="badge '+'b-amber'+'">Stok '+b.stok+'</span></div>';
-  }).join('') : '<p class="muted small" style="margin:.4rem 0">'+(DB.barang.length? 'Semua stok aman, belum ada yang di bawah batas minimum.' : 'Belum ada barang di inventaris. Tambah barang pertama lewat halaman Inventaris.')+'</p>';
-
   var isEmptyAll= !DB.barang.length && !DB.servis.some(function(s){return s.status==='Aktif';}) && !DB.pemasukan.some(function(x){return x.status==='Aktif';}) && !DB.pengeluaran.some(function(x){return x.status==='Aktif';});
   var welcomeHtml= isEmptyAll? '<div class="empty" style="margin-bottom:1rem"><b>Selamat Datang di JPT Garage: Sistem Masih Kosong</b>Belum ada barang, servis, pemasukan, maupun pengeluaran. Mulai dengan menambah barang pertama di Inventaris, atau langsung buat servis pertama. Semua data yang kamu input tersimpan otomatis di perangkat ini. Pakai tombol <b>Servis Baru</b> di bawah, atau buka halaman Inventaris untuk menambah barang pertama.</div>' : '';
 
-  var berjalanHtml= berjalan.length? berjalan.map(function(s){
-    return '<div class="list-row"><div class="grow"><b>'+esc(s.pelanggan)+'</b> <span class="muted small">· '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+'</span><div class="tiny muted">'+esc(s.kode)+' · '+esc(s.keluhan)+'</div></div>'+badgeKerja(s.statusKerja)+'</div>';
-  }).join('') : '<p class="muted small" style="margin:.4rem 0">Tidak ada servis yang sedang berjalan.</p>';
+  var tabs=[['harian','Harian'],['mingguan','Mingguan'],['bulanan','Bulanan'],['tahunan','Tahunan']].map(function(t){
+    return '<button type="button" data-periode="'+t[0]+'" class="'+(state.dashPeriode===t[0]?'active':'')+'" aria-pressed="'+(state.dashPeriode===t[0])+'">'+t[1]+'</button>';
+  }).join('');
+  var headHtml='<div class="dash-head"><h1>Ringkasan Bisnis</h1><p>Analisis menyeluruh performa omzet, profit, transaksi, dan perbandingan antar periode</p></div>'+
+  '<div class="card dash-controls"><div class="dash-controls-row"><div class="period-tabs" role="group" aria-label="Pilih periode">'+tabs+'</div><div class="spacer"></div><button class="btn btn-ghost btn-sm" type="button" id="btnRefreshDash">'+ic(ICON.sync)+'Refresh</button></div>'+
+  '<div class="periode-line">Periode: <b>'+pr.nama+'</b> ('+fmtDate(pr.start)+' – '+fmtDate(pr.end)+')</div></div>';
+
+  var statsHtml='<div class="grid grid-stats" style="margin-top:1rem">'+
+    statCardHtml('moneyIn','Total Omzet',fmtRp(cur.omzet),deltaChip(cur.omzet,prev.omzet),'Lalu: '+fmtRp(prev.omzet))+
+    statCardHtml('trend','Total Profit',fmtRp(cur.profit),deltaChip(cur.profit,prev.profit),'Margin: '+pctTxt(cur.margin))+
+    statCardHtml('receipt','Total Transaksi',cur.transaksi+' Nota',deltaChip(cur.transaksi,prev.transaksi),'Lalu: '+prev.transaksi+' Nota')+
+    statCardHtml('chart','Rata-rata / Nota',fmtRp(cur.rataNota),deltaChip(cur.rataNota,prev.rataNota),'Lalu: '+fmtRp(prev.rataNota))+
+  '</div>';
+
+  var bdTotal=cur.omzetJasa+cur.omzetPart;
+  var pctJ=bdTotal? cur.omzetJasa/bdTotal*100 : 0;
+  var pctP=bdTotal? cur.omzetPart/bdTotal*100 : 0;
+  var partProfit=cur.omzetPart-cur.partCost;
+  var breakdownHtml='<div class="card"><div class="panel-head"><h3>Breakdown Pendapatan</h3><span class="small muted">Jasa vs Part</span></div>'+
+  '<div class="stack-bar" role="img" aria-label="Perbandingan pendapatan jasa dan part"><i class="seg-jasa" style="width:'+pctJ+'%"></i><i class="seg-part" style="width:'+pctP+'%"></i></div>'+
+  '<div class="bd-grid">'+
+    '<div class="bd-card"><div class="bd-top"><span>'+ic(ICON.wrench)+'Layanan / Jasa</span><span class="bd-pct">'+pctTxt(pctJ)+'</span></div><div class="bd-val num">'+fmtRp(cur.omzetJasa)+'</div><div class="bd-sub"><span>'+cur.jasaNota+' nota</span><span>Profit: '+fmtRp(cur.omzetJasa)+'</span></div></div>'+
+    '<div class="bd-card"><div class="bd-top"><span>'+ic(ICON.box)+'Part / Sparepart</span><span class="bd-pct">'+pctTxt(pctP)+'</span></div><div class="bd-val num">'+fmtRp(cur.omzetPart)+'</div><div class="bd-sub"><span>'+cur.partItems+' item</span><span>Profit: '+fmtRp(partProfit)+'</span></div></div>'+
+  '</div></div>';
+
+  var pctBaru=mk.total? mk.baru/mk.total*100 : 0;
+  var pctSetia=mk.total? mk.setia/mk.total*100 : 0;
+  var metrikHtml='<div class="card"><div class="panel-head"><h3>Metrik Pelanggan</h3><span class="small muted">Total: '+mk.total+' Orang</span></div>'+
+  '<div class="stack-bar" role="img" aria-label="Perbandingan pelanggan baru dan pelanggan setia"><i class="seg-baru" style="width:'+pctBaru+'%"></i><i class="seg-setia" style="width:'+pctSetia+'%"></i></div>'+
+  '<div class="bd-grid">'+
+    '<div class="bd-card"><div class="bd-top"><span>'+ic(ICON.users)+'Pelanggan Baru</span><span class="bd-pct">'+pctTxt(pctBaru)+'</span></div><div class="bd-val num">'+mk.baru+'</div><div class="bd-sub"><span>Pertama kali servis pada periode ini</span></div></div>'+
+    '<div class="bd-card"><div class="bd-top"><span>'+ic(ICON.users)+'Pelanggan Setia</span><span class="bd-pct">'+pctTxt(pctSetia)+'</span></div><div class="bd-val num">'+mk.setia+'</div><div class="bd-sub"><span>Sudah servis lebih dari 1 kali</span></div></div>'+
+  '</div></div>';
+
+  var buckets=trendBuckets(pr.kind);
+  var metric=state.dashTrend;
+  var maxV=0; buckets.forEach(function(b){ if(b[metric]>maxV) maxV=b[metric]; });
+  var trendFallback=buckets.map(function(b){
+    var v=b[metric];
+    var pct=maxV? Math.max(2,Math.round(v/maxV*100)) : 0;
+    var valTxt= metric==='nota'? (v+' Nota') : fmtRp(v);
+    return '<div class="trend-row"><span class="trend-lbl">'+esc(b.label)+'</span><div class="trend-track"><i class="'+(metric==='profit'?'profit':'')+'" style="width:'+pct+'%"></i></div><span class="trend-val num">'+valTxt+'</span></div>';
+  }).join('');
+  var trendTabs=[['omzet','Omzet'],['profit','Profit'],['nota','Nota']].map(function(t){
+    return '<button type="button" data-trend="'+t[0]+'" class="'+(metric===t[0]?'active':'')+'" aria-pressed="'+(metric===t[0])+'">'+t[1]+'</button>';
+  }).join('');
+  var trendHtml='<div class="card" style="margin-top:1rem"><div class="panel-head"><div><h3>Trend Performa</h3><div class="small muted">'+pr.nama+'</div></div><div class="period-tabs">'+trendTabs+'</div></div>'+
+  '<div class="chart-wrap" id="wrapChartTrend" hidden><canvas id="chartTrend" role="img" aria-label="Grafik trend performa periode terpilih"></canvas></div>'+
+  '<div id="fallbackChartTrend">'+trendFallback+'</div></div>';
 
   var piutangTop=piutang.slice(0,3);
   var piutangHtml= piutang.length? piutangTop.map(function(s){
@@ -907,57 +1103,20 @@ function viewDashboard(){
   }).join('')+(berjalan.length>5?'<div class="op-more">dan '+(berjalan.length-5)+' servis berjalan lain.</div>':'')
   : '<p class="muted small" style="margin:.4rem 0">Tidak ada servis yang sedang berjalan.</p>';
 
-  var kasRows=days.slice().reverse().map(function(d){
-    var net=d.in-d.out;
-    return '<div class="kas-ledger-row"><span class="ledger-date">'+fmtDayShort(d.iso)+'</span><span class="r num" style="color:var(--green)">'+fmtRp(d.in)+'</span><span class="r num" style="color:var(--red)">'+fmtRp(d.out)+'</span><span class="r num hide-m" style="color:'+(net>=0?'var(--green)':'var(--red)')+'">'+fmtRp(net)+'</span></div>';
-  }).join('');
-
-  /* Fallback grafik (dipakai bila Chart.js dari CDN gagal dimuat):
-     laba per bulan sebagai baris ledger dan part terlaris sebagai
-     daftar batang — semua angka tetap dari data asli. */
-  var bulan=laba6Bulan();
-  var labaFallback='<div class="ledger"><div class="kas-ledger-row kas-head"><span>Bulan</span><span class="r">Masuk</span><span class="r">Keluar</span><span class="r hide-m">Laba</span></div>'+
-    bulan.slice().reverse().map(function(m){
-      return '<div class="kas-ledger-row"><span class="ledger-date">'+esc(m.label)+'</span><span class="r num" style="color:var(--green)">'+fmtRp(m.inn)+'</span><span class="r num" style="color:var(--red)">'+fmtRp(m.out)+'</span><span class="r num hide-m" style="color:'+(m.laba>=0?'var(--green)':'var(--red)')+'">'+fmtRp(m.laba)+'</span></div>';
-    }).join('')+'</div>';
-  var topParts=partTerlaris();
-  var maxPart=topParts.length?topParts[0].jumlah:0;
-  var partFallback= topParts.length? topParts.map(function(p){
-    var pct=maxPart?Math.max(6,Math.round(p.jumlah/maxPart*100)):0;
-    return '<div class="list-row"><div class="grow"><b>'+esc(p.nama)+'</b><div style="background:var(--surface-2);border-radius:99px;height:8px;margin-top:.35rem;max-width:340px"><div style="background:var(--accent);height:8px;border-radius:99px;width:'+pct+'%"></div></div></div><b class="num">'+p.jumlah+' '+esc(p.satuan)+'</b></div>';
-  }).join('') : '<p class="muted small" style="margin:.4rem 0">Belum ada part yang terjual atau terpakai pada servis selesai.</p>';
-
-  return welcomeHtml+
-  '<div class="op-strip">'+
-    '<section class="op-panel op-panel-piutang"><h3>'+ic(ICON.clock)+'Piutang Harus Ditagih</h3><div class="big amber num">'+fmtRp(piutangTotal)+'</div><div class="tiny muted">'+piutang.length+' servis selesai dan sudah keluar nota, menunggu Transfer / QRIS / Tunai. Pemasukan tercatat saat pembayaran diterima.</div>'+piutangHtml+'</section>'+
-    '<section class="op-panel op-panel-stok"><h3>'+ic(ICON.alert)+'Stok Kritis: '+kritis.length+' Item</h3>'+kritisPanelHtml+'<button class="btn btn-ghost btn-sm" data-go="inventaris" style="margin-top:.6rem">Lihat Inventaris</button></section>'+
-    '<section class="op-panel op-panel-servis"><h3>'+ic(ICON.servis)+'Servis Berjalan: '+berjalan.length+'</h3>'+berjalanPanelHtml+'<button class="btn btn-ghost btn-sm" data-go="servis" style="margin-top:.6rem">Lihat Semua Servis</button></section>'+
-  '</div>'+
-
+  return welcomeHtml+headHtml+statsHtml+
+  '<div class="grid grid-2" style="margin-top:1rem">'+breakdownHtml+metrikHtml+'</div>'+
+  trendHtml+
   '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">'+
     '<button class="btn btn-primary" data-go="servis" data-new="1">'+ic(ICON.plus)+'Servis Baru</button>'+
     '<button class="btn btn-ghost" data-go="stok-masuk" data-new="1">'+ic(ICON.in)+'Catat Stok Masuk</button>'+
     '<button class="btn btn-ghost" data-go="pengeluaran" data-new="1">'+ic(ICON.moneyOut)+'Catat Pengeluaran</button>'+
   '</div>'+
-
-  syncCardHtml()+
-
-  '<div class="card chart-card"><h3>Arus Kas 7 Hari Terakhir</h3><p class="chart-sub">Pemasukan (hijau) dan Pengeluaran (merah) per hari, dari data asli.</p>'+
-  '<div class="chart-wrap" id="wrapChartArus" hidden><canvas id="chartArusKas" role="img" aria-label="Grafik batang arus kas 7 hari terakhir"></canvas></div>'+
-  '<div id="fallbackChartArus"><div class="chart">'+chart+'</div><div class="legend"><span><i style="background:var(--green)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div></div></div>'+
-
-  '<div class="charts-grid">'+
-  '<div class="card chart-card"><h3>Laba 6 Bulan Terakhir</h3><p class="chart-sub">Per bulan: Pemasukan, Pengeluaran, dan Laba (Pemasukan dikurangi Pengeluaran). Arahkan kursor atau sentuh batang untuk nilai lengkapnya.</p>'+
-  '<div class="chart-wrap" id="wrapChartLaba" hidden><canvas id="chartLaba" role="img" aria-label="Grafik laba 6 bulan terakhir"></canvas></div>'+
-  '<div id="fallbackChartLaba">'+labaFallback+'</div></div>'+
-  '<div class="card chart-card"><h3>Part Terlaris</h3><p class="chart-sub">5 part dengan jumlah terjual terbanyak dari Stok Keluar dan rincian servis.</p>'+
-  '<div class="chart-wrap" id="wrapChartPart" hidden><canvas id="chartPart" role="img" aria-label="Grafik part terlaris"></canvas></div>'+
-  '<div id="fallbackChartPart">'+partFallback+'</div></div>'+
+  '<div class="op-strip" style="margin-top:1rem">'+
+    '<section class="op-panel op-panel-piutang"><h3>'+ic(ICON.clock)+'Piutang Harus Ditagih</h3><div class="big amber num">'+fmtRp(piutangTotal)+'</div><div class="tiny muted">'+piutang.length+' servis selesai dan sudah keluar nota, menunggu Transfer / QRIS / Tunai. Pemasukan tercatat saat pembayaran diterima.</div>'+piutangHtml+'</section>'+
+    '<section class="op-panel op-panel-stok"><h3>'+ic(ICON.alert)+'Stok Kritis: '+kritis.length+' Item</h3>'+kritisPanelHtml+'<button class="btn btn-ghost btn-sm" data-go="inventaris" style="margin-top:.6rem">Lihat Inventaris</button></section>'+
+    '<section class="op-panel op-panel-servis"><h3>'+ic(ICON.servis)+'Servis Berjalan: '+berjalan.length+'</h3>'+berjalanPanelHtml+'<button class="btn btn-ghost btn-sm" data-go="servis" style="margin-top:.6rem">Lihat Semua Servis</button></section>'+
   '</div>'+
-
-  '<div class="section-head"><h3>Arus Kas 7 Hari Terakhir</h3><div class="spacer"></div><span class="small muted">Hari ini masuk <b class="num" style="color:var(--green)">'+fmtRp(pmToday)+'</b> · keluar <b class="num" style="color:var(--red)">'+fmtRp(pgToday)+'</b></span></div>'+
-  '<div class="ledger"><div class="kas-ledger-row kas-head"><span>Tanggal</span><span class="r">Masuk</span><span class="r">Keluar</span><span class="r hide-m">Selisih</span></div>'+kasRows+
-  '<div class="kas-ledger-row"><span class="ledger-date">Bulan Ini</span><span class="r num" style="color:var(--green)">'+fmtRp(pmMonth)+'</span><span class="r num" style="color:var(--red)">'+fmtRp(pgMonth)+'</span><span class="r num hide-m" style="color:'+(pmMonth-pgMonth>=0?'var(--green)':'var(--red)')+'">'+fmtRp(pmMonth-pgMonth)+'</span></div></div>';
+  syncCardHtml();
 }
 function bindDashboard(){
   var el=document.getElementById('view');
@@ -968,83 +1127,37 @@ function bindDashboard(){
   });});
   el.querySelectorAll('[data-lunas]').forEach(function(b){ b.addEventListener('click',function(){ openBayarModal(this.getAttribute('data-lunas')); }); });
   el.querySelectorAll('[data-sync]').forEach(function(b){ b.addEventListener('click',function(){ startSync(); }); });
-  initDashboardCharts();
+  el.querySelectorAll('[data-periode]').forEach(function(b){ b.addEventListener('click',function(){ state.dashPeriode=this.getAttribute('data-periode'); renderView(); }); });
+  el.querySelectorAll('[data-trend]').forEach(function(b){ b.addEventListener('click',function(){ state.dashTrend=this.getAttribute('data-trend'); renderView(); }); });
+  var rf=document.getElementById('btnRefreshDash');
+  if(rf) rf.addEventListener('click',function(){ render(); toast('Ringkasan diperbarui dari data terbaru.'); });
+  initTrendChart();
 }
-/* Gambar ulang ketiga grafik dari data terbaru. Dipanggil setiap
-   Dashboard dirender (tambah/ubah/hapus data, Tarik Data, Isi Data
-   Dummy, Hapus Semua Data semuanya lewat render()). Bila Chart.js
-   gagal dimuat dari CDN, fallback HTML yang sudah dirender dibiarkan
-   tampil dan fungsi ini berhenti tanpa error. */
-function initDashboardCharts(){
+/* Grafik Trend Performa memakai Chart.js bila CDN termuat; bila
+   tidak, baris batang HTML yang sudah dirender tetap tampil. */
+function initTrendChart(){
   if(!window.Chart) return;
+  var cv=document.getElementById('chartTrend');
+  if(!cv) return;
   var pal=chartPalette();
   try{ Chart.defaults.font.family='"Plus Jakarta Sans",system-ui,sans-serif'; Chart.defaults.color=pal.muted; }catch(e){}
-  function showChart(wrapId,fallbackId){
-    var w=document.getElementById(wrapId), f=document.getElementById(fallbackId);
-    if(w) w.hidden=false; if(f) f.style.display='none';
-  }
-  function rpTooltip(ctx){ return ' '+ctx.dataset.label+': '+fmtRp(ctx.parsed.y!=null?ctx.parsed.y:ctx.parsed.x); }
-  /* a. Arus Kas 7 Hari */
-  var cvArus=document.getElementById('chartArusKas');
-  if(cvArus){
-    var labels=[],din=[],dout=[];
-    for(var i=6;i>=0;i--){
-      var iso=offISO(-i);
-      labels.push(fmtDayShort(iso));
-      din.push(sumBy(DB.pemasukan,function(x){ return x.tanggal===iso?x.jumlah:0; }));
-      dout.push(sumBy(DB.pengeluaran,function(x){ return x.tanggal===iso?x.jumlah:0; }));
-    }
-    showChart('wrapChartArus','fallbackChartArus');
-    chartInstances.push(new Chart(cvArus.getContext('2d'),{
-      type:'bar',
-      data:{labels:labels,datasets:[
-        {label:'Pemasukan',data:din,backgroundColor:pal.green,borderRadius:4,maxBarThickness:26},
-        {label:'Pengeluaran',data:dout,backgroundColor:pal.red,borderRadius:4,maxBarThickness:26}
-      ]},
-      options:{responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{labels:{color:pal.muted,boxWidth:12}},
-          tooltip:{callbacks:{label:rpTooltip}}},
-        scales:{x:{grid:{color:pal.grid},ticks:{color:pal.muted}},
-          y:{beginAtZero:true,grid:{color:pal.grid},ticks:{color:pal.muted,callback:function(v){ return rpTickShort(v); }}}}}
-    }));
-  }
-  /* b. Laba 6 Bulan Terakhir */
-  var cvLaba=document.getElementById('chartLaba');
-  if(cvLaba){
-    var bl=laba6Bulan();
-    showChart('wrapChartLaba','fallbackChartLaba');
-    chartInstances.push(new Chart(cvLaba.getContext('2d'),{
-      type:'bar',
-      data:{labels:bl.map(function(m){return m.label;}),datasets:[
-        {label:'Pemasukan',data:bl.map(function(m){return m.inn;}),backgroundColor:pal.green,borderRadius:4,maxBarThickness:18},
-        {label:'Pengeluaran',data:bl.map(function(m){return m.out;}),backgroundColor:pal.red,borderRadius:4,maxBarThickness:18},
-        {label:'Laba',data:bl.map(function(m){return m.laba;}),backgroundColor:pal.amber,borderRadius:4,maxBarThickness:18}
-      ]},
-      options:{responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{labels:{color:pal.muted,boxWidth:12}},
-          tooltip:{callbacks:{label:rpTooltip,
-            footer:function(items){ var m=bl[items[0].dataIndex]; return 'Laba bulan ini: '+fmtRp(m.laba); }}}},
-        scales:{x:{grid:{color:pal.grid},ticks:{color:pal.muted,maxRotation:45}},
-          y:{beginAtZero:true,grid:{color:pal.grid},ticks:{color:pal.muted,callback:function(v){ return rpTickShort(v); }}}}}
-    }));
-  }
-  /* c. Part Terlaris (batang horizontal) */
-  var cvPart=document.getElementById('chartPart');
-  var tp=partTerlaris();
-  if(cvPart&&tp.length){
-    showChart('wrapChartPart','fallbackChartPart');
-    chartInstances.push(new Chart(cvPart.getContext('2d'),{
-      type:'bar',
-      data:{labels:tp.map(function(p){return p.nama;}),datasets:[
-        {label:'Jumlah Terjual',data:tp.map(function(p){return p.jumlah;}),backgroundColor:pal.red,borderRadius:4,maxBarThickness:26}
-      ]},
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{display:false},
-          tooltip:{callbacks:{label:function(ctx){ return ' Jumlah terjual: '+ctx.parsed.x+' '+tp[ctx.dataIndex].satuan; }}}},
-        scales:{x:{beginAtZero:true,grid:{color:pal.grid},ticks:{color:pal.muted,stepSize:1,precision:0}},
-          y:{grid:{display:false},ticks:{color:pal.ink}}}}
-    }));
-  }
+  var pr=periodRange(state.dashPeriode);
+  var buckets=trendBuckets(pr.kind);
+  var metric=state.dashTrend;
+  var labels={omzet:'Omzet',profit:'Profit',nota:'Jumlah Nota'};
+  var w=document.getElementById('wrapChartTrend'), f=document.getElementById('fallbackChartTrend');
+  if(w) w.hidden=false; if(f) f.style.display='none';
+  chartInstances.push(new Chart(cv.getContext('2d'),{
+    type:'bar',
+    data:{labels:buckets.map(function(b){return b.label;}),datasets:[
+      {label:labels[metric],data:buckets.map(function(b){return b[metric];}),backgroundColor:metric==='profit'?pal.green:pal.red,borderRadius:4,maxBarThickness:22}
+    ]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:function(ctx){ return metric==='nota'? ' Jumlah Nota: '+ctx.parsed.x : ' '+labels[metric]+': '+fmtRp(ctx.parsed.x); }}}},
+      scales:{x:{beginAtZero:true,grid:{color:pal.grid},ticks:{color:pal.muted,precision:0,callback:function(v){ return metric==='nota'? v : rpTickShort(v); }}},
+        y:{grid:{display:false},ticks:{color:pal.ink}}}}
+  }));
 }
 </script>
 
@@ -1073,8 +1186,17 @@ function confirmDangerModal(title,msg,btnLabel,onOk){ confirmModal(title,msg,btn
 /* ============================================================
    SERVIS / ORDER KERJA
    ============================================================ */
+/* Umur piutang dalam hari, dihitung dari tanggal servis ke hari ini. */
+function umurHari(iso){
+  var d=parseAnyDate(iso); if(!d) return 0;
+  var now=new Date();
+  var a=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  var b=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.max(0,Math.round((b.getTime()-a.getTime())/86400000));
+}
 function viewServis(){
-  var q=state.fServisQ.toLowerCase();
+  var dtOk=!!(window.jQuery&&window.jQuery.fn&&window.jQuery.fn.DataTable);
+  var q=dtOk?'':state.fServisQ.toLowerCase();
   var list=DB.servis.filter(function(s){
     if(s.status!=='Aktif') return false;
     if(state.fServisBayar!=='Semua'&&s.statusBayar!==state.fServisBayar) return false;
@@ -1083,44 +1205,84 @@ function viewServis(){
     return true;
   }).slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
 
+  /* Strip Piutang: supaya servis Selesai yang lupa ditandai Lunas
+     tidak menumpuk tanpa terlihat. */
+  var piutang=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';});
+  var piutangTotal=piutang.reduce(function(a,s){return a+totalServis(s);},0);
+  var tertua=null, tertuaHari=0;
+  piutang.forEach(function(s){ var h=umurHari(s.tanggal); if(!tertua||h>tertuaHari){ tertua=s; tertuaHari=h; } });
+  var hanyaBelum=state.fServisBayar==='Belum Lunas';
+  var stripHtml='<div class="piutang-strip">'+
+    '<div><span class="ps-lbl">Total Piutang</span><span class="ps-val num">'+piutang.length+' servis · '+fmtRp(piutangTotal)+'</span></div>'+
+    '<div><span class="ps-lbl">Piutang Tertua</span><span class="ps-val">'+(tertua? tertuaHari+' hari · '+esc(tertua.kode)+' ('+esc(tertua.pelanggan)+')' : 'Tidak ada')+'</span></div>'+
+    '<div class="spacer"></div>'+
+    '<button class="btn btn-ghost toggle-btn" type="button" id="tglPiutang" aria-pressed="'+hanyaBelum+'">Hanya Belum Lunas</button>'+
+  '</div>';
+
   var rows=list.map(function(s){
-    var acts='<button class="btn btn-ghost btn-sm" data-nota="'+s.kode+'">Nota</button><button class="btn btn-wa btn-sm" data-wa="'+s.kode+'">'+ic(ICON.wa)+'<span class="wa-full">Kirim Nota via WhatsApp</span><span class="wa-short">Kirim WA</span></button><button class="btn btn-ghost btn-sm" data-edit="'+s.kode+'">Ubah</button>';
+    var umur=umurHari(s.tanggal);
+    var ageMark='';
+    if(s.statusBayar!=='Lunas'){
+      if(umur>30) ageMark=' <span class="badge b-red">30+ hari</span>';
+      else if(umur>7) ageMark=' <span class="badge b-amber">7+ hari</span>';
+    }
+    var acts='<button class="btn btn-ghost btn-sm" data-nota="'+s.kode+'">Nota</button><button class="btn btn-wa btn-sm" data-wa="'+s.kode+'">'+ic(ICON.wa)+'Kirim WA</button><button class="btn btn-ghost btn-sm" data-edit="'+s.kode+'">Ubah</button>';
     if(s.statusKerja!=='Selesai') acts+='<button class="btn btn-ghost btn-sm" data-selesai="'+s.kode+'">Tandai Selesai</button>';
     if(s.statusBayar!=='Lunas') acts+='<button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button>';
     acts+='<button class="btn btn-danger-ghost btn-sm" data-batal="'+s.kode+'">Batalkan</button>';
-    var rail= s.statusKerja==='Selesai'?'rail-selesai':(s.statusKerja==='Dikerjakan'?'rail-dikerjakan':(s.statusKerja==='Menunggu Part'?'rail-menunggu':'rail-masuk'));
-    return '<article class="ticket '+rail+'">'+
-    '<div class="ticket-top"><span class="kode">'+esc(s.kode)+'</span><span class="tgl">'+fmtDate(s.tanggal)+'</span><span class="spacer"></span>'+badgeKerja(s.statusKerja)+' '+badgeBayar(s.statusBayar)+(s.statusBayar==='Lunas'?'<span class="tiny muted">'+esc(s.metodeBayar)+(s.tanggalLunas?' · Lunas '+fmtDate(s.tanggalLunas):'')+'</span>':'')+'</div>'+
-    '<div class="ticket-main"><div class="grow"><div class="ticket-who">'+esc(s.pelanggan)+' <span>· '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+'</span></div>'+
-    '<div class="ticket-keluhan">'+esc(s.keluhan)+'</div><div class="ticket-meta">Mekanik: '+esc(s.mekanik)+'</div></div>'+
-    '<div class="ticket-total"><div class="lbl">Total Tagihan</div><div class="amt num">'+fmtRp(totalServis(s))+'</div></div></div>'+
-    '<div class="ticket-actions">'+acts+'</div></article>';
+    return '<tr><td data-label="Kode" data-order="'+esc(s.kode)+'"><b>'+esc(s.kode)+'</b></td>'+
+    '<td data-label="Tanggal" data-order="'+esc(normalizeISODate(s.tanggal))+'">'+fmtDate(s.tanggal)+'</td>'+
+    '<td data-label="Pelanggan"><b>'+esc(s.pelanggan)+'</b>'+(s.noHp?'<br><span class="tiny muted">'+esc(s.noHp)+'</span>':'')+'</td>'+
+    '<td data-label="Motor / No Polisi">'+esc(s.kendaraan)+'<br><span class="tiny muted">'+esc(s.noPolisi)+'</span></td>'+
+    '<td data-label="Keluhan">'+esc(s.keluhan)+'</td>'+
+    '<td data-label="Mekanik">'+esc(s.mekanik)+'</td>'+
+    '<td data-label="Status Kerja">'+badgeKerja(s.statusKerja)+'</td>'+
+    '<td data-label="Total Tagihan" class="money num" data-order="'+totalServis(s)+'">'+fmtRp(totalServis(s))+'</td>'+
+    '<td data-label="Status Bayar">'+badgeBayar(s.statusBayar)+ageMark+(s.statusBayar==='Lunas'?'<br><span class="tiny muted">'+esc(s.metodeBayar)+(s.tanggalLunas?' · Lunas '+fmtDate(s.tanggalLunas):'')+'</span>':'')+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions">'+acts+'</div></td></tr>';
   }).join('');
 
   var adaServis=DB.servis.some(function(s){return s.status==='Aktif';});
   var body= list.length
-    ? '<div class="ticket-list">'+rows+'</div>'
+    ? '<div class="table-wrap"><table class="resp dt-table" id="dtServis"><thead><tr><th>Kode</th><th>Tanggal</th><th>Pelanggan</th><th>Motor / No Polisi</th><th>Keluhan</th><th>Mekanik</th><th>Status Kerja</th><th class="money">Total Tagihan</th><th>Status Bayar</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(adaServis?'Tidak ada servis yang cocok dengan saringan':'Belum ada servis sama sekali')+'</b>'+(adaServis?'Coba ubah kata pencarian atau saringan di atas.':'Buat servis pertama untuk pelanggan yang datang hari ini: jasa, part, stok, dan tagihan tercatat dari satu formulir ini. Tekan tombol <b>Servis Baru</b> di kanan atas.')+'</div>';
 
   return '<div class="toolbar"><div class="grow"><label for="qServis">Cari Servis</label><input id="qServis" placeholder="Nama pelanggan, nomor polisi, atau kode servis…" value="'+esc(state.fServisQ)+'" /></div>'+
   '<div><label for="fBayar">Status Bayar</label><select id="fBayar"><option'+(state.fServisBayar==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisBayar==='Belum Lunas'?' selected':'')+'>Belum Lunas</option><option'+(state.fServisBayar==='Lunas'?' selected':'')+'>Lunas</option></select></div>'+
   '<div><label for="fKerja">Status Kerja</label><select id="fKerja"><option'+(state.fServisKerja==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisKerja==='Masuk'?' selected':'')+'>Masuk</option><option'+(state.fServisKerja==='Dikerjakan'?' selected':'')+'>Dikerjakan</option><option'+(state.fServisKerja==='Menunggu Part'?' selected':'')+'>Menunggu Part</option><option'+(state.fServisKerja==='Selesai'?' selected':'')+'>Selesai</option></select></div>'+
   '<button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Servis Baru</button></div>'+
-  '<p class="small muted" style="margin:.9rem 0">Alurnya: nota keluar saat servis selesai (status <b>Belum Lunas</b>), pelanggan membayar lewat Transfer / QRIS / Tunai, lalu klik <b>Tandai Lunas</b>, saat itulah Pemasukan tercatat dan stok part terpotong otomatis saat status menjadi Selesai.</p>'+body;
+  '<p class="small muted" style="margin:.9rem 0">Alurnya: nota keluar saat servis selesai (status <b>Belum Lunas</b>), pelanggan membayar lewat Transfer / QRIS / Tunai, lalu klik <b>Tandai Lunas</b>, saat itulah Pemasukan tercatat dan stok part terpotong otomatis saat status menjadi Selesai.</p>'+
+  stripHtml+body;
 }
 function bindServis(){
   var el=document.getElementById('view');
-  document.getElementById('btnNew').addEventListener('click',function(){ openServisForm(null); });
-  var b2=document.getElementById('btnNew2'); if(b2) b2.addEventListener('click',function(){ openServisForm(null); });
-  document.getElementById('qServis').addEventListener('input',function(){ state.fServisQ=this.value; var v=document.getElementById('view'); var pos=this.selectionStart; v.innerHTML=viewServis(); bindServis(); var nq=document.getElementById('qServis'); nq.focus(); nq.setSelectionRange(pos,pos); });
-  document.getElementById('fBayar').addEventListener('change',function(){ state.fServisBayar=this.value; renderView(); });
-  document.getElementById('fKerja').addEventListener('change',function(){ state.fServisKerja=this.value; renderView(); });
-  el.querySelectorAll('[data-edit]').forEach(function(b){ b.addEventListener('click',function(){ openServisForm(servisByKode(this.getAttribute('data-edit'))); }); });
-  el.querySelectorAll('[data-nota]').forEach(function(b){ b.addEventListener('click',function(){ openNota(this.getAttribute('data-nota')); }); });
-  el.querySelectorAll('[data-wa]').forEach(function(b){ b.addEventListener('click',function(){ kirimNotaWa(this.getAttribute('data-wa')); }); });
-  el.querySelectorAll('[data-lunas]').forEach(function(b){ b.addEventListener('click',function(){ openBayarModal(this.getAttribute('data-lunas')); }); });
-  el.querySelectorAll('[data-selesai]').forEach(function(b){ b.addEventListener('click',function(){ tandaiSelesai(this.getAttribute('data-selesai')); }); });
-  el.querySelectorAll('[data-batal]').forEach(function(b){ b.addEventListener('click',function(){ batalkanServis(this.getAttribute('data-batal')); }); });
+  var nb=document.getElementById('btnNew'); if(nb) nb.addEventListener('click',function(){ openServisForm(null); });
+  var q=document.getElementById('qServis');
+  if(q) q.addEventListener('input',function(){ state.fServisQ=this.value; var pos=this.selectionStart; el.innerHTML=viewServis(); bindServis(); var nq=document.getElementById('qServis'); if(nq){ nq.focus(); try{ nq.setSelectionRange(pos,pos); }catch(e){} } });
+  var fb=document.getElementById('fBayar'); if(fb) fb.addEventListener('change',function(){ state.fServisBayar=this.value; renderView(); });
+  var fk=document.getElementById('fKerja'); if(fk) fk.addEventListener('change',function(){ state.fServisKerja=this.value; renderView(); });
+  var tp=document.getElementById('tglPiutang'); if(tp) tp.addEventListener('click',function(){ state.fServisBayar=(state.fServisBayar==='Belum Lunas')?'Semua':'Belum Lunas'; renderView(); });
+  /* Aksi baris tabel lewat delegasi klik pada #view: tetap bekerja
+     walau DataTables memindah baris ke paging lain atau mengembang
+     baris anak (Responsive) yang mengkloning isi sel. */
+  if(el._srvAct) el.removeEventListener('click',el._srvAct);
+  el._srvAct=function(ev){
+    var t=ev.target&&ev.target.closest? ev.target.closest('[data-nota],[data-wa],[data-edit],[data-lunas],[data-selesai],[data-batal]') : null;
+    if(!t||!el.contains(t)) return;
+    if(t.hasAttribute('data-nota')) openNota(t.getAttribute('data-nota'));
+    else if(t.hasAttribute('data-wa')) kirimNotaWa(t.getAttribute('data-wa'));
+    else if(t.hasAttribute('data-edit')) openServisForm(servisByKode(t.getAttribute('data-edit')));
+    else if(t.hasAttribute('data-lunas')) openBayarModal(t.getAttribute('data-lunas'));
+    else if(t.hasAttribute('data-selesai')) tandaiSelesai(t.getAttribute('data-selesai'));
+    else if(t.hasAttribute('data-batal')) batalkanServis(t.getAttribute('data-batal'));
+  };
+  el.addEventListener('click',el._srvAct);
+  /* DataTables aktif: kotak Cari DataTables menggantikan kotak cari
+     manual; saringan Status Bayar / Status Kerja tetap di atas. */
+  if(initDataTable('dtServis',{order:[[1,'desc']],columnDefs:[{orderable:false,targets:9}]})){
+    var qWrap=q&&q.closest?q.closest('.grow'):null;
+    if(qWrap) qWrap.style.display='none';
+  }
 }
 
 /* Terapkan dampak stok saat servis menjadi Selesai. Return pesan error atau ''. */
