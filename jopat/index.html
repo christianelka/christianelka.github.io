@@ -426,7 +426,7 @@ function render(){
     '<aside class="sidebar">'+
       '<div class="brand"><div class="mark">'+ic(ICON.wrench)+'</div><div><b>'+esc(state.bengkelNama)+'</b><span>Sistem Inventaris Bengkel</span></div></div>'+
       '<div class="nav-label">Menu Utama</div>'+navHtml+
-      '<div class="sidebar-foot">'+modeBadge+'<div style="margin-top:.55rem">Pemakai: Pemilik dan Istri Pemilik<br>Satu PIN bersama</div></div>'+
+      '<div class="sidebar-foot">'+modeBadge+'</div>'+
     '</aside>'+
     '<div class="main">'+
       '<header class="topbar"><h2>'+esc(TITLES[state.view])+'</h2><div class="spacer"></div>'+modeBadge+
@@ -465,7 +465,7 @@ function viewLogin(){
     '<input class="pin-input" id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••" />'+
     '<div class="login-err" id="loginErr">PIN salah. Coba lagi ya.</div>'+
     '<div style="margin-top:1rem"><button class="btn btn-primary btn-block" type="submit">Masuk ke Sistem</button></div></form>'+
-    '<div class="login-note">Pengaman sederhana untuk pemakai berdua (pemilik dan istri pemilik). Data tersimpan di perangkat ini, dan bisa disambungkan ke Google Sheets lewat halaman Pengaturan.</div>'+
+    '<div class="login-note">Pengaman sederhana berupa PIN bersama. Data tersimpan di perangkat ini, dan bisa disambungkan ke Google Sheets lewat halaman Pengaturan.</div>'+
   '</div></div>';
 }
 function bindLogin(){
@@ -1202,7 +1202,7 @@ function viewPengaturan(){
 
   '<div><div class="card"><h3>Profil dan Keamanan</h3>'+
   '<form id="profilForm"><div class="form-grid"><div class="full"><label for="pNama">Nama Bengkel</label><input id="pNama" value="'+esc(state.bengkelNama)+'"></div>'+
-  '<div><label for="pPin">PIN Masuk Baru</label><input id="pPin" inputmode="numeric" maxlength="8" placeholder="Kosongkan bila tidak diganti"><div class="field-note">PIN bersama untuk pemilik dan istri pemilik. Pengaman sederhana, bukan pengaman tingkat bank.</div></div>'+
+  '<div><label for="pPin">PIN Masuk Baru</label><input id="pPin" inputmode="numeric" maxlength="8" placeholder="Kosongkan bila tidak diganti"><div class="field-note">PIN bersama. Pengaman sederhana, bukan pengaman tingkat bank.</div></div>'+
   '<div><label>Mekanik Terdaftar</label><div style="padding-top:.35rem">'+MEKANIK.map(function(m){return '<span class="badge b-grey" style="margin-right:.3rem">'+esc(m)+'</span>';}).join('')+'</div></div></div>'+
   '<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" type="submit">Simpan Profil</button></div></form></div>'+
 
