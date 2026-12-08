@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Sistem Inventaris Bengkel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#F3F4F1; --surface:#FFFFFF; --surface-2:#EBEDE8; --ink:#14181B; --muted:#5C6670;
+        --line:#DCE0DA; --accent:#E8710A; --accent-dark:#C25E06; --accent-soft:#FDEEDD;
+        --green:#177245; --green-bg:#E4F4EA; --red:#B3261E; --red-bg:#FBEAE8;
+        --amber:#9A6206; --amber-bg:#FBF0D3; --blue:#1D4ED8; --blue-bg:#E7EEFC;
+        --sidebar:#16191C; --sidebar-ink:#E9ECEA; --sidebar-muted:#9aa3ab;
+        --shadow:0 10px 30px rgba(20,24,27,.10);
+        --radius:14px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0F1214; --surface:#1A1F22; --surface-2:#23292D; --ink:#EDF0EE; --muted:#9AA5AD;
+          --line:#2E363B; --accent:#F07F1E; --accent-dark:#F07F1E; --accent-soft:#3A2A18;
+          --green:#4CC07E; --green-bg:#173325; --red:#F08A84; --red-bg:#3A1F1D;
+          --amber:#E5B95C; --amber-bg:#38300F; --blue:#8FB0F5; --blue-bg:#1E2C4D;
+          --sidebar:#0B0E10; --sidebar-ink:#EDF0EE; --sidebar-muted:#8b959d;
+          --shadow:0 10px 30px rgba(0,0,0,.45);
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+      h1,h2,h3{margin:0;line-height:1.2}
+      button{font-family:inherit;cursor:pointer}
+      input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:.55rem .7rem;width:100%}
+      input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+      label{display:block;font-size:.8rem;font-weight:700;margin-bottom:.3rem}
+      .num{font-variant-numeric:tabular-nums}
+
+      /* ---------- Login ---------- */
+      .login-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:radial-gradient(900px 500px at 85% -10%,rgba(232,113,10,.20),transparent 60%),var(--bg)}
+      .login-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:2rem 1.75rem;max-width:400px;width:100%}
+      .login-mark{width:56px;height:56px;border-radius:16px;background:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:1rem}
+      .login-mark svg{width:30px;height:30px;stroke:#fff}
+      .login-card h1{font-size:1.45rem;font-weight:800;letter-spacing:-.01em}
+      .login-card p.sub{color:var(--muted);margin:.4rem 0 1.25rem}
+      .pin-input{font-size:1.5rem;letter-spacing:.55em;text-align:center;font-weight:800;padding:.7rem}
+      .hint-chip{display:inline-flex;align-items:center;gap:.4rem;background:var(--accent-soft);color:var(--accent-dark);border-radius:999px;padding:.35rem .8rem;font-size:.8rem;font-weight:700;margin-top:1rem}
+      @media (prefers-color-scheme: dark){.hint-chip{color:var(--accent)}}
+      .login-err{display:none;background:var(--red-bg);color:var(--red);border-radius:10px;padding:.6rem .8rem;font-size:.88rem;font-weight:600;margin-top:.8rem}
+      .login-err.show{display:block}
+      .login-note{margin-top:1.4rem;padding-top:1rem;border-top:1px dashed var(--line);color:var(--muted);font-size:.82rem}
+
+      /* ---------- App shell ---------- */
+      .app{display:grid;grid-template-columns:248px 1fr;min-height:100dvh}
+      .sidebar{background:var(--sidebar);color:var(--sidebar-ink);padding:1.25rem .9rem;display:flex;flex-direction:column;gap:.25rem;position:sticky;top:0;height:100dvh;overflow-y:auto}
+      .brand{display:flex;align-items:center;gap:.65rem;padding:.2rem .5rem 1.1rem}
+      .brand .mark{width:38px;height:38px;border-radius:11px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+      .brand .mark svg{width:21px;height:21px;stroke:#fff}
+      .brand b{font-size:.98rem;line-height:1.15;display:block}
+      .brand span{font-size:.72rem;color:var(--sidebar-muted)}
+      .nav-label{font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sidebar-muted);padding:.8rem .6rem .3rem}
+      .nav-btn{display:flex;align-items:center;gap:.65rem;width:100%;text-align:left;background:transparent;border:0;color:var(--sidebar-ink);border-radius:10px;padding:.6rem .65rem;font-size:.93rem;font-weight:600;min-height:2.75rem}
+      .nav-btn svg{width:19px;height:19px;stroke:currentColor;flex:none;opacity:.85}
+      .nav-btn:hover{background:rgba(255,255,255,.07)}
+      .nav-btn.active{background:var(--accent);color:#fff}
+      .nav-btn .pill{margin-left:auto;background:var(--red);color:#fff;font-size:.68rem;font-weight:800;border-radius:999px;padding:.08rem .45rem}
+      .nav-btn.active .pill{background:#fff;color:var(--accent-dark)}
+      .sidebar-foot{margin-top:auto;padding:.9rem .6rem .2rem;border-top:1px solid rgba(255,255,255,.12);font-size:.78rem;color:var(--sidebar-muted)}
+      .mode-badge{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.22rem .65rem;font-size:.72rem;font-weight:800}
+      .mode-demo{background:var(--amber-bg);color:var(--amber)}
+      .mode-live{background:var(--green-bg);color:var(--green)}
+      .mode-badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+      .main{min-width:0;display:flex;flex-direction:column}
+      .topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:.8rem 1.4rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+      .topbar h2{font-size:1.25rem;font-weight:800}
+      .topbar .spacer{flex:1}
+      .content{padding:1.4rem;max-width:1180px;width:100%;margin:0 auto}
+      .mobile-nav{display:none}
+
+      /* ---------- Generic components ---------- */
+      .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border-radius:11px;border:1.5px solid transparent;font-weight:700;font-size:.92rem;padding:.55rem 1.05rem;min-height:2.75rem;text-decoration:none}
+      .btn svg{width:17px;height:17px;stroke:currentColor}
+      .btn-primary{background:var(--accent);color:#fff}
+      .btn-primary:hover{background:var(--accent-dark)}
+      .btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
+      .btn-ghost:hover{border-color:var(--accent);color:var(--accent-dark)}
+      .btn-danger-ghost{background:var(--surface);border-color:var(--line);color:var(--red)}
+      .btn-sm{min-height:2.4rem;padding:.35rem .75rem;font-size:.85rem;border-radius:9px}
+      .btn-block{width:100%}
+      .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.15rem 1.25rem}
+      .card h3{font-size:1rem;font-weight:800}
+      .grid{display:grid;gap:1rem}
+      .grid-2{grid-template-columns:repeat(2,1fr)}
+      .grid-stats{grid-template-columns:repeat(4,1fr)}
+      .stat-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.05rem 1.15rem}
+      .stat-card .lbl{font-size:.78rem;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:.45rem}
+      .stat-card .lbl svg{width:16px;height:16px;stroke:currentColor}
+      .stat-card .val{font-size:1.5rem;font-weight:800;margin-top:.25rem;letter-spacing:-.01em}
+      .stat-card .sub{font-size:.8rem;color:var(--muted);margin-top:.1rem}
+      .val.green{color:var(--green)} .val.red{color:var(--red)} .val.orange{color:var(--accent-dark)}
+      @media (prefers-color-scheme: dark){.val.orange{color:var(--accent)}}
+      .section-head{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1.6rem 0 .8rem}
+      .section-head h3{font-size:1.05rem;font-weight:800}
+      .section-head .spacer{flex:1}
+      .toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}
+      .toolbar .grow{flex:1;min-width:180px}
+      .toolbar select{width:auto;min-width:150px}
+      .badge{display:inline-flex;align-items:center;gap:.3rem;border-radius:999px;padding:.16rem .6rem;font-size:.74rem;font-weight:800;white-space:nowrap}
+      .b-green{background:var(--green-bg);color:var(--green)}
+      .b-red{background:var(--red-bg);color:var(--red)}
+      .b-amber{background:var(--amber-bg);color:var(--amber)}
+      .b-blue{background:var(--blue-bg);color:var(--blue)}
+      .b-grey{background:var(--surface-2);color:var(--muted)}
+      .b-orange{background:var(--accent-soft);color:var(--accent-dark)}
+      @media (prefers-color-scheme: dark){.b-orange{color:var(--accent)}}
+      .muted{color:var(--muted)} .small{font-size:.85rem} .tiny{font-size:.78rem}
+      .empty{border:1.5px dashed var(--line);border-radius:var(--radius);padding:2rem 1.25rem;text-align:center;color:var(--muted);background:var(--surface)}
+      .empty b{color:var(--ink);display:block;font-size:1rem;margin-bottom:.25rem}
+
+      table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+      th{ text-align:left;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:.7rem .9rem;background:var(--surface-2);border-bottom:1px solid var(--line)}
+      td{padding:.75rem .9rem;border-bottom:1px solid var(--line);vertical-align:top;font-size:.92rem}
+      tr:last-child td{border-bottom:0}
+      td.money,th.money{text-align:right;font-weight:700;white-space:nowrap}
+      .row-actions{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+      .table-wrap{overflow-x:auto;border-radius:var(--radius)}
+      .table-wrap table{border:0}
+
+      .list-row{display:flex;align-items:center;gap:.8rem;padding:.7rem 0;border-bottom:1px solid var(--line)}
+      .list-row:last-child{border-bottom:0}
+      .list-row .grow{flex:1;min-width:0}
+      .avatar-dot{width:38px;height:38px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex:none;font-weight:800;font-size:.8rem;color:var(--muted)}
+
+      /* Chart */
+      .chart{display:flex;align-items:flex-end;gap:.5rem;height:170px;padding-top:.5rem}
+      .chart .day{flex:1;display:flex;flex-direction:column;align-items:center;gap:.35rem;height:100%;justify-content:flex-end;min-width:0}
+      .chart .bars{display:flex;align-items:flex-end;gap:3px;height:120px}
+      .chart .bar{width:13px;border-radius:4px 4px 0 0;min-height:2px}
+      .bar-in{background:var(--green)} .bar-out{background:var(--red);opacity:.75}
+      .chart .dlabel{font-size:.68rem;color:var(--muted);font-weight:700;text-align:center}
+      .legend{display:flex;gap:1.1rem;font-size:.8rem;color:var(--muted);font-weight:600}
+      .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:.35rem}
+
+      /* Modal */
+      .modal-back{position:fixed;inset:0;background:rgba(10,12,14,.55);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
+      .modal-back.open{display:flex}
+      .modal{background:var(--surface);border-radius:18px;width:100%;max-width:640px;padding:1.4rem;margin:auto 0;box-shadow:var(--shadow)}
+      .modal.wide{max-width:780px}
+      .modal-head{display:flex;align-items:flex-start;gap:.8rem;margin-bottom:1rem}
+      .modal-head h3{font-size:1.15rem;font-weight:800}
+      .modal-head .x{margin-left:auto;background:var(--surface-2);border:0;border-radius:10px;width:40px;height:40px;font-size:1.05rem;color:var(--ink);flex:none}
+      .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+      .form-grid .full{grid-column:1/-1}
+      .field-note{font-size:.78rem;color:var(--muted);margin-top:.25rem}
+      .dyn-row{display:grid;grid-template-columns:1fr 92px 128px 40px;gap:.5rem;margin-bottom:.5rem;align-items:center}
+      .dyn-row input,.dyn-row select{padding:.45rem .55rem}
+      .dyn-head{display:grid;grid-template-columns:1fr 92px 128px 40px;gap:.5rem;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+      .icon-btn{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;width:40px;height:44px;font-size:1rem;color:var(--red)}
+      .subtotal-box{background:var(--surface-2);border-radius:12px;padding:.9rem 1rem;margin-top:.6rem}
+      .subtotal-box .line{display:flex;justify-content:space-between;font-size:.9rem;padding:.15rem 0}
+      .subtotal-box .grand{border-top:1px dashed var(--line);margin-top:.45rem;padding-top:.55rem;font-weight:800;font-size:1.05rem}
+
+      /* Nota */
+      .nota{border:1.5px dashed var(--line);border-radius:14px;padding:1.2rem;background:var(--surface)}
+      .nota table{border:0;background:transparent}
+      .nota td{border-bottom:1px dashed var(--line);padding:.45rem .2rem}
+      .nota th{background:transparent;border-bottom:1.5px solid var(--line);padding:.4rem .2rem}
+
+      /* Toast */
+      .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);background:#14181B;color:#fff;padding:.75rem 1.15rem;border-radius:12px;font-weight:700;font-size:.9rem;z-index:100;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+      .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+      .toast.err{background:var(--red);color:#fff}
+      @media (prefers-color-scheme: dark){.toast{background:#EDF0EE;color:#14181B}.toast.err{background:#B3261E;color:#fff}}
+
+      pre.code{background:#14181B;color:#D7E0D9;border-radius:12px;padding:1rem;font-size:.76rem;line-height:1.55;overflow-x:auto;white-space:pre}
+      .steps{counter-reset:step;padding:0;margin:0;list-style:none}
+      .steps li{display:flex;gap:.8rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+      .steps li:last-child{border-bottom:0}
+      .steps .n{counter-increment:step;flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+      .steps .n::before{content:counter(step)}
+      .toggle-btn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+      @media (max-width:900px){
+        .grid-stats{grid-template-columns:repeat(2,1fr)}
+        .grid-2{grid-template-columns:1fr}
+      }
+      @media (max-width:760px){
+        .app{grid-template-columns:1fr}
+        .sidebar{display:none}
+        .mobile-nav{display:flex;flex-wrap:wrap;gap:.45rem;padding:.7rem 1rem;background:var(--sidebar)}
+        .mobile-nav .nav-btn{width:auto;padding:.45rem .8rem;font-size:.85rem;background:rgba(255,255,255,.08)}
+        .mobile-nav .nav-btn.active{background:var(--accent)}
+        .content{padding:1rem}
+        .form-grid{grid-template-columns:1fr}
+        .dyn-row,.dyn-head{grid-template-columns:1fr 70px 105px 40px}
+        table.resp thead{display:none}
+        table.resp tr{display:block;border-bottom:1px solid var(--line);padding:.5rem 0}
+        table.resp td{display:flex;justify-content:space-between;gap:1rem;border-bottom:0;padding:.4rem .9rem;text-align:right}
+        table.resp td::before{content:attr(data-label);font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding-top:.15rem}
+        table.resp td.money{text-align:right}
+        .stat-card .val{font-size:1.25rem}
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div class="modal-back" id="modalBack"><div class="modal" id="modalBox" role="dialog" aria-modal="true"></div></div>
+    <div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ============================================================
+   Sistem Inventaris Bengkel — Prototipe MVP (Mode Demo)
+   Satu file HTML: siap di-hosting di GitHub Pages.
+   Data produksi nanti disimpan di Google Sheets lewat
+   Google Apps Script (lihat halaman Pengaturan).
+   ============================================================ */
+
+/* ---------- Util ---------- */
+var Rp = new Intl.NumberFormat('id-ID');
+function fmtRp(n){ return 'Rp ' + Rp.format(Math.round(n||0)); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function pad(n){ return (n<10?'0':'')+n; }
+function toISO(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function todayISO(){ return toISO(new Date()); }
+function offISO(days){ var d=new Date(); d.setDate(d.getDate()+days); return toISO(d); }
+function fmtDate(iso){
+  if(!iso) return '-';
+  var d=new Date(iso+'T00:00:00');
+  return d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+}
+function fmtDayShort(iso){
+  var d=new Date(iso+'T00:00:00');
+  return d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
+}
+function monthKey(iso){ return (iso||'').slice(0,7); }
+function thisMonth(){ return todayISO().slice(0,7); }
+var _seq=100;
+function uid(p){ _seq++; return p+'-'+_seq; }
+function toast(msg,isErr){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show'+(isErr?' err':'');
+  clearTimeout(t._h); t._h=setTimeout(function(){ t.className='toast'; },2800);
+}
+
+/* ---------- Ikon (SVG garis) ---------- */
+function ic(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>'; }
+var ICON={
+  wrench:'M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z',
+  dash:'M3 12h4l3-8 4 16 3-8h4',
+  servis:'M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z',
+  box:'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8',
+  in:'M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  out:'M12 15V3m0 0L8 7m4-4l4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  moneyIn:'M12 2v20M17 6.5c-.8-1-2.7-1.5-5-1.5-3 0-5 1.3-5 3.2 0 4.6 10 2.4 10 6.6 0 1.9-2 3.2-5 3.2-2.3 0-4.2-.6-5-1.6',
+  moneyOut:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM16 12h5M3 12h2',
+  gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.27.4-1.51 1z',
+  plus:'M12 5v14M5 12h14',
+  search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
+  alert:'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',
+  clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+  check:'M20 6L9 17l-5-5',
+  logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+  receipt:'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1zM8 8h8M8 12h8M8 16h5'
+};
+</script>
+
+<script>
+/* ============================================================
+   DATA DEMO — contoh bengkel motor, tanggal mengikuti hari ini
+   supaya Dashboard selalu terlihat hidup saat prototipe dibuka.
+   Ganti dengan data asli lewat halaman Pengaturan (Mode Sheets).
+   ============================================================ */
+var JASA_BAKU=[
+  {nama:'Servis Ringan / Tune Up',harga:75000},
+  {nama:'Servis Besar',harga:175000},
+  {nama:'Servis CVT (Matic)',harga:60000},
+  {nama:'Servis Injeksi',harga:85000},
+  {nama:'Ganti Oli Mesin (Jasa)',harga:15000},
+  {nama:'Ganti Kampas Rem Depan (Jasa)',harga:25000},
+  {nama:'Ganti Kampas Rem Belakang (Jasa)',harga:25000},
+  {nama:'Ganti Rantai dan Gir Set (Jasa)',harga:50000},
+  {nama:'Stel Klep',harga:45000},
+  {nama:'Ganti Aki (Jasa)',harga:15000},
+  {nama:'Ganti Ban Luar (Jasa)',harga:30000},
+  {nama:'Tambal Ban / Ganti Ban Dalam (Jasa)',harga:20000},
+  {nama:'Ganti Busi (Jasa)',harga:10000},
+  {nama:'Cuci Motor',harga:15000}
+];
+var MEKANIK=['Rian','Dedi','Bima'];
+var KATEGORI_BARANG=['Oli','Rem','Pengapian','Kelistrikan','Ban','Penggerak','Mesin','Lain-lain'];
+var KATEGORI_PENGELUARAN=['Pembelian Stok','Gaji','Listrik dan Air','Sewa','Peralatan','Transportasi','Konsumsi','Lain-lain'];
+
+function seedData(){
+  var B=[
+    {id:'BRG-001',kode:'OLI-MPX1',nama:'Oli Mesin MPX1 0,8 Liter',kategori:'Oli',merek:'AHM Oil',satuan:'Botol',stok:18,stokMin:6,hargaBeli:42000,hargaJual:55000,rak:'A1',aktif:true},
+    {id:'BRG-002',kode:'OLI-YML',nama:'Oli Mesin Yamalube Super Matic 0,8 Liter',kategori:'Oli',merek:'Yamalube',satuan:'Botol',stok:12,stokMin:6,hargaBeli:45000,hargaJual:58000,rak:'A1',aktif:true},
+    {id:'BRG-003',kode:'OLI-GRD',nama:'Oli Gardan AHM 120 ml',kategori:'Oli',merek:'AHM Oil',satuan:'Botol',stok:20,stokMin:8,hargaBeli:13000,hargaJual:20000,rak:'A1',aktif:true},
+    {id:'BRG-004',kode:'BUS-NGK8',nama:'Busi NGK CPR8EA-9',kategori:'Pengapian',merek:'NGK',satuan:'Pcs',stok:24,stokMin:10,hargaBeli:18000,hargaJual:25000,rak:'B2',aktif:true},
+    {id:'BRG-005',kode:'KMP-DPN',nama:'Kampas Rem Depan Honda Beat / Vario',kategori:'Rem',merek:'AHM',satuan:'Set',stok:4,stokMin:5,hargaBeli:38000,hargaJual:55000,rak:'B1',aktif:true},
+    {id:'BRG-006',kode:'KMP-BLK',nama:'Kampas Rem Belakang Tromol',kategori:'Rem',merek:'Federal',satuan:'Set',stok:9,stokMin:5,hargaBeli:30000,hargaJual:45000,rak:'B1',aktif:true},
+    {id:'BRG-007',kode:'AKI-GTZ5S',nama:'Aki Kering GS Astra GTZ-5S',kategori:'Kelistrikan',merek:'GS Astra',satuan:'Pcs',stok:3,stokMin:2,hargaBeli:195000,hargaJual:245000,rak:'C1',aktif:true},
+    {id:'BRG-008',kode:'BAN-FDR8090',nama:'Ban Luar FDR 80/90-14 Tubeless',kategori:'Ban',merek:'FDR',satuan:'Pcs',stok:6,stokMin:4,hargaBeli:210000,hargaJual:265000,rak:'D1',aktif:true},
+    {id:'BRG-009',kode:'BDL-IRC8090',nama:'Ban Dalam IRC 80/90-14',kategori:'Ban',merek:'IRC',satuan:'Pcs',stok:2,stokMin:4,hargaBeli:32000,hargaJual:45000,rak:'D1',aktif:true},
+    {id:'BRG-010',kode:'RNT-SSS',nama:'Rantai dan Gir Set Honda Supra X 125',kategori:'Penggerak',merek:'SSS',satuan:'Set',stok:5,stokMin:3,hargaBeli:185000,hargaJual:240000,rak:'C2',aktif:true},
+    {id:'BRG-011',kode:'FLT-V125',nama:'Filter Udara Honda Vario 125',kategori:'Mesin',merek:'AHM',satuan:'Pcs',stok:7,stokMin:5,hargaBeli:42000,hargaJual:60000,rak:'B3',aktif:true},
+    {id:'BRG-012',kode:'MYK-REM',nama:'Minyak Rem DOT 4 — 50 ml',kategori:'Rem',merek:'Prestone',satuan:'Botol',stok:11,stokMin:4,hargaBeli:12000,hargaJual:20000,rak:'A2',aktif:true},
+    {id:'BRG-013',kode:'LMP-LED',nama:'Lampu Depan LED Osram',kategori:'Kelistrikan',merek:'Osram',satuan:'Pcs',stok:0,stokMin:3,hargaBeli:48000,hargaJual:75000,rak:'C1',aktif:true},
+    {id:'BRG-014',kode:'KBL-GAS',nama:'Kabel Gas Honda Beat',kategori:'Mesin',merek:'AHM',satuan:'Pcs',stok:8,stokMin:3,hargaBeli:25000,hargaJual:40000,rak:'B3',aktif:true}
+  ];
+  var S=[
+    {id:'SRV-2601',kode:'SRV-2601',tanggal:offISO(0),pelanggan:'Budi Santoso',noHp:'0812-3456-7801',kendaraan:'Honda Beat',noPolisi:'B 4123 ABC',keluhan:'Mesin kasar, minta servis ringan sekalian ganti oli.',mekanik:'Rian',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'Transfer',jasa:[{nama:'Servis Ringan / Tune Up',harga:75000},{nama:'Ganti Oli Mesin (Jasa)',harga:15000}],parts:[{barangId:'BRG-001',nama:'Oli Mesin MPX1 0,8 Liter',qty:1,harga:55000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'},
+    {id:'SRV-2602',kode:'SRV-2602',tanggal:offISO(0),pelanggan:'Sari Wulandari',noHp:'0857-2210-9034',kendaraan:'Honda Vario 125',noPolisi:'B 5871 DEF',keluhan:'Rem depan bunyi dan kurang pakem.',mekanik:'Dedi',statusKerja:'Dikerjakan',statusBayar:'Belum Lunas',metodeBayar:'',jasa:[{nama:'Ganti Kampas Rem Depan (Jasa)',harga:25000}],parts:[{barangId:'BRG-005',nama:'Kampas Rem Depan Honda Beat / Vario',qty:1,harga:55000}],stokKeluarDone:false,pemasukanDone:false,status:'Aktif'},
+    {id:'SRV-2603',kode:'SRV-2603',tanggal:offISO(0),pelanggan:'Agus Prasetyo',noHp:'0813-9980-1122',kendaraan:'Honda Supra X 125',noPolisi:'B 3390 GHI',keluhan:'Rantai kendur dan bunyi kasar saat jalan.',mekanik:'Bima',statusKerja:'Masuk',statusBayar:'Belum Lunas',metodeBayar:'',jasa:[],parts:[],stokKeluarDone:false,pemasukanDone:false,status:'Aktif'},
+    {id:'SRV-2604',kode:'SRV-2604',tanggal:offISO(-1),pelanggan:'Dewi Lestari',noHp:'0821-4477-6655',kendaraan:'Honda Scoopy',noPolisi:'B 6214 JKL',keluhan:'Tarikan berat, minta servis CVT dan ganti oli gardan.',mekanik:'Rian',statusKerja:'Selesai',statusBayar:'Belum Lunas',metodeBayar:'',jasa:[{nama:'Servis CVT (Matic)',harga:60000}],parts:[{barangId:'BRG-003',nama:'Oli Gardan AHM 120 ml',qty:1,harga:20000}],stokKeluarDone:true,pemasukanDone:false,status:'Aktif'},
+    {id:'SRV-2605',kode:'SRV-2605',tanggal:offISO(-1),pelanggan:'Rudi Hartono',noHp:'0896-1200-3345',kendaraan:'Yamaha NMAX',noPolisi:'B 4556 MNO',keluhan:'Motor susah starter, aki soak.',mekanik:'Dedi',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'QRIS',jasa:[{nama:'Ganti Aki (Jasa)',harga:15000}],parts:[{barangId:'BRG-007',nama:'Aki Kering GS Astra GTZ-5S',qty:1,harga:245000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'},
+    {id:'SRV-2606',kode:'SRV-2606',tanggal:offISO(-2),pelanggan:'Fitri Rahmawati',noHp:'0852-7788-9900',kendaraan:'Yamaha Mio M3',noPolisi:'B 2987 PQR',keluhan:'Servis rutin dan ganti busi.',mekanik:'Bima',statusKerja:'Selesai',statusBayar:'Lunas',metodeBayar:'Tunai',jasa:[{nama:'Servis Ringan / Tune Up',harga:75000},{nama:'Ganti Busi (Jasa)',harga:10000}],parts:[{barangId:'BRG-004',nama:'Busi NGK CPR8EA-9',qty:1,harga:25000}],stokKeluarDone:true,pemasukanDone:true,status:'Aktif'}
+  ];
+  var SM=[
+    {id:'SM-101',tanggal:offISO(-3),barangId:'BRG-001',jumlah:24,hargaBeli:42000,supplier:'Toko Sinar Jaya Motor',noNota:'SJ-2026-118',keterangan:'Restok oli untuk akhir bulan.',status:'Aktif'},
+    {id:'SM-102',tanggal:offISO(-2),barangId:'BRG-005',jumlah:10,hargaBeli:38000,supplier:'Mitra Sejati Part',noNota:'',keterangan:'Nota supplier tidak diberikan, pembelian dicatat apa adanya.',status:'Aktif'},
+    {id:'SM-103',tanggal:offISO(-1),barangId:'BRG-007',jumlah:4,hargaBeli:195000,supplier:'Grosir Berkah Aki',noNota:'BA-0092',keterangan:'',status:'Aktif'}
+  ];
+  var SK=[
+    {id:'SK-101',tanggal:offISO(-1),barangId:'BRG-009',jumlah:1,alasan:'Terjual',servisKode:'',keterangan:'Dijual langsung ke pelanggan tanpa servis.',status:'Aktif'},
+    {id:'SK-102',tanggal:offISO(-2),barangId:'BRG-012',jumlah:1,alasan:'Rusak',servisKode:'',keterangan:'Botol pecah saat pengiriman dari supplier.',status:'Aktif'}
+  ];
+  // Stok keluar otomatis dari servis yang sudah selesai
+  S.forEach(function(s){ if(s.stokKeluarDone){ s.parts.forEach(function(p,i){ SK.push({id:'SK-S'+s.kode+'-'+i,tanggal:s.tanggal,barangId:p.barangId,jumlah:p.qty,alasan:'Servis',servisKode:s.kode,keterangan:'Dipakai pada servis '+s.kode+' — '+s.pelanggan,status:'Aktif'}); }); } });
+  var PM=[
+    {id:'PM-101',tanggal:offISO(0),sumber:'Servis',keterangan:'Pembayaran SRV-2601 — Budi Santoso (Honda Beat)',metode:'Transfer',jumlah:145000,servisKode:'SRV-2601',otomatis:true,status:'Aktif'},
+    {id:'PM-102',tanggal:offISO(-1),sumber:'Servis',keterangan:'Pembayaran SRV-2605 — Rudi Hartono (Yamaha NMAX)',metode:'QRIS',jumlah:260000,servisKode:'SRV-2605',otomatis:true,status:'Aktif'},
+    {id:'PM-103',tanggal:offISO(-2),sumber:'Servis',keterangan:'Pembayaran SRV-2606 — Fitri Rahmawati (Yamaha Mio M3)',metode:'Tunai',jumlah:110000,servisKode:'SRV-2606',otomatis:true,status:'Aktif'},
+    {id:'PM-104',tanggal:offISO(-1),sumber:'Penjualan Part',keterangan:'Penjualan langsung ban dalam IRC ke pelanggan umum',metode:'Tunai',jumlah:45000,servisKode:'',otomatis:false,status:'Aktif'},
+    {id:'PM-105',tanggal:offISO(-3),sumber:'Servis',keterangan:'Pembayaran servis Honda Revo — Pak Slamet',metode:'Tunai',jumlah:95000,servisKode:'',otomatis:false,status:'Aktif'},
+    {id:'PM-106',tanggal:offISO(-4),sumber:'Servis',keterangan:'Pembayaran servis Yamaha Jupiter — Bu Tini',metode:'Transfer',jumlah:185000,servisKode:'',otomatis:false,status:'Aktif'},
+    {id:'PM-107',tanggal:offISO(-5),sumber:'Servis',keterangan:'Pembayaran ganti ban Honda Supra — Pak Joko',metode:'QRIS',jumlah:295000,servisKode:'',otomatis:false,status:'Aktif'},
+    {id:'PM-108',tanggal:offISO(-6),sumber:'Servis',keterangan:'Pembayaran servis ringan Suzuki Satria — Mas Andi',metode:'Tunai',jumlah:90000,servisKode:'',otomatis:false,status:'Aktif'}
+  ];
+  var PG=[
+    {id:'PG-101',tanggal:offISO(-3),kategori:'Pembelian Stok',keterangan:'Pembelian stok: Oli Mesin MPX1 0,8 Liter × 24 dari Toko Sinar Jaya Motor',metode:'Transfer',jumlah:1008000,penerima:'Toko Sinar Jaya Motor',stokMasukId:'SM-101',otomatis:true,status:'Aktif'},
+    {id:'PG-102',tanggal:offISO(-2),kategori:'Pembelian Stok',keterangan:'Pembelian stok: Kampas Rem Depan Honda Beat / Vario × 10 dari Mitra Sejati Part',metode:'Tunai',jumlah:380000,penerima:'Mitra Sejati Part',stokMasukId:'SM-102',otomatis:true,status:'Aktif'},
+    {id:'PG-103',tanggal:offISO(-1),kategori:'Pembelian Stok',keterangan:'Pembelian stok: Aki Kering GS Astra GTZ-5S × 4 dari Grosir Berkah Aki',metode:'Transfer',jumlah:780000,penerima:'Grosir Berkah Aki',stokMasukId:'SM-103',otomatis:true,status:'Aktif'},
+    {id:'PG-104',tanggal:offISO(0),kategori:'Listrik dan Air',keterangan:'Token listrik bengkel',metode:'Transfer',jumlah:200000,penerima:'PLN',stokMasukId:'',otomatis:false,status:'Aktif'},
+    {id:'PG-105',tanggal:offISO(-1),kategori:'Transportasi',keterangan:'Bensin motor operasional untuk ambil part ke supplier',metode:'Tunai',jumlah:50000,penerima:'',stokMasukId:'',otomatis:false,status:'Aktif'},
+    {id:'PG-106',tanggal:offISO(-4),kategori:'Gaji',keterangan:'Gaji mingguan mekanik (3 orang)',metode:'Transfer',jumlah:1500000,penerima:'Rian, Dedi, Bima',stokMasukId:'',otomatis:false,status:'Aktif'},
+    {id:'PG-107',tanggal:offISO(-5),kategori:'Konsumsi',keterangan:'Kopi dan makan siang tim',metode:'Tunai',jumlah:75000,penerima:'',stokMasukId:'',otomatis:false,status:'Aktif'},
+    {id:'PG-108',tanggal:offISO(-6),kategori:'Peralatan',keterangan:'Kunci pas set dan cairan pembersih karburator',metode:'Tunai',jumlah:135000,penerima:'Toko Perkakas Jaya',stokMasukId:'',otomatis:false,status:'Aktif'}
+  ];
+  return {barang:B,servis:S,stokMasuk:SM,stokKeluar:SK,pemasukan:PM,pengeluaran:PG};
+}
+
+var DB=seedData();
+var state={
+  loggedIn:false, view:'dashboard',
+  pin:'1234',
+  bengkelNama:'Bengkel Berkah Motor',
+  appsUrl:'', mode:'demo', lastTest:'',
+  fServisQ:'', fServisBayar:'Semua', fServisKerja:'Semua',
+  fInvQ:'', fInvKat:'Semua', fInvKritis:false,
+  fPmMetode:'Semua', fPgKat:'Semua'
+};
+
+/* ---------- Helper data ---------- */
+function barangById(id){ for(var i=0;i<DB.barang.length;i++) if(DB.barang[i].id===id) return DB.barang[i]; return null; }
+function servisByKode(k){ for(var i=0;i<DB.servis.length;i++) if(DB.servis[i].kode===k) return DB.servis[i]; return null; }
+function totalJasa(s){ return s.jasa.reduce(function(a,j){return a+(+j.harga||0);},0); }
+function totalPart(s){ return s.parts.reduce(function(a,p){return a+(+p.harga||0)*(+p.qty||0);},0); }
+function totalServis(s){ return totalJasa(s)+totalPart(s); }
+function sumBy(arr,fn){ return arr.reduce(function(a,x){ return x.status==='Aktif'? a+fn(x):a; },0); }
+function stokKritis(){ return DB.barang.filter(function(b){ return b.aktif && b.stok<=b.stokMin; }); }
+function badgeKerja(st){
+  if(st==='Selesai') return '<span class="badge b-green">Selesai</span>';
+  if(st==='Dikerjakan') return '<span class="badge b-blue">Dikerjakan</span>';
+  if(st==='Menunggu Part') return '<span class="badge b-amber">Menunggu Part</span>';
+  return '<span class="badge b-grey">Masuk</span>';
+}
+function badgeBayar(st){
+  return st==='Lunas' ? '<span class="badge b-green">Lunas</span>' : '<span class="badge b-red">Belum Lunas</span>';
+}
+function nextServisKode(){
+  var max=2606; DB.servis.forEach(function(s){ var n=parseInt((s.kode||'').replace(/\D/g,''),10); if(n>max) max=n; });
+  return 'SRV-'+(max+1);
+}
+</script>
+
+<script>
+/* ============================================================
+   RENDER — Kerangka Aplikasi dan Login
+   ============================================================ */
+var NAV=[
+  {id:'dashboard',label:'Dashboard',icon:'dash'},
+  {id:'servis',label:'Servis',icon:'servis'},
+  {id:'inventaris',label:'Inventaris',icon:'box'},
+  {id:'stok-masuk',label:'Stok Masuk',icon:'in'},
+  {id:'stok-keluar',label:'Stok Keluar',icon:'out'},
+  {id:'pemasukan',label:'Pemasukan',icon:'moneyIn'},
+  {id:'pengeluaran',label:'Pengeluaran',icon:'moneyOut'},
+  {id:'pengaturan',label:'Pengaturan',icon:'gear'}
+];
+var TITLES={dashboard:'Dashboard',servis:'Servis / Order Kerja',inventaris:'Inventaris', 'stok-masuk':'Stok Masuk','stok-keluar':'Stok Keluar',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran',pengaturan:'Pengaturan'};
+
+function render(){
+  var root=document.getElementById('root');
+  if(!state.loggedIn){ root.innerHTML=viewLogin(); bindLogin(); return; }
+  var piutangCount=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';}).length;
+  var navHtml=NAV.map(function(n){
+    var pill=(n.id==='servis'&&piutangCount>0)?'<span class="pill">'+piutangCount+' piutang</span>':'';
+    return '<button class="nav-btn'+(state.view===n.id?' active':'')+'" data-nav="'+n.id+'">'+ic(ICON[n.icon])+esc(n.label)+pill+'</button>';
+  }).join('');
+  var modeBadge= state.mode==='live'
+    ? '<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets</span>'
+    : '<span class="mode-badge mode-demo"><span class="dot"></span>Mode Demo</span>';
+  root.innerHTML=
+  '<div class="app">'+
+    '<aside class="sidebar">'+
+      '<div class="brand"><div class="mark">'+ic(ICON.wrench)+'</div><div><b>'+esc(state.bengkelNama)+'</b><span>Sistem Inventaris Bengkel</span></div></div>'+
+      '<div class="nav-label">Menu Utama</div>'+navHtml+
+      '<div class="sidebar-foot">'+modeBadge+'<div style="margin-top:.55rem">Pemakai: Pemilik dan Istri Pemilik<br>Satu PIN bersama</div></div>'+
+    '</aside>'+
+    '<div class="main">'+
+      '<div class="mobile-nav">'+navHtml+'</div>'+
+      '<header class="topbar"><h2>'+esc(TITLES[state.view])+'</h2><div class="spacer"></div>'+modeBadge+
+      '<button class="btn btn-ghost btn-sm" id="btnLogout">'+ic(ICON.logout)+'Keluar</button></header>'+
+      '<div class="content" id="view"></div>'+
+    '</div>'+
+  '</div>';
+  var btns=root.querySelectorAll('[data-nav]');
+  for(var i=0;i<btns.length;i++){ btns[i].addEventListener('click',function(){ go(this.getAttribute('data-nav')); }); }
+  document.getElementById('btnLogout').addEventListener('click',function(){ state.loggedIn=false; render(); });
+  renderView();
+}
+function go(v){ state.view=v; render(); window.scrollTo(0,0); }
+function renderView(){
+  var el=document.getElementById('view'); if(!el) return;
+  if(state.view==='dashboard') el.innerHTML=viewDashboard(), bindDashboard();
+  else if(state.view==='servis') el.innerHTML=viewServis(), bindServis();
+  else if(state.view==='inventaris') el.innerHTML=viewInventaris(), bindInventaris();
+  else if(state.view==='stok-masuk') el.innerHTML=viewStokMasuk(), bindStokMasuk();
+  else if(state.view==='stok-keluar') el.innerHTML=viewStokKeluar(), bindStokKeluar();
+  else if(state.view==='pemasukan') el.innerHTML=viewPemasukan(), bindPemasukan();
+  else if(state.view==='pengeluaran') el.innerHTML=viewPengeluaran(), bindPengeluaran();
+  else if(state.view==='pengaturan') el.innerHTML=viewPengaturan(), bindPengaturan();
+}
+
+/* ---------- Login PIN ---------- */
+function viewLogin(){
+  return '<div class="login-wrap"><div class="login-card">'+
+    '<div class="login-mark">'+ic(ICON.wrench)+'</div>'+
+    '<h1>'+esc(state.bengkelNama)+'</h1>'+
+    '<p class="sub">Sistem Inventaris dan Keuangan Bengkel Motor. Masukkan PIN bersama untuk masuk.</p>'+
+    '<form id="loginForm"><label for="pinInput">PIN Masuk</label>'+
+    '<input class="pin-input" id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••" />'+
+    '<div class="login-err" id="loginErr">PIN salah. Coba lagi ya.</div>'+
+    '<div style="margin-top:1rem"><button class="btn btn-primary btn-block" type="submit">Masuk ke Sistem</button></div></form>'+
+    '<span class="hint-chip">PIN Demo: 1234 — bisa diganti di Pengaturan</span>'+
+    '<div class="login-note">Pengaman sederhana untuk pemakai berdua (pemilik dan istri pemilik). Data contoh di prototipe ini hanya tersimpan selama halaman dibuka.</div>'+
+  '</div></div>';
+}
+function bindLogin(){
+  var inp=document.getElementById('pinInput'); if(inp) inp.focus();
+  document.getElementById('loginForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    if(inp.value===state.pin){ state.loggedIn=true; state.view='dashboard'; render(); toast('Selamat datang kembali.'); }
+    else { document.getElementById('loginErr').classList.add('show'); inp.value=''; inp.focus(); }
+  });
+}
+
+/* ---------- Dashboard ---------- */
+function viewDashboard(){
+  var t=todayISO(), mk=thisMonth();
+  var pmToday=sumBy(DB.pemasukan,function(x){return x.tanggal===t?x.jumlah:0;});
+  var pgToday=sumBy(DB.pengeluaran,function(x){return x.tanggal===t?x.jumlah:0;});
+  var pmMonth=sumBy(DB.pemasukan,function(x){return monthKey(x.tanggal)===mk?x.jumlah:0;});
+  var pgMonth=sumBy(DB.pengeluaran,function(x){return monthKey(x.tanggal)===mk?x.jumlah:0;});
+  var berjalan=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusKerja!=='Selesai';});
+  var kritis=stokKritis().slice().sort(function(a,b){return a.stok-b.stok;});
+  var piutang=DB.servis.filter(function(s){return s.status==='Aktif'&&s.statusBayar==='Belum Lunas'&&s.statusKerja==='Selesai';});
+  var piutangTotal=piutang.reduce(function(a,s){return a+totalServis(s);},0);
+
+  var days=[],maxV=1;
+  for(var i=6;i>=0;i--){ var iso=offISO(-i);
+    var vi=sumBy(DB.pemasukan,function(x){return x.tanggal===iso?x.jumlah:0;});
+    var vo=sumBy(DB.pengeluaran,function(x){return x.tanggal===iso?x.jumlah:0;});
+    days.push({iso:iso,in:vi,out:vo}); if(vi>maxV)maxV=vi; if(vo>maxV)maxV=vo;
+  }
+  var chart=days.map(function(d){
+    var hi=Math.max(2,Math.round(d.in/maxV*118)), ho=Math.max(2,Math.round(d.out/maxV*118));
+    return '<div class="day"><div class="bars"><div class="bar bar-in" style="height:'+hi+'px" title="Masuk '+fmtRp(d.in)+'"></div><div class="bar bar-out" style="height:'+ho+'px" title="Keluar '+fmtRp(d.out)+'"></div></div><div class="dlabel">'+fmtDayShort(d.iso)+'</div></div>';
+  }).join('');
+
+  var kritisHtml= kritis.length? kritis.map(function(b){
+    return '<div class="list-row"><div class="avatar-dot">'+esc(b.kode.slice(0,3))+'</div><div class="grow"><b>'+esc(b.nama)+'</b><div class="tiny muted">Rak '+esc(b.rak)+' · Minimum '+b.stokMin+' '+esc(b.satuan)+'</div></div><span class="badge '+(b.stok===0?'b-red':'b-amber')+'">Stok '+b.stok+'</span></div>';
+  }).join('') : '<p class="muted small" style="margin:.4rem 0">Semua stok aman, belum ada yang di bawah batas minimum.</p>';
+
+  var berjalanHtml= berjalan.length? berjalan.map(function(s){
+    return '<div class="list-row"><div class="grow"><b>'+esc(s.pelanggan)+'</b> <span class="muted small">· '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+'</span><div class="tiny muted">'+esc(s.kode)+' · '+esc(s.keluhan)+'</div></div>'+badgeKerja(s.statusKerja)+'</div>';
+  }).join('') : '<p class="muted small" style="margin:.4rem 0">Tidak ada servis yang sedang berjalan.</p>';
+
+  var piutangHtml= piutang.length? piutang.map(function(s){
+    return '<div class="list-row"><div class="grow"><b>'+esc(s.pelanggan)+'</b> <span class="muted small">· '+esc(s.kendaraan)+' · '+esc(s.noPolisi)+'</span><div class="tiny muted">'+esc(s.kode)+' · Selesai '+fmtDate(s.tanggal)+' · Nota sudah keluar, menunggu Transfer / QRIS</div></div><b class="num">'+fmtRp(totalServis(s))+'</b><button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button></div>';
+  }).join('') : '<p class="muted small" style="margin:.4rem 0">Tidak ada piutang. Semua servis yang selesai sudah dibayar.</p>';
+
+  return ''+
+  '<div class="grid grid-stats">'+
+    '<div class="stat-card"><div class="lbl">'+ic(ICON.moneyIn)+'Pemasukan Hari Ini</div><div class="val green num">'+fmtRp(pmToday)+'</div><div class="sub">Bulan ini: '+fmtRp(pmMonth)+'</div></div>'+
+    '<div class="stat-card"><div class="lbl">'+ic(ICON.moneyOut)+'Pengeluaran Hari Ini</div><div class="val red num">'+fmtRp(pgToday)+'</div><div class="sub">Bulan ini: '+fmtRp(pgMonth)+'</div></div>'+
+    '<div class="stat-card"><div class="lbl">'+ic(ICON.clock)+'Servis Berjalan</div><div class="val num">'+berjalan.length+' <span class="small muted">kendaraan</span></div><div class="sub">Masuk, Dikerjakan, atau Menunggu Part</div></div>'+
+    '<div class="stat-card"><div class="lbl">'+ic(ICON.alert)+'Stok Kritis</div><div class="val orange num">'+kritis.length+' <span class="small muted">item</span></div><div class="sub">Di bawah batas minimum, perlu restok</div></div>'+
+  '</div>'+
+
+  '<div class="card" style="margin-top:1rem;border-color:var(--amber)">'+
+    '<div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center"><h3>Piutang — Servis Selesai, Belum Dibayar</h3><span class="badge b-red">Total '+fmtRp(piutangTotal)+'</span><div class="spacer" style="flex:1"></div><span class="tiny muted">Pemasukan baru tercatat saat pembayaran diterima</span></div>'+
+    piutangHtml+
+  '</div>'+
+
+  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">'+
+    '<button class="btn btn-primary" data-go="servis" data-new="1">'+ic(ICON.plus)+'Servis Baru</button>'+
+    '<button class="btn btn-ghost" data-go="stok-masuk" data-new="1">'+ic(ICON.in)+'Catat Stok Masuk</button>'+
+    '<button class="btn btn-ghost" data-go="pengeluaran" data-new="1">'+ic(ICON.moneyOut)+'Catat Pengeluaran</button>'+
+  '</div>'+
+
+  '<div class="grid grid-2" style="margin-top:1rem">'+
+    '<div class="card"><h3>Arus Kas 7 Hari Terakhir</h3><div class="chart">'+chart+'</div><div class="legend"><span><i style="background:var(--green)"></i>Pemasukan</span><span><i style="background:var(--red);opacity:.75"></i>Pengeluaran</span></div>'+
+    '<p class="small muted" style="margin:.7rem 0 0">Selisih bulan ini: <b class="'+(pmMonth-pgMonth>=0?'':'')+'" style="color:'+(pmMonth-pgMonth>=0?'var(--green)':'var(--red)')+'">'+fmtRp(pmMonth-pgMonth)+'</b></p></div>'+
+    '<div class="card"><h3>Stok Kritis — Perlu Restok</h3>'+kritisHtml+'<button class="btn btn-ghost btn-sm" data-go="inventaris" style="margin-top:.6rem">Lihat Inventaris</button></div>'+
+  '</div>'+
+
+  '<div class="card" style="margin-top:1rem"><h3>Servis yang Sedang Berjalan</h3>'+berjalanHtml+'</div>';
+}
+function bindDashboard(){
+  var el=document.getElementById('view');
+  el.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click',function(){
+    var v=this.getAttribute('data-go'), nw=this.getAttribute('data-new');
+    go(v);
+    if(nw){ setTimeout(function(){ var nb=document.getElementById('btnNew'); if(nb) nb.click(); },30); }
+  });});
+  el.querySelectorAll('[data-lunas]').forEach(function(b){ b.addEventListener('click',function(){ openBayarModal(this.getAttribute('data-lunas')); }); });
+}
+</script>
+
+<script>
+/* ============================================================
+   MODAL generik
+   ============================================================ */
+function openModal(html,wide){
+  var box=document.getElementById('modalBox');
+  box.className='modal'+(wide?' wide':''); box.innerHTML=html;
+  document.getElementById('modalBack').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalBack').classList.remove('open'); document.getElementById('modalBox').innerHTML=''; }
+document.getElementById('modalBack').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
+function modalHead(title,sub){
+  return '<div class="modal-head"><div><h3>'+esc(title)+'</h3>'+(sub?'<div class="small muted">'+esc(sub)+'</div>':'')+'</div><button class="x" type="button" onclick="closeModal()" aria-label="Tutup">✕</button></div>';
+}
+function confirmModal(title,msg,btnLabel,onOk){
+  openModal(modalHead(title)+'<p class="small">'+esc(msg)+'</p><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="cfOk">'+esc(btnLabel)+'</button></div>');
+  document.getElementById('cfOk').addEventListener('click',function(){ closeModal(); onOk(); });
+}
+
+/* ============================================================
+   SERVIS / ORDER KERJA
+   ============================================================ */
+function viewServis(){
+  var q=state.fServisQ.toLowerCase();
+  var list=DB.servis.filter(function(s){
+    if(s.status!=='Aktif') return false;
+    if(state.fServisBayar!=='Semua'&&s.statusBayar!==state.fServisBayar) return false;
+    if(state.fServisKerja!=='Semua'&&s.statusKerja!==state.fServisKerja) return false;
+    if(q && (s.pelanggan+' '+s.noPolisi+' '+s.kendaraan+' '+s.kode).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }).slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
+
+  var rows=list.map(function(s){
+    var acts='<button class="btn btn-ghost btn-sm" data-nota="'+s.kode+'">Nota</button> <button class="btn btn-ghost btn-sm" data-edit="'+s.kode+'">Ubah</button>';
+    if(s.statusKerja!=='Selesai') acts+=' <button class="btn btn-ghost btn-sm" data-selesai="'+s.kode+'">Tandai Selesai</button>';
+    if(s.statusBayar!=='Lunas') acts+=' <button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button>';
+    acts+=' <button class="btn btn-danger-ghost btn-sm" data-batal="'+s.kode+'">Batalkan</button>';
+    return '<tr><td data-label="Servis"><b>'+esc(s.kode)+'</b><br><span class="tiny muted">'+fmtDate(s.tanggal)+'</span></td>'+
+    '<td data-label="Pelanggan"><b>'+esc(s.pelanggan)+'</b><br><span class="tiny muted">'+esc(s.kendaraan)+' · '+esc(s.noPolisi)+'</span></td>'+
+    '<td data-label="Keluhan">'+esc(s.keluhan)+'<br><span class="tiny muted">Mekanik: '+esc(s.mekanik)+'</span></td>'+
+    '<td data-label="Status Kerja">'+badgeKerja(s.statusKerja)+'</td>'+
+    '<td data-label="Status Bayar">'+badgeBayar(s.statusBayar)+(s.statusBayar==='Lunas'?'<br><span class="tiny muted">'+esc(s.metodeBayar)+'</span>':'')+'</td>'+
+    '<td data-label="Total Tagihan" class="money num">'+fmtRp(totalServis(s))+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join('');
+
+  var body= list.length
+    ? '<div class="table-wrap"><table class="resp"><thead><tr><th>Servis</th><th>Pelanggan</th><th>Keluhan</th><th>Status Kerja</th><th>Status Bayar</th><th class="money">Total Tagihan</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : '<div class="empty"><b>Belum ada data servis yang cocok</b>Coba ubah kata pencarian atau buat servis baru.<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" id="btnNew2">Servis Baru</button></div></div>';
+
+  return '<div class="toolbar"><div class="grow"><label for="qServis">Cari Servis</label><input id="qServis" placeholder="Nama pelanggan, nomor polisi, atau kode servis…" value="'+esc(state.fServisQ)+'" /></div>'+
+  '<div><label for="fBayar">Status Bayar</label><select id="fBayar"><option'+(state.fServisBayar==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisBayar==='Belum Lunas'?' selected':'')+'>Belum Lunas</option><option'+(state.fServisBayar==='Lunas'?' selected':'')+'>Lunas</option></select></div>'+
+  '<div><label for="fKerja">Status Kerja</label><select id="fKerja"><option'+(state.fServisKerja==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisKerja==='Masuk'?' selected':'')+'>Masuk</option><option'+(state.fServisKerja==='Dikerjakan'?' selected':'')+'>Dikerjakan</option><option'+(state.fServisKerja==='Menunggu Part'?' selected':'')+'>Menunggu Part</option><option'+(state.fServisKerja==='Selesai'?' selected':'')+'>Selesai</option></select></div>'+
+  '<button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Servis Baru</button></div>'+
+  '<p class="small muted" style="margin:.9rem 0">Alurnya: nota keluar saat servis selesai (status <b>Belum Lunas</b>), pelanggan membayar lewat Transfer / QRIS / Tunai, lalu klik <b>Tandai Lunas</b> — saat itulah Pemasukan tercatat dan stok part terpotong otomatis saat status menjadi Selesai.</p>'+body;
+}
+function bindServis(){
+  var el=document.getElementById('view');
+  document.getElementById('btnNew').addEventListener('click',function(){ openServisForm(null); });
+  var b2=document.getElementById('btnNew2'); if(b2) b2.addEventListener('click',function(){ openServisForm(null); });
+  document.getElementById('qServis').addEventListener('input',function(){ state.fServisQ=this.value; var v=document.getElementById('view'); var pos=this.selectionStart; v.innerHTML=viewServis(); bindServis(); var nq=document.getElementById('qServis'); nq.focus(); nq.setSelectionRange(pos,pos); });
+  document.getElementById('fBayar').addEventListener('change',function(){ state.fServisBayar=this.value; renderView(); });
+  document.getElementById('fKerja').addEventListener('change',function(){ state.fServisKerja=this.value; renderView(); });
+  el.querySelectorAll('[data-edit]').forEach(function(b){ b.addEventListener('click',function(){ openServisForm(servisByKode(this.getAttribute('data-edit'))); }); });
+  el.querySelectorAll('[data-nota]').forEach(function(b){ b.addEventListener('click',function(){ openNota(this.getAttribute('data-nota')); }); });
+  el.querySelectorAll('[data-lunas]').forEach(function(b){ b.addEventListener('click',function(){ openBayarModal(this.getAttribute('data-lunas')); }); });
+  el.querySelectorAll('[data-selesai]').forEach(function(b){ b.addEventListener('click',function(){ tandaiSelesai(this.getAttribute('data-selesai')); }); });
+  el.querySelectorAll('[data-batal]').forEach(function(b){ b.addEventListener('click',function(){ batalkanServis(this.getAttribute('data-batal')); }); });
+}
+
+/* Terapkan dampak stok saat servis menjadi Selesai. Return pesan error atau ''. */
+function applyStokKeluarServis(s){
+  for(var i=0;i<s.parts.length;i++){ var b=barangById(s.parts[i].barangId); if(b && b.stok < s.parts[i].qty) return 'Stok '+b.nama+' tidak cukup (sisa '+b.stok+'). Kurangi jumlah part atau catat Stok Masuk dulu.'; }
+  s.parts.forEach(function(p,idx){
+    var b=barangById(p.barangId); if(b) b.stok-=p.qty;
+    DB.stokKeluar.push({id:'SK-S'+s.kode+'-'+Date.now()+'-'+idx,tanggal:todayISO(),barangId:p.barangId,jumlah:p.qty,alasan:'Servis',servisKode:s.kode,keterangan:'Dipakai pada servis '+s.kode+' — '+s.pelanggan,status:'Aktif'});
+  });
+  s.stokKeluarDone=true; return '';
+}
+function tandaiSelesai(kode){
+  var s=servisByKode(kode); if(!s) return;
+  confirmModal('Tandai Servis Selesai?','Servis '+s.kode+' ('+s.pelanggan+') akan ditandai Selesai. Stok part yang dipakai akan berkurang otomatis dan nota bisa diberikan ke pelanggan. Status bayar tetap Belum Lunas sampai pembayaran diterima.','Ya, Tandai Selesai',function(){
+    var err=applyStokKeluarServis(s); if(err){ toast(err,true); return; }
+    s.statusKerja='Selesai'; render(); toast('Servis '+s.kode+' selesai. Stok part sudah berkurang.');
+  });
+}
+function batalkanServis(kode){
+  var s=servisByKode(kode); if(!s) return;
+  confirmModal('Batalkan Servis Ini?','Servis '+s.kode+' akan ditandai Batal (tidak dihapus, supaya riwayat tetap terbaca). Stok part yang sudah terpakai dikembalikan dan pemasukan terkait ikut dibatalkan.','Ya, Batalkan Servis',function(){
+    if(s.stokKeluarDone){
+      s.parts.forEach(function(p){ var b=barangById(p.barangId); if(b) b.stok+=p.qty; });
+      DB.stokKeluar.forEach(function(k){ if(k.servisKode===s.kode) k.status='Batal'; });
+    }
+    if(s.pemasukanDone){ DB.pemasukan.forEach(function(p){ if(p.servisKode===s.kode) p.status='Batal'; }); }
+    s.status='Batal'; render(); toast('Servis '+s.kode+' dibatalkan.');
+  });
+}
+
+/* ---------- Pembayaran: Belum Lunas -> Lunas ---------- */
+function openBayarModal(kode){
+  var s=servisByKode(kode); if(!s) return;
+  if(s.statusKerja!=='Selesai'){
+    confirmModal('Servis Belum Selesai','Servis '+s.kode+' masih berstatus '+s.statusKerja+'. Menandai Lunas sekarang akan sekaligus menandai servis Selesai dan memotong stok part. Lanjutkan?','Lunas dan Selesaikan',function(){ doBayar(kode,'Tunai',true); });
+    return;
+  }
+  openModal(modalHead('Catat Pembayaran','Servis '+s.kode+' — '+s.pelanggan)+
+  '<div class="subtotal-box" style="margin:0 0 1rem"><div class="line grand" style="border:0;margin:0;padding:0"><span>Total Tagihan</span><span class="num">'+fmtRp(totalServis(s))+'</span></div></div>'+
+  '<form id="bayarForm"><div class="form-grid"><div><label for="bMetode">Metode Bayar</label><select id="bMetode"><option>Transfer</option><option>QRIS</option><option>Tunai</option><option>Lainnya</option></select></div>'+
+  '<div><label for="bTanggal">Tanggal Diterima</label><input id="bTanggal" type="date" value="'+todayISO()+'" /></div></div>'+
+  '<p class="small muted">Begitu disimpan, status menjadi <b>Lunas</b> dan satu baris Pemasukan tercatat otomatis pada tanggal diterima.</p>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Pembayaran</button></div></form>');
+  document.getElementById('bayarForm').addEventListener('submit',function(e){ e.preventDefault(); doBayar(kode,document.getElementById('bMetode').value,false,document.getElementById('bTanggal').value); });
+}
+function doBayar(kode,metode,sekaligusSelesai,tanggal){
+  var s=servisByKode(kode); if(!s) return;
+  if(sekaligusSelesai){ var err=applyStokKeluarServis(s); if(err){ toast(err,true); return; } s.statusKerja='Selesai'; }
+  s.statusBayar='Lunas'; s.metodeBayar=metode; s.pemasukanDone=true;
+  DB.pemasukan.push({id:uid('PM'),tanggal:tanggal||todayISO(),sumber:'Servis',keterangan:'Pembayaran '+s.kode+' — '+s.pelanggan+' ('+s.kendaraan+')',metode:metode,jumlah:totalServis(s),servisKode:s.kode,otomatis:true,status:'Aktif'});
+  closeModal(); render(); toast('Pembayaran '+s.kode+' tercatat. Status sekarang Lunas.');
+}
+
+/* ---------- Nota / Ringkasan Tagihan ---------- */
+function openNota(kode){
+  var s=servisByKode(kode); if(!s) return;
+  var jasaRows=s.jasa.map(function(j){ return '<tr><td>'+esc(j.nama)+'</td><td class="money num">'+fmtRp(j.harga)+'</td></tr>'; }).join('');
+  var partRows=s.parts.map(function(p){ return '<tr><td>'+esc(p.nama)+' × '+p.qty+'</td><td class="money num">'+fmtRp(p.harga*p.qty)+'</td></tr>'; }).join('');
+  openModal(modalHead('Nota Servis '+s.kode,fmtDate(s.tanggal))+
+  '<div class="nota"><div style="text-align:center;margin-bottom:.8rem"><b style="font-size:1.1rem">'+esc(state.bengkelNama)+'</b><div class="tiny muted">Nota / Detail Servis — tunjukkan nota ini ke pelanggan untuk pembayaran via Transfer atau QRIS</div></div>'+
+  '<div class="small" style="display:grid;grid-template-columns:1fr 1fr;gap:.2rem .8rem;margin-bottom:.6rem"><span>Pelanggan: <b>'+esc(s.pelanggan)+'</b></span><span>Kendaraan: <b>'+esc(s.kendaraan)+'</b></span><span>No. Polisi: <b>'+esc(s.noPolisi)+'</b></span><span>Mekanik: <b>'+esc(s.mekanik)+'</b></span></div>'+
+  '<table><thead><tr><th>Rincian</th><th class="money">Jumlah</th></tr></thead><tbody>'+
+  (jasaRows?'<tr><td colspan="2" style="border-bottom:0;padding-bottom:0"><b class="small">Jasa</b></td></tr>'+jasaRows:'')+
+  (partRows?'<tr><td colspan="2" style="border-bottom:0;padding-bottom:0"><b class="small">Sparepart</b></td></tr>'+partRows:'')+
+  '<tr><td><b>Total Tagihan</b></td><td class="money num"><b>'+fmtRp(totalServis(s))+'</b></td></tr></tbody></table>'+
+  '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:.8rem"><span class="small muted">Status Bayar</span>'+badgeBayar(s.statusBayar)+'</div></div>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem"><button class="btn btn-ghost" onclick="closeModal()">Tutup</button>'+(s.statusBayar!=='Lunas'?'<button class="btn btn-primary" id="notaLunas">Tandai Lunas</button>':'')+'</div>',true);
+  var nl=document.getElementById('notaLunas'); if(nl) nl.addEventListener('click',function(){ closeModal(); openBayarModal(kode); });
+}
+
+/* ---------- Formulir Servis ---------- */
+function jasaOptions(sel){
+  var o='<option value="">— Pilih Jasa Baku —</option>';
+  JASA_BAKU.forEach(function(j){ o+='<option value="'+esc(j.nama)+'" data-harga="'+j.harga+'"'+(j.nama===sel?' selected':'')+'>'+esc(j.nama)+' — '+fmtRp(j.harga)+'</option>'; });
+  o+='<option value="__custom"'+(sel==='__custom'?' selected':'')+'>Jasa Lainnya (Ketik Bebas)…</option>';
+  return o;
+}
+function partOptions(sel){
+  var o='<option value="">— Pilih Part dari Inventaris —</option>';
+  DB.barang.filter(function(b){return b.aktif;}).forEach(function(b){ o+='<option value="'+b.id+'" data-harga="'+b.hargaJual+'" data-stok="'+b.stok+'"'+(b.id===sel?' selected':'')+'>'+esc(b.nama)+' (Stok '+b.stok+') — '+fmtRp(b.hargaJual)+'</option>'; });
+  return o;
+}
+function jasaRow(j){
+  j=j||{nama:'',harga:''};
+  var isCustom=j.nama && !JASA_BAKU.some(function(x){return x.nama===j.nama;});
+  return '<div class="dyn-row jasa-row"><select class="j-sel">'+jasaOptions(isCustom?'__custom':j.nama)+'</select><span></span><input class="j-harga" type="number" min="0" step="500" placeholder="Harga" value="'+(j.harga||'')+'"><button type="button" class="icon-btn j-del" aria-label="Hapus baris jasa">✕</button>'+(isCustom?'<input class="j-custom" style="grid-column:1/-1" placeholder="Nama jasa tambahan, contoh: Las Knalpot" value="'+esc(j.nama)+'">':'')+'</div>';
+}
+function partRow(p){
+  p=p||{barangId:'',qty:1,harga:''};
+  return '<div class="dyn-row part-row"><select class="p-sel">'+partOptions(p.barangId)+'</select><input class="p-qty" type="number" min="1" step="1" value="'+(p.qty||1)+'"><input class="p-harga" type="number" min="0" step="500" placeholder="Harga Jual" value="'+(p.harga||'')+'"><button type="button" class="icon-btn p-del" aria-label="Hapus baris part">✕</button></div>';
+}
+function openServisForm(s){
+  var isNew=!s;
+  s=s||{kode:nextServisKode(),tanggal:todayISO(),pelanggan:'',noHp:'',kendaraan:'',noPolisi:'',keluhan:'',mekanik:MEKANIK[0],statusKerja:'Masuk',statusBayar:'Belum Lunas',jasa:[],parts:[],stokKeluarDone:false};
+  var lockParts=s.stokKeluarDone;
+  var html=modalHead(isNew?'Servis Baru':'Ubah Servis '+s.kode,'Satu kali input: jasa, part, stok, dan tagihan bergerak bersama')+
+  '<form id="servisForm"><div class="form-grid">'+
+    '<div><label for="sTanggal">Tanggal Masuk</label><input id="sTanggal" type="date" value="'+s.tanggal+'" required></div>'+
+    '<div><label for="sMekanik">Mekanik</label><select id="sMekanik">'+MEKANIK.map(function(m){return '<option'+(m===s.mekanik?' selected':'')+'>'+esc(m)+'</option>';}).join('')+'</select></div>'+
+    '<div><label for="sPelanggan">Nama Pelanggan</label><input id="sPelanggan" value="'+esc(s.pelanggan)+'" placeholder="Contoh: Budi Santoso" required></div>'+
+    '<div><label for="sHp">Nomor HP Pelanggan</label><input id="sHp" value="'+esc(s.noHp)+'" placeholder="08xx-xxxx-xxxx"></div>'+
+    '<div><label for="sKendaraan">Jenis Kendaraan (Motor)</label><input id="sKendaraan" value="'+esc(s.kendaraan)+'" placeholder="Contoh: Honda Beat" required></div>'+
+    '<div><label for="sNopol">Nomor Polisi</label><input id="sNopol" value="'+esc(s.noPolisi)+'" placeholder="Contoh: B 4123 ABC" required></div>'+
+    '<div class="full"><label for="sKeluhan">Keluhan Pelanggan</label><textarea id="sKeluhan" rows="2" placeholder="Tulis keluhan atau permintaan pelanggan…">'+esc(s.keluhan)+'</textarea></div>'+
+    '<div><label for="sStatus">Status Pengerjaan</label><select id="sStatus">'+['Masuk','Dikerjakan','Menunggu Part','Selesai'].map(function(x){return '<option'+(x===s.statusKerja?' selected':'')+'>'+x+'</option>';}).join('')+'</select></div>'+
+    '<div><label>Status Bayar</label><div style="padding-top:.35rem">'+badgeBayar(s.statusBayar)+'<div class="field-note">Diubah lewat tombol Tandai Lunas setelah pembayaran diterima (Transfer / QRIS / Tunai).</div></div></div>'+
+  '</div>'+
+  '<div class="section-head" style="margin-top:1.2rem"><h3>Rincian Jasa</h3><div class="spacer"></div><button type="button" class="btn btn-ghost btn-sm" id="addJasa">'+ic(ICON.plus)+'Tambah Jasa</button></div>'+
+  '<div class="dyn-head"><span>Jasa (Harga Baku, Bisa Diubah)</span><span></span><span>Harga (Rp)</span><span></span></div><div id="jasaRows">'+(s.jasa.length?s.jasa.map(jasaRow).join(''):jasaRow(null))+'</div>'+
+  '<div class="section-head"><h3>Rincian Part</h3><div class="spacer"></div><button type="button" class="btn btn-ghost btn-sm" id="addPart" '+(lockParts?'disabled':'')+'>'+ic(ICON.plus)+'Tambah Part</button></div>'+
+  (lockParts?'<p class="small" style="background:var(--amber-bg);color:var(--amber);border-radius:10px;padding:.55rem .8rem">Servis ini sudah Selesai dan stok part-nya sudah terpotong, jadi rincian part tidak bisa diubah lagi. Batalkan servis bila perlu koreksi besar.</p>':'<p class="field-note" style="margin-bottom:.5rem">Stok part berkurang otomatis saat status pengerjaan menjadi Selesai.</p>')+
+  '<div class="dyn-head"><span>Part dari Inventaris</span><span>Jumlah</span><span>Harga Jual (Rp)</span><span></span></div><div id="partRows">'+(s.parts.length?s.parts.map(partRow).join(''):partRow(null))+'</div>'+
+  '<div class="subtotal-box"><div class="line"><span>Total Jasa</span><b class="num" id="sumJasa">Rp 0</b></div><div class="line"><span>Total Part</span><b class="num" id="sumPart">Rp 0</b></div><div class="line grand"><span>Total Tagihan</span><span class="num" id="sumTotal">Rp 0</span></div></div>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Servis</button></div></form>';
+  openModal(html,true);
+  var form=document.getElementById('servisForm');
+  function recalc(){
+    var tj=0,tp=0;
+    form.querySelectorAll('.jasa-row').forEach(function(r){ tj+=(+r.querySelector('.j-harga').value||0); });
+    form.querySelectorAll('.part-row').forEach(function(r){ tp+=(+r.querySelector('.p-harga').value||0)*(+r.querySelector('.p-qty').value||0); });
+    document.getElementById('sumJasa').textContent=fmtRp(tj);
+    document.getElementById('sumPart').textContent=fmtRp(tp);
+    document.getElementById('sumTotal').textContent=fmtRp(tj+tp);
+  }
+  function wireJasa(scope){
+    scope.querySelectorAll('.jasa-row').forEach(function(r){
+      var sel=r.querySelector('.j-sel'), harga=r.querySelector('.j-harga');
+      sel.addEventListener('change',function(){
+        var old=r.querySelector('.j-custom'); if(old) old.remove();
+        if(sel.value==='__custom'){ var inp=document.createElement('input'); inp.className='j-custom'; inp.style.gridColumn='1 / -1'; inp.placeholder='Nama jasa tambahan, contoh: Las Knalpot'; r.appendChild(inp); inp.focus(); }
+        else if(sel.value){ harga.value=sel.options[sel.selectedIndex].getAttribute('data-harga'); }
+        recalc();
+      });
+      harga.addEventListener('input',recalc);
+      r.querySelector('.j-del').addEventListener('click',function(){ r.remove(); recalc(); });
+    });
+  }
+  function wirePart(scope){
+    scope.querySelectorAll('.part-row').forEach(function(r){
+      var sel=r.querySelector('.p-sel'), harga=r.querySelector('.p-harga'), qty=r.querySelector('.p-qty');
+      sel.addEventListener('change',function(){ if(sel.value) harga.value=sel.options[sel.selectedIndex].getAttribute('data-harga'); recalc(); });
+      harga.addEventListener('input',recalc); qty.addEventListener('input',recalc);
+      r.querySelector('.p-del').addEventListener('click',function(){ r.remove(); recalc(); });
+    });
+  }
+  wireJasa(form); wirePart(form); recalc();
+  document.getElementById('addJasa').addEventListener('click',function(){ var d=document.createElement('div'); d.innerHTML=jasaRow(null); var row=d.firstChild; document.getElementById('jasaRows').appendChild(row); wireJasa(document.getElementById('jasaRows')); });
+  document.getElementById('addPart').addEventListener('click',function(){ var d=document.createElement('div'); d.innerHTML=partRow(null); document.getElementById('partRows').appendChild(d.firstChild); wirePart(document.getElementById('partRows')); });
+
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var jasa=[];
+    var ok=true;
+    form.querySelectorAll('.jasa-row').forEach(function(r){
+      var sel=r.querySelector('.j-sel'), harga=+r.querySelector('.j-harga').value||0;
+      if(!sel.value) return;
+      var nama= sel.value==='__custom' ? (r.querySelector('.j-custom')?r.querySelector('.j-custom').value.trim():'') : sel.value;
+      if(!nama){ ok=false; return; }
+      jasa.push({nama:nama,harga:harga});
+    });
+    if(!ok){ toast('Isi nama jasa tambahan dulu, atau hapus barisnya.',true); return; }
+    var parts=[];
+    form.querySelectorAll('.part-row').forEach(function(r){
+      var sel=r.querySelector('.p-sel'); if(!sel.value) return;
+      var b=barangById(sel.value);
+      parts.push({barangId:sel.value,nama:b?b.nama:sel.options[sel.selectedIndex].text,qty:Math.max(1,+r.querySelector('.p-qty').value||1),harga:+r.querySelector('.p-harga').value||0});
+    });
+    var newStatus=document.getElementById('sStatus').value;
+    var target={
+      id:s.id||uid('SRV'), kode:s.kode, tanggal:document.getElementById('sTanggal').value||todayISO(),
+      pelanggan:document.getElementById('sPelanggan').value.trim(), noHp:document.getElementById('sHp').value.trim(),
+      kendaraan:document.getElementById('sKendaraan').value.trim(), noPolisi:document.getElementById('sNopol').value.trim().toUpperCase(),
+      keluhan:document.getElementById('sKeluhan').value.trim(), mekanik:document.getElementById('sMekanik').value,
+      statusKerja:newStatus, statusBayar:s.statusBayar, metodeBayar:s.metodeBayar||'',
+      jasa:jasa, parts:lockParts? s.parts : parts, stokKeluarDone:!!s.stokKeluarDone, pemasukanDone:!!s.pemasukanDone, status:'Aktif'
+    };
+    if(!target.pelanggan||!target.kendaraan||!target.noPolisi){ toast('Nama pelanggan, kendaraan, dan nomor polisi wajib diisi.',true); return; }
+    if(newStatus==='Selesai' && !target.stokKeluarDone){
+      var probe=JSON.parse(JSON.stringify(target));
+      var err=applyStokKeluarServis(probe);
+      if(err){ toast(err,true); return; }
+      // terapkan nyata: salin hasil probe (flag + stok sudah berubah lewat objek barang yang sama)
+      target.stokKeluarDone=true;
+    }
+    if(isNew) DB.servis.push(target);
+    else { for(var i=0;i<DB.servis.length;i++) if(DB.servis[i].kode===s.kode) DB.servis[i]=target; }
+    closeModal(); render(); toast('Servis '+target.kode+' tersimpan.'+(target.stokKeluarDone&&newStatus==='Selesai'?' Stok part sudah berkurang.':''));
+  });
+}
+</script>
+
+<script>
+/* ============================================================
+   INVENTARIS
+   ============================================================ */
+function viewInventaris(){
+  var q=state.fInvQ.toLowerCase();
+  var list=DB.barang.filter(function(b){
+    if(state.fInvKat!=='Semua'&&b.kategori!==state.fInvKat) return false;
+    if(state.fInvKritis&&!(b.stok<=b.stokMin)) return false;
+    if(q&&(b.nama+' '+b.kode+' '+b.merek).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  var nilaiStok=DB.barang.filter(function(b){return b.aktif;}).reduce(function(a,b){return a+b.stok*b.hargaBeli;},0);
+  var rows=list.map(function(b){
+    var statusBadge= !b.aktif? '<span class="badge b-grey">Nonaktif</span>' : (b.stok===0? '<span class="badge b-red">Habis</span>' : (b.stok<=b.stokMin? '<span class="badge b-amber">Kritis</span>' : '<span class="badge b-green">Aman</span>'));
+    return '<tr'+(b.aktif?'':' style="opacity:.55"')+'><td data-label="Barang"><b>'+esc(b.nama)+'</b><br><span class="tiny muted">'+esc(b.kode)+' · '+esc(b.merek)+' · Rak '+esc(b.rak)+'</span></td>'+
+    '<td data-label="Kategori">'+esc(b.kategori)+'</td>'+
+    '<td data-label="Stok"><b class="num">'+b.stok+'</b> '+esc(b.satuan)+'<br><span class="tiny muted">Min. '+b.stokMin+'</span></td>'+
+    '<td data-label="Status">'+statusBadge+'</td>'+
+    '<td data-label="Harga Beli" class="money num">'+fmtRp(b.hargaBeli)+'</td>'+
+    '<td data-label="Harga Jual" class="money num">'+fmtRp(b.hargaJual)+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions"><button class="btn btn-ghost btn-sm" data-editb="'+b.id+'">Ubah</button>'+(b.aktif?'<button class="btn btn-danger-ghost btn-sm" data-nonaktif="'+b.id+'">Nonaktifkan</button>':'<button class="btn btn-ghost btn-sm" data-aktif="'+b.id+'">Aktifkan</button>')+'</div></td></tr>';
+  }).join('');
+  var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Barang</th><th>Kategori</th><th>Stok</th><th>Status</th><th class="money">Harga Beli</th><th class="money">Harga Jual</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : '<div class="empty"><b>Tidak ada barang yang cocok</b>Coba ubah pencarian atau saringan, atau tambah barang baru.</div>';
+  return '<div class="toolbar"><div class="grow"><label for="qInv">Cari Barang</label><input id="qInv" placeholder="Nama barang, kode, atau merek…" value="'+esc(state.fInvQ)+'"></div>'+
+  '<div><label for="fKat">Kategori</label><select id="fKat"><option>Semua</option>'+KATEGORI_BARANG.map(function(k){return '<option'+(k===state.fInvKat?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>'+
+  '<button class="btn btn-ghost toggle-btn" id="tglKritis" aria-pressed="'+state.fInvKritis+'">Hanya Stok Kritis</button>'+
+  '<button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Tambah Barang</button></div>'+
+  '<p class="small muted" style="margin:.9rem 0">Nilai stok saat ini (stok × harga beli): <b class="num">'+fmtRp(nilaiStok)+'</b>. Angka stok tidak diketik langsung di sini — stok hanya berubah lewat Stok Masuk, Stok Keluar, dan Servis, supaya setiap perubahan punya riwayat.</p>'+body;
+}
+function bindInventaris(){
+  var el=document.getElementById('view');
+  document.getElementById('btnNew').addEventListener('click',function(){ openBarangForm(null); });
+  var q=document.getElementById('qInv');
+  q.addEventListener('input',function(){ state.fInvQ=this.value; var pos=this.selectionStart; document.getElementById('view').innerHTML=viewInventaris(); bindInventaris(); var nq=document.getElementById('qInv'); nq.focus(); nq.setSelectionRange(pos,pos); });
+  document.getElementById('fKat').addEventListener('change',function(){ state.fInvKat=this.value; renderView(); });
+  document.getElementById('tglKritis').addEventListener('click',function(){ state.fInvKritis=!state.fInvKritis; renderView(); });
+  el.querySelectorAll('[data-editb]').forEach(function(b){ b.addEventListener('click',function(){ openBarangForm(barangById(this.getAttribute('data-editb'))); }); });
+  el.querySelectorAll('[data-nonaktif]').forEach(function(b){ b.addEventListener('click',function(){ var it=barangById(this.getAttribute('data-nonaktif')); confirmModal('Nonaktifkan Barang?','"'+it.nama+'" tidak akan muncul lagi di pilihan servis dan stok, tapi riwayat lamanya tetap terbaca.','Ya, Nonaktifkan',function(){ it.aktif=false; render(); toast('Barang dinonaktifkan.'); }); }); });
+  el.querySelectorAll('[data-aktif]').forEach(function(b){ b.addEventListener('click',function(){ barangById(this.getAttribute('data-aktif')).aktif=true; render(); toast('Barang diaktifkan lagi.'); }); });
+}
+function openBarangForm(b){
+  var isNew=!b;
+  b=b||{id:uid('BRG'),kode:'',nama:'',kategori:'Oli',merek:'',satuan:'Pcs',stok:0,stokMin:3,hargaBeli:0,hargaJual:0,rak:'',aktif:true};
+  openModal(modalHead(isNew?'Tambah Barang Baru':'Ubah Data Barang', isNew?'Stok awal diisi di sini sekali saja; setelah itu stok bergerak lewat Stok Masuk / Keluar / Servis':'Kode barang sebaiknya tidak diubah setelah barang dipakai di transaksi')+
+  '<form id="barangForm"><div class="form-grid">'+
+  '<div><label for="bKode">Kode Barang</label><input id="bKode" value="'+esc(b.kode)+'" placeholder="Contoh: OLI-MPX1" required></div>'+
+  '<div><label for="bRak">Lokasi Rak</label><input id="bRak" value="'+esc(b.rak)+'" placeholder="Contoh: A1"></div>'+
+  '<div class="full"><label for="bNama">Nama Barang</label><input id="bNama" value="'+esc(b.nama)+'" placeholder="Contoh: Oli Mesin MPX1 0,8 Liter" required></div>'+
+  '<div><label for="bKat">Kategori</label><select id="bKat">'+KATEGORI_BARANG.map(function(k){return '<option'+(k===b.kategori?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>'+
+  '<div><label for="bMerek">Merek</label><input id="bMerek" value="'+esc(b.merek)+'" placeholder="Contoh: NGK"></div>'+
+  '<div><label for="bSatuan">Satuan</label><select id="bSatuan">'+['Pcs','Set','Botol','Liter','Buah'].map(function(x){return '<option'+(x===b.satuan?' selected':'')+'>'+x+'</option>';}).join('')+'</select></div>'+
+  '<div><label for="bMin">Stok Minimum</label><input id="bMin" type="number" min="0" value="'+b.stokMin+'"><div class="field-note">Di bawah angka ini, barang ditandai Stok Kritis.</div></div>'+
+  (isNew?'<div><label for="bStok">Stok Awal</label><input id="bStok" type="number" min="0" value="0"></div>':'<div><label>Stok Saat Ini</label><div style="padding-top:.4rem"><b class="num">'+b.stok+' '+esc(b.satuan)+'</b><div class="field-note">Tidak bisa diketik di sini. Ubah lewat Stok Masuk / Stok Keluar.</div></div></div>')+
+  '<div><label for="bBeli">Harga Beli Terakhir (Rp)</label><input id="bBeli" type="number" min="0" step="500" value="'+b.hargaBeli+'"></div>'+
+  '<div><label for="bJual">Harga Jual (Rp)</label><input id="bJual" type="number" min="0" step="500" value="'+b.hargaJual+'"></div>'+
+  '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Barang</button></div></form>');
+  document.getElementById('barangForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var nb={id:b.id,kode:document.getElementById('bKode').value.trim().toUpperCase(),nama:document.getElementById('bNama').value.trim(),kategori:document.getElementById('bKat').value,merek:document.getElementById('bMerek').value.trim(),satuan:document.getElementById('bSatuan').value,stok:isNew?(+document.getElementById('bStok').value||0):b.stok,stokMin:+document.getElementById('bMin').value||0,hargaBeli:+document.getElementById('bBeli').value||0,hargaJual:+document.getElementById('bJual').value||0,rak:document.getElementById('bRak').value.trim(),aktif:b.aktif};
+    if(!nb.kode||!nb.nama){ toast('Kode dan nama barang wajib diisi.',true); return; }
+    if(isNew) DB.barang.push(nb); else { for(var i=0;i<DB.barang.length;i++) if(DB.barang[i].id===b.id) DB.barang[i]=nb; }
+    closeModal(); render(); toast('Barang "'+nb.nama+'" tersimpan.');
+  });
+}
+
+/* ============================================================
+   STOK MASUK
+   ============================================================ */
+function barangOptions(sel,aktifOnly){
+  return DB.barang.filter(function(b){ return !aktifOnly||b.aktif; }).map(function(b){ return '<option value="'+b.id+'"'+(b.id===sel?' selected':'')+'>'+esc(b.nama)+' (Stok '+b.stok+')</option>'; }).join('');
+}
+function viewStokMasuk(){
+  var list=DB.stokMasuk.slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
+  var rows=list.map(function(m){
+    var b=barangById(m.barangId);
+    var batal=m.status==='Batal';
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal">'+fmtDate(m.tanggal)+'</td>'+
+    '<td data-label="Barang"><b>'+esc(b?b.nama:m.barangId)+'</b><br><span class="tiny muted">'+esc(m.keterangan||'')+'</span></td>'+
+    '<td data-label="Jumlah"><b class="num">+'+m.jumlah+'</b> '+(b?esc(b.satuan):'')+'</td>'+
+    '<td data-label="Harga Beli" class="money num">'+fmtRp(m.hargaBeli)+'</td>'+
+    '<td data-label="Total" class="money num">'+fmtRp(m.hargaBeli*m.jumlah)+'</td>'+
+    '<td data-label="Supplier">'+esc(m.supplier||'-')+'<br><span class="tiny muted">Nota: '+(m.noNota?esc(m.noNota):'<i>tidak ada</i>')+'</span></td>'+
+    '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions">'+(batal?'':'<button class="btn btn-danger-ghost btn-sm" data-batalsm="'+m.id+'">Batalkan</button>')+'</div></td></tr>';
+  }).join('');
+  var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th class="money">Harga Beli</th><th class="money">Total</th><th>Supplier</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : '<div class="empty"><b>Belum ada riwayat stok masuk</b>Catat barang pertama yang datang dari supplier.<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" id="btnNew2">Catat Stok Masuk</button></div></div>';
+  return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Stok Masuk</button></div>'+
+  '<p class="small muted" style="margin:0 0 .9rem">Setiap entri menambah stok otomatis. Bila pembayaran ditandai <b>Lunas Tunai</b>, satu baris Pengeluaran kategori Pembelian Stok ikut tercatat. Nomor nota supplier <b>boleh kosong</b>.</p>'+body;
+}
+function bindStokMasuk(){
+  document.getElementById('btnNew').addEventListener('click',openStokMasukForm);
+  var b2=document.getElementById('btnNew2'); if(b2) b2.addEventListener('click',openStokMasukForm);
+  document.getElementById('view').querySelectorAll('[data-batalsm]').forEach(function(x){ x.addEventListener('click',function(){
+    var m=null; DB.stokMasuk.forEach(function(y){ if(y.id===x.getAttribute('data-batalsm')) m=y; });
+    var b=barangById(m.barangId);
+    confirmModal('Batalkan Stok Masuk Ini?','Stok "'+(b?b.nama:'')+'" akan berkurang '+m.jumlah+' dan pengeluaran otomatis terkait ikut dibatalkan. Baris tidak dihapus, hanya ditandai Batal.','Ya, Batalkan',function(){
+      if(b) b.stok-=m.jumlah; m.status='Batal';
+      DB.pengeluaran.forEach(function(p){ if(p.stokMasukId===m.id) p.status='Batal'; });
+      render(); toast('Entri stok masuk dibatalkan.');
+    });
+  }); });
+}
+function openStokMasukForm(){
+  openModal(modalHead('Catat Stok Masuk','Barang datang dari supplier')+
+  '<form id="smForm"><div class="form-grid">'+
+  '<div><label for="smTanggal">Tanggal</label><input id="smTanggal" type="date" value="'+todayISO()+'" required></div>'+
+  '<div><label for="smBarang">Nama Barang</label><select id="smBarang">'+barangOptions('',true)+'</select></div>'+
+  '<div><label for="smJumlah">Jumlah Masuk</label><input id="smJumlah" type="number" min="1" step="1" value="1" required></div>'+
+  '<div><label for="smHarga">Harga Beli per Item (Rp)</label><input id="smHarga" type="number" min="0" step="500" value="0" required></div>'+
+  '<div><label for="smSupplier">Supplier / Toko</label><input id="smSupplier" placeholder="Contoh: Toko Sinar Jaya Motor"></div>'+
+  '<div><label for="smNota">Nomor Nota Supplier (Boleh Kosong)</label><input id="smNota" placeholder="Kosongkan bila tidak ada nota"></div>'+
+  '<div><label for="smBayar">Pembayaran ke Supplier</label><select id="smBayar"><option value="tunai">Lunas Tunai — Catat Pengeluaran Otomatis</option><option value="utang">Utang Supplier — Belum Dicatat sebagai Pengeluaran</option></select></div>'+
+  '<div><label for="smKet">Keterangan</label><input id="smKet" placeholder="Boleh kosong"></div>'+
+  '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Stok Masuk</button></div></form>');
+  var sel=document.getElementById('smBarang');
+  function syncHarga(){ var b=barangById(sel.value); if(b) document.getElementById('smHarga').value=b.hargaBeli; }
+  sel.addEventListener('change',syncHarga); syncHarga();
+  document.getElementById('smForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var b=barangById(sel.value); if(!b){ toast('Pilih barang dulu.',true); return; }
+    var jumlah=Math.max(1,+document.getElementById('smJumlah').value||0);
+    var harga=+document.getElementById('smHarga').value||0;
+    var m={id:uid('SM'),tanggal:document.getElementById('smTanggal').value||todayISO(),barangId:b.id,jumlah:jumlah,hargaBeli:harga,supplier:document.getElementById('smSupplier').value.trim(),noNota:document.getElementById('smNota').value.trim(),keterangan:document.getElementById('smKet').value.trim(),status:'Aktif'};
+    DB.stokMasuk.push(m); b.stok+=jumlah; b.hargaBeli=harga;
+    if(document.getElementById('smBayar').value==='tunai'){
+      DB.pengeluaran.push({id:uid('PG'),tanggal:m.tanggal,kategori:'Pembelian Stok',keterangan:'Pembelian stok: '+b.nama+' × '+jumlah+(m.supplier?' dari '+m.supplier:''),metode:'Tunai',jumlah:harga*jumlah,penerima:m.supplier,stokMasukId:m.id,otomatis:true,status:'Aktif'});
+    }
+    closeModal(); render(); toast('Stok "'+b.nama+'" bertambah '+jumlah+'. Sekarang stoknya '+b.stok+'.');
+  });
+}
+
+/* ============================================================
+   STOK KELUAR
+   ============================================================ */
+function viewStokKeluar(){
+  var list=DB.stokKeluar.slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
+  var rows=list.map(function(k){
+    var b=barangById(k.barangId); var batal=k.status==='Batal';
+    var alasanBadge= k.alasan==='Servis'? '<span class="badge b-blue">Servis</span>' : k.alasan==='Terjual'? '<span class="badge b-green">Terjual</span>' : k.alasan==='Rusak'? '<span class="badge b-red">Rusak</span>' : '<span class="badge b-grey">'+esc(k.alasan)+'</span>';
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal">'+fmtDate(k.tanggal)+'</td>'+
+    '<td data-label="Barang"><b>'+esc(b?b.nama:k.barangId)+'</b><br><span class="tiny muted">'+esc(k.keterangan||'')+'</span></td>'+
+    '<td data-label="Jumlah"><b class="num">−'+k.jumlah+'</b> '+(b?esc(b.satuan):'')+'</td>'+
+    '<td data-label="Alasan">'+alasanBadge+(k.servisKode?'<br><span class="tiny muted">'+esc(k.servisKode)+'</span>':'')+'</td>'+
+    '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions">'+(batal||k.alasan==='Servis'?'':'<button class="btn btn-danger-ghost btn-sm" data-batalsk="'+k.id+'">Batalkan</button>')+'</div></td></tr>';
+  }).join('');
+  var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th>Alasan</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : '<div class="empty"><b>Belum ada riwayat stok keluar</b>Part yang dipakai servis akan muncul otomatis di sini.</div>';
+  return '<div style="display:flex;justify-content:flex-end;margin-bottom:.9rem"><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Stok Keluar</button></div>'+
+  '<p class="small muted" style="margin:0 0 .9rem">Untuk barang yang keluar <b>di luar servis</b>: terjual langsung, rusak, hilang, atau koreksi stok. Baris beralasan Servis lahir otomatis dari halaman Servis dan tidak dicatat manual di sini. Karena penjualan part rata-rata bersamaan dengan servis, alasan Terjual di sini <b>tidak</b> membuat Pemasukan otomatis — catat uangnya di halaman Pemasukan bila diterima terpisah.</p>'+body;
+}
+function bindStokKeluar(){
+  document.getElementById('btnNew').addEventListener('click',openStokKeluarForm);
+  document.getElementById('view').querySelectorAll('[data-batalsk]').forEach(function(x){ x.addEventListener('click',function(){
+    var k=null; DB.stokKeluar.forEach(function(y){ if(y.id===x.getAttribute('data-batalsk')) k=y; });
+    var b=barangById(k.barangId);
+    confirmModal('Batalkan Stok Keluar Ini?','Stok "'+(b?b.nama:'')+'" akan bertambah kembali '+k.jumlah+'.','Ya, Batalkan',function(){
+      if(b) b.stok+=k.jumlah; k.status='Batal'; render(); toast('Entri stok keluar dibatalkan.');
+    });
+  }); });
+}
+function openStokKeluarForm(){
+  openModal(modalHead('Catat Stok Keluar','Barang keluar di luar servis')+
+  '<form id="skForm"><div class="form-grid">'+
+  '<div><label for="skTanggal">Tanggal</label><input id="skTanggal" type="date" value="'+todayISO()+'" required></div>'+
+  '<div><label for="skBarang">Nama Barang</label><select id="skBarang">'+barangOptions('',true)+'</select></div>'+
+  '<div><label for="skJumlah">Jumlah Keluar</label><input id="skJumlah" type="number" min="1" step="1" value="1" required><div class="field-note" id="skStokInfo"></div></div>'+
+  '<div><label for="skAlasan">Alasan Keluar</label><select id="skAlasan"><option>Terjual</option><option>Rusak</option><option>Hilang</option><option>Koreksi</option></select></div>'+
+  '<div class="full"><label for="skKet">Keterangan</label><input id="skKet" placeholder="Contoh: Dijual langsung ke pelanggan tanpa servis"></div>'+
+  '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Stok Keluar</button></div></form>');
+  var sel=document.getElementById('skBarang');
+  function info(){ var b=barangById(sel.value); document.getElementById('skStokInfo').textContent=b?('Stok tersedia saat ini: '+b.stok+' '+b.satuan):''; }
+  sel.addEventListener('change',info); info();
+  document.getElementById('skForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var b=barangById(sel.value); if(!b){ toast('Pilih barang dulu.',true); return; }
+    var jumlah=Math.max(1,+document.getElementById('skJumlah').value||0);
+    if(jumlah>b.stok){ toast('Stok tidak cukup. Sisa stok "'+b.nama+'" hanya '+b.stok+'. Stok tidak boleh minus.',true); return; }
+    DB.stokKeluar.push({id:uid('SK'),tanggal:document.getElementById('skTanggal').value||todayISO(),barangId:b.id,jumlah:jumlah,alasan:document.getElementById('skAlasan').value,servisKode:'',keterangan:document.getElementById('skKet').value.trim(),status:'Aktif'});
+    b.stok-=jumlah;
+    closeModal(); render(); toast('Stok "'+b.nama+'" berkurang '+jumlah+'. Sisa stok '+b.stok+'.');
+  });
+}
+</script>
+
+<script>
+/* ============================================================
+   PEMASUKAN
+   ============================================================ */
+function viewPemasukan(){
+  var mk=thisMonth();
+  var list=DB.pemasukan.filter(function(p){ return state.fPmMetode==='Semua'||p.metode===state.fPmMetode; }).slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
+  var totalBulan=sumBy(DB.pemasukan,function(x){return monthKey(x.tanggal)===mk?x.jumlah:0;});
+  var totalList=list.reduce(function(a,p){ return p.status==='Aktif'?a+p.jumlah:a; },0);
+  var rows=list.map(function(p){
+    var batal=p.status==='Batal';
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal">'+fmtDate(p.tanggal)+'</td>'+
+    '<td data-label="Keterangan"><b>'+esc(p.keterangan)+'</b>'+(p.otomatis?'<br><span class="badge b-blue">Otomatis dari Servis</span>':'')+'</td>'+
+    '<td data-label="Sumber">'+esc(p.sumber)+'</td><td data-label="Metode">'+esc(p.metode)+'</td>'+
+    '<td data-label="Jumlah" class="money num" style="color:var(--green)">'+fmtRp(p.jumlah)+'</td>'+
+    '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions">'+(!batal&&!p.otomatis?'<button class="btn btn-danger-ghost btn-sm" data-hapuspm="'+p.id+'">Hapus</button>':'')+'</div></td></tr>';
+  }).join('');
+  var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Sumber</th><th>Metode</th><th class="money">Jumlah</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : '<div class="empty"><b>Belum ada pemasukan pada saringan ini</b>Ubah saringan metode bayar atau catat pemasukan manual.</div>';
+  return '<div class="toolbar"><div><label for="fPmMetode">Metode Bayar</label><select id="fPmMetode">'+['Semua','Tunai','Transfer','QRIS','Lainnya'].map(function(m){return '<option'+(m===state.fPmMetode?' selected':'')+'>'+m+'</option>';}).join('')+'</select></div>'+
+  '<div class="grow"></div><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Pemasukan</button></div>'+
+  '<div class="grid grid-2" style="margin:.9rem 0"><div class="stat-card"><div class="lbl">Total Pemasukan Bulan Ini</div><div class="val green num">'+fmtRp(totalBulan)+'</div></div>'+
+  '<div class="stat-card"><div class="lbl">Total pada Daftar Ini</div><div class="val num">'+fmtRp(totalList)+'</div><div class="sub">Sesuai saringan metode bayar di atas</div></div></div>'+
+  '<p class="small muted" style="margin:0 0 .9rem">Pemasukan dari servis tercatat <b>saat uang diterima</b> (klik Tandai Lunas di halaman Servis), bukan saat servis selesai. Baris otomatis dari servis tidak diedit di sini — perbaikannya lewat halaman Servis.</p>'+body;
+}
+function bindPemasukan(){
+  document.getElementById('fPmMetode').addEventListener('change',function(){ state.fPmMetode=this.value; renderView(); });
+  document.getElementById('btnNew').addEventListener('click',function(){
+    openModal(modalHead('Catat Pemasukan Manual','Untuk uang masuk di luar pembayaran servis')+
+    '<form id="pmForm"><div class="form-grid">'+
+    '<div><label for="pmTanggal">Tanggal Diterima</label><input id="pmTanggal" type="date" value="'+todayISO()+'" required></div>'+
+    '<div><label for="pmSumber">Sumber</label><select id="pmSumber"><option>Penjualan Part</option><option>Lain-lain</option></select></div>'+
+    '<div class="full"><label for="pmKet">Keterangan</label><input id="pmKet" placeholder="Contoh: Penjualan langsung busi NGK ke pelanggan" required></div>'+
+    '<div><label for="pmMetode">Metode Bayar</label><select id="pmMetode"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Lainnya</option></select></div>'+
+    '<div><label for="pmJumlah">Jumlah (Rp)</label><input id="pmJumlah" type="number" min="0" step="500" required></div>'+
+    '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Pemasukan</button></div></form>');
+    document.getElementById('pmForm').addEventListener('submit',function(e){
+      e.preventDefault();
+      var j=+document.getElementById('pmJumlah').value||0; if(j<=0){ toast('Jumlah harus lebih dari nol.',true); return; }
+      DB.pemasukan.push({id:uid('PM'),tanggal:document.getElementById('pmTanggal').value||todayISO(),sumber:document.getElementById('pmSumber').value,keterangan:document.getElementById('pmKet').value.trim(),metode:document.getElementById('pmMetode').value,jumlah:j,servisKode:'',otomatis:false,status:'Aktif'});
+      closeModal(); render(); toast('Pemasukan tercatat: '+fmtRp(j)+'.');
+    });
+  });
+  document.getElementById('view').querySelectorAll('[data-hapuspm]').forEach(function(x){ x.addEventListener('click',function(){
+    var id=x.getAttribute('data-hapuspm');
+    confirmModal('Hapus Pemasukan Ini?','Baris pemasukan manual ini akan dihapus dari daftar.','Ya, Hapus',function(){
+      DB.pemasukan=DB.pemasukan.filter(function(p){return p.id!==id;}); render(); toast('Pemasukan dihapus.');
+    });
+  }); });
+}
+
+/* ============================================================
+   PENGELUARAN
+   ============================================================ */
+function viewPengeluaran(){
+  var mk=thisMonth();
+  var list=DB.pengeluaran.filter(function(p){ return state.fPgKat==='Semua'||p.kategori===state.fPgKat; }).slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
+  var totalBulan=sumBy(DB.pengeluaran,function(x){return monthKey(x.tanggal)===mk?x.jumlah:0;});
+  var perKat={}; DB.pengeluaran.forEach(function(p){ if(p.status==='Aktif'&&monthKey(p.tanggal)===mk) perKat[p.kategori]=(perKat[p.kategori]||0)+p.jumlah; });
+  var katRows=Object.keys(perKat).sort(function(a,b){return perKat[b]-perKat[a];}).map(function(k){
+    var pct=totalBulan?Math.round(perKat[k]/totalBulan*100):0;
+    return '<div class="list-row"><div class="grow"><b>'+esc(k)+'</b><div style="background:var(--surface-2);border-radius:99px;height:8px;margin-top:.35rem;max-width:340px"><div style="background:var(--red);opacity:.7;height:8px;border-radius:99px;width:'+pct+'%"></div></div></div><b class="num">'+fmtRp(perKat[k])+'</b><span class="badge b-grey">'+pct+'%</span></div>';
+  }).join('');
+  var rows=list.map(function(p){
+    var batal=p.status==='Batal';
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Tanggal">'+fmtDate(p.tanggal)+'</td>'+
+    '<td data-label="Keterangan"><b>'+esc(p.keterangan)+'</b>'+(p.otomatis?'<br><span class="badge b-blue">Otomatis dari Stok Masuk</span>':'')+(p.penerima?'<br><span class="tiny muted">Penerima: '+esc(p.penerima)+'</span>':'')+'</td>'+
+    '<td data-label="Kategori">'+esc(p.kategori)+'</td><td data-label="Metode">'+esc(p.metode)+'</td>'+
+    '<td data-label="Jumlah" class="money num" style="color:var(--red)">'+fmtRp(p.jumlah)+'</td>'+
+    '<td data-label="Status">'+(batal?'<span class="badge b-red">Batal</span>':'<span class="badge b-green">Aktif</span>')+'</td>'+
+    '<td data-label="Aksi"><div class="row-actions">'+(!batal&&!p.otomatis?'<button class="btn btn-danger-ghost btn-sm" data-hapuspg="'+p.id+'">Hapus</button>':'')+'</div></td></tr>';
+  }).join('');
+  var body=list.length? '<div class="table-wrap"><table class="resp"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th>Metode</th><th class="money">Jumlah</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : '<div class="empty"><b>Belum ada pengeluaran pada saringan ini</b>Ubah saringan kategori atau catat pengeluaran manual.</div>';
+  return '<div class="toolbar"><div><label for="fPgKat">Kategori</label><select id="fPgKat"><option>Semua</option>'+KATEGORI_PENGELUARAN.map(function(k){return '<option'+(k===state.fPgKat?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>'+
+  '<div class="grow"></div><button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Catat Pengeluaran</button></div>'+
+  '<div class="grid grid-2" style="margin:.9rem 0"><div class="stat-card"><div class="lbl">Total Pengeluaran Bulan Ini</div><div class="val red num">'+fmtRp(totalBulan)+'</div></div>'+
+  '<div class="card"><h3 style="margin-bottom:.4rem">Pengeluaran per Kategori — Bulan Ini</h3>'+(katRows||'<p class="muted small">Belum ada pengeluaran bulan ini.</p>')+'</div></div>'+
+  '<p class="small muted" style="margin:0 0 .9rem">Baris otomatis dari Stok Masuk ditandai jelas dan tidak diedit dua kali di sini — perbaikannya lewat halaman Stok Masuk.</p>'+body;
+}
+function bindPengeluaran(){
+  document.getElementById('fPgKat').addEventListener('change',function(){ state.fPgKat=this.value; renderView(); });
+  document.getElementById('btnNew').addEventListener('click',function(){
+    openModal(modalHead('Catat Pengeluaran','Uang keluar operasional bengkel')+
+    '<form id="pgForm"><div class="form-grid">'+
+    '<div><label for="pgTanggal">Tanggal</label><input id="pgTanggal" type="date" value="'+todayISO()+'" required></div>'+
+    '<div><label for="pgKat">Kategori</label><select id="pgKat">'+KATEGORI_PENGELUARAN.filter(function(k){return k!=='Pembelian Stok';}).map(function(k){return '<option>'+k+'</option>';}).join('')+'</select><div class="field-note">Kategori Pembelian Stok tercatat otomatis dari halaman Stok Masuk.</div></div>'+
+    '<div class="full"><label for="pgKet">Keterangan</label><input id="pgKet" placeholder="Contoh: Token listrik bengkel" required></div>'+
+    '<div><label for="pgMetode">Metode Bayar</label><select id="pgMetode"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Lainnya</option></select></div>'+
+    '<div><label for="pgJumlah">Jumlah (Rp)</label><input id="pgJumlah" type="number" min="0" step="500" required></div>'+
+    '<div class="full"><label for="pgPenerima">Penerima (Boleh Kosong)</label><input id="pgPenerima" placeholder="Contoh: PLN, nama karyawan, nama toko"></div>'+
+    '</div><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" type="button" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan Pengeluaran</button></div></form>');
+    document.getElementById('pgForm').addEventListener('submit',function(e){
+      e.preventDefault();
+      var j=+document.getElementById('pgJumlah').value||0; if(j<=0){ toast('Jumlah harus lebih dari nol.',true); return; }
+      DB.pengeluaran.push({id:uid('PG'),tanggal:document.getElementById('pgTanggal').value||todayISO(),kategori:document.getElementById('pgKat').value,keterangan:document.getElementById('pgKet').value.trim(),metode:document.getElementById('pgMetode').value,jumlah:j,penerima:document.getElementById('pgPenerima').value.trim(),stokMasukId:'',otomatis:false,status:'Aktif'});
+      closeModal(); render(); toast('Pengeluaran tercatat: '+fmtRp(j)+'.');
+    });
+  });
+  document.getElementById('view').querySelectorAll('[data-hapuspg]').forEach(function(x){ x.addEventListener('click',function(){
+    var id=x.getAttribute('data-hapuspg');
+    confirmModal('Hapus Pengeluaran Ini?','Baris pengeluaran manual ini akan dihapus dari daftar.','Ya, Hapus',function(){
+      DB.pengeluaran=DB.pengeluaran.filter(function(p){return p.id!==id;}); render(); toast('Pengeluaran dihapus.');
+    });
+  }); });
+}
+
+/* ============================================================
+   PENGATURAN — Apps Script, Jasa Baku, PIN, Hosting
+   ============================================================ */
+var APPS_SCRIPT_CODE=[
+'// Tempel kode ini di Google Apps Script (Extensions > Apps Script)',
+'// lalu Deploy > Web app > akses: "Anyone". Salin URL-nya ke halaman Pengaturan.',
+'const TABS = ["barang","stok_masuk","stok_keluar","servis","servis_rincian","pemasukan","pengeluaran","pengaturan"];',
+'',
+'function doGet(e) {',
+'  const tab = (e.parameter.tab || "barang");',
+'  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab);',
+'  const data = sh.getDataRange().getValues();',
+'  const head = data.shift();',
+'  const rows = data.map(r => Object.fromEntries(head.map((h,i)=>[h,r[i]])));',
+'  return ContentService.createTextOutput(JSON.stringify({ok:true, tab, rows}))',
+'    .setMimeType(ContentService.MimeType.JSON);',
+'}',
+'',
+'function doPost(e) {',
+'  const body = JSON.parse(e.postData.contents); // {tab, row:{...}}',
+'  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(body.tab);',
+'  const head = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];',
+'  sh.appendRow(head.map(h => body.row[h] ?? ""));',
+'  return ContentService.createTextOutput(JSON.stringify({ok:true}))',
+'    .setMimeType(ContentService.MimeType.JSON);',
+'}'
+].join('\n');
+
+function viewPengaturan(){
+  var jasaRows=JASA_BAKU.map(function(j,i){ return '<div class="list-row"><div class="grow"><b>'+esc(j.nama)+'</b></div><b class="num">'+fmtRp(j.harga)+'</b><button class="btn btn-danger-ghost btn-sm" data-hapusjasa="'+i+'">Hapus</button></div>'; }).join('');
+  var tabs=[['barang','id, kode, nama, kategori, merek, satuan, stok, stok_minimum, harga_beli, harga_jual, lokasi_rak, aktif'],
+    ['stok_masuk','id, tanggal, barang_id, jumlah, harga_beli, supplier, no_nota, keterangan, status'],
+    ['stok_keluar','id, tanggal, barang_id, jumlah, alasan, servis_id, keterangan, status'],
+    ['servis','id, tanggal, pelanggan, no_hp, kendaraan, no_polisi, keluhan, mekanik, status, total_jasa, total_part, total_tagihan, status_bayar'],
+    ['servis_rincian','id, servis_id, jenis (Jasa/Part), nama_item, barang_id, jumlah, harga, subtotal'],
+    ['pemasukan','id, tanggal, sumber, keterangan, metode_bayar, jumlah, servis_id, status'],
+    ['pengeluaran','id, tanggal, kategori, keterangan, metode_bayar, jumlah, penerima, stok_masuk_id, status'],
+    ['pengaturan','kunci, nilai — untuk kategori, satuan, jasa baku, supplier, mekanik, nama bengkel']];
+  var tabRows=tabs.map(function(t){ return '<tr><td data-label="Nama Tab"><b>'+t[0]+'</b></td><td data-label="Kolom" class="small">'+esc(t[1])+'</td></tr>'; }).join('');
+  return ''+
+  '<div class="card"><h3>Sambungkan ke Google Sheets</h3>'+
+  '<p class="small muted">Arsitekturnya: halaman ini (di-hosting di GitHub Pages) adalah etalasenya, <b>Google Apps Script</b> adalah perantaranya, dan <b>Google Sheets</b> adalah gudang datanya. Selama URL di bawah kosong, sistem berjalan dalam Mode Demo dengan data contoh.</p>'+
+  '<div class="form-grid" style="margin-top:.8rem"><div class="full"><label for="appsUrl">URL Web App Google Apps Script</label><input id="appsUrl" placeholder="https://script.google.com/macros/s/AKfyc…/exec" value="'+esc(state.appsUrl)+'"><div class="field-note">URL didapat setelah Apps Script di-deploy sebagai Web App.</div></div></div>'+
+  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+(state.mode==='live'?'<span class="mode-badge mode-live"><span class="dot"></span>Mode Sheets aktif</span>':'<span class="mode-badge mode-demo"><span class="dot"></span>Mode Demo aktif</span>')+'</div>'+
+  (state.lastTest?'<p class="small" style="margin-top:.6rem">'+esc(state.lastTest)+'</p>':'')+
+  '<div class="section-head"><h3>Langkah Menyiapkan Apps Script</h3></div><ol class="steps">'+
+  '<li><span class="n"></span><div>Buat file Google Sheets baru, lalu buat 8 tab sesuai struktur di bawah. Baris pertama tiap tab adalah judul kolom.</div></li>'+
+  '<li><span class="n"></span><div>Di Sheets, buka <b>Extensions → Apps Script</b>, hapus isi editor, lalu tempel kode di bawah ini.</div></li>'+
+  '<li><span class="n"></span><div>Klik <b>Deploy → New deployment → Web app</b>. Isi deskripsi bebas, <i>Execute as: Me</i>, <i>Who has access: Anyone</i>, lalu Deploy dan setujui izin akses Sheets.</div></li>'+
+  '<li><span class="n"></span><div>Salin URL Web App yang muncul (berakhiran <b>/exec</b>), tempel di kolom di atas, lalu klik Simpan URL dan Tes Koneksi.</div></li></ol>'+
+  '<div style="display:flex;align-items:center;gap:.6rem;margin:.9rem 0 .4rem"><b class="small">Kode Apps Script</b><div style="flex:1"></div><button class="btn btn-ghost btn-sm" id="btnCopyCode">Salin Kode</button></div>'+
+  '<pre class="code" id="appsCode">'+esc(APPS_SCRIPT_CODE)+'</pre></div>'+
+
+  '<div class="card" style="margin-top:1rem"><h3>Struktur Tab Google Sheets</h3><p class="small muted">Satu file Sheets menampung semua data. Jangan mengubah nama tab atau urutan kolom setelah sistem berjalan, dan jangan menghapus baris lama — ubah statusnya menjadi Batal.</p>'+
+  '<div class="table-wrap" style="margin-top:.7rem"><table class="resp"><thead><tr><th>Nama Tab</th><th>Kolom</th></tr></thead><tbody>'+tabRows+'</tbody></table></div></div>'+
+
+  '<div class="grid grid-2" style="margin-top:1rem"><div class="card"><h3>Daftar Jasa Baku — Bengkel Motor</h3><p class="small muted">Tarif tetap yang muncul sebagai pilihan di formulir Servis. Harga tetap bisa diubah per servis bila ada tambahan pekerjaan.</p>'+jasaRows+
+  '<form id="jasaForm" style="margin-top:.9rem"><div class="form-grid"><div><label for="jNama">Nama Jasa Baru</label><input id="jNama" placeholder="Contoh: Ganti Seal Shock" required></div><div><label for="jHarga">Tarif Baku (Rp)</label><input id="jHarga" type="number" min="0" step="500" required></div></div><div style="margin-top:.7rem"><button class="btn btn-ghost btn-sm" type="submit">'+ic(ICON.plus)+'Tambah Jasa Baku</button></div></form></div>'+
+
+  '<div><div class="card"><h3>Profil dan Keamanan</h3>'+
+  '<form id="profilForm"><div class="form-grid"><div class="full"><label for="pNama">Nama Bengkel</label><input id="pNama" value="'+esc(state.bengkelNama)+'"></div>'+
+  '<div><label for="pPin">PIN Masuk Baru</label><input id="pPin" inputmode="numeric" maxlength="8" placeholder="Kosongkan bila tidak diganti"><div class="field-note">PIN bersama untuk pemilik dan istri pemilik. Pengaman sederhana, bukan pengaman tingkat bank.</div></div>'+
+  '<div><label>Mekanik Terdaftar</label><div style="padding-top:.35rem">'+MEKANIK.map(function(m){return '<span class="badge b-grey" style="margin-right:.3rem">'+esc(m)+'</span>';}).join('')+'</div></div></div>'+
+  '<div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" type="submit">Simpan Profil</button></div></form></div>'+
+
+  '<div class="card" style="margin-top:1rem"><h3>Hosting di GitHub Pages</h3><p class="small muted">Seluruh sistem ini adalah <b>satu file index.html</b> — file yang sedang kamu buka ini. Untuk mempublikasikannya: buat repository GitHub, unggah file ini sebagai <b>index.html</b>, lalu aktifkan <b>Settings → Pages → Deploy from branch (main)</b>. Selesai, web bisa dibuka dari HP dan laptop tanpa biaya server.</p>'+
+  '<p class="small muted" style="margin-top:.5rem">Catatan jujur soal batasan: membuka halaman bisa butuh 1–3 detik karena data diambil dari Sheets, aman untuk 1–3 pemakai bersamaan, nyaman sampai ribuan baris data, dan internet wajib ada (tidak ada mode luring).</p></div>'+
+
+  '<div class="card" style="margin-top:1rem"><h3>Pending — Tahap 2</h3><p class="small muted">Belum dibangun di prototipe ini, sesuai keputusan awal:</p><ul class="small muted" style="margin:.4rem 0 0;padding-left:1.1rem"><li>Kirim ringkasan tagihan ke WhatsApp pelanggan — ditunda, karena WhatsApp Bisnis sudah punya fitur serupa.</li><li>Halaman Pelanggan dan Kendaraan beserta riwayat servis per kendaraan.</li><li>Halaman Laporan bulanan (laba kotor, arus kas, stok terlaris).</li></ul></div></div></div>';
+}
+function bindPengaturan(){
+  document.getElementById('btnSaveUrl').addEventListener('click',function(){
+    var u=document.getElementById('appsUrl').value.trim();
+    state.appsUrl=u;
+    if(!u){ state.mode='demo'; state.lastTest=''; render(); toast('URL dikosongkan. Sistem kembali ke Mode Demo.'); return; }
+    if(u.indexOf('script.google.com')<0||u.slice(-5)!=='/exec'){ toast('URL sepertinya belum benar: harus dari script.google.com dan berakhiran /exec.',true); return; }
+    render(); toast('URL Apps Script tersimpan. Klik Tes Koneksi untuk memeriksa.');
+  });
+  document.getElementById('btnTestUrl').addEventListener('click',function(){
+    var u=state.appsUrl||document.getElementById('appsUrl').value.trim();
+    if(!u){ toast('Isi URL Apps Script dulu.',true); return; }
+    state.lastTest='Sedang menguji koneksi ke Apps Script…'; renderView();
+    fetch(u,{method:'GET'}).then(function(r){
+      if(r.ok){ state.mode='live'; state.lastTest='Koneksi berhasil ('+fmtDate(todayISO())+'). Apps Script merespons. Di versi produksi GitHub Pages, data dibaca dan ditulis ke Sheets lewat URL ini; prototipe ini tetap menampilkan data contoh selama sesi demo.'; }
+      else { state.lastTest='Apps Script merespons dengan status '+r.status+'. Periksa lagi izin deploy-nya (akses: Anyone).'; }
+      render();
+    }).catch(function(){
+      state.lastTest='Koneksi belum berhasil. Penyebab tersering: URL salah ketik, Web App belum di-deploy, atau akses belum diatur ke "Anyone". Prototipe tetap berjalan dalam Mode Demo.';
+      render();
+    });
+  });
+  document.getElementById('btnCopyCode').addEventListener('click',function(){
+    function done(){ toast('Kode Apps Script disalin. Tempel di editor Apps Script.'); }
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(done,function(){ toast('Gagal menyalin otomatis — salin manual dari blok kode.',true); }); }
+    else { toast('Salin manual dari blok kode di atas.',true); }
+  });
+  document.getElementById('jasaForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var nama=document.getElementById('jNama').value.trim(), harga=+document.getElementById('jHarga').value||0;
+    if(!nama||harga<=0){ toast('Nama jasa dan tarif wajib diisi.',true); return; }
+    JASA_BAKU.push({nama:nama,harga:harga}); render(); toast('Jasa baku "'+nama+'" ditambahkan.');
+  });
+  document.getElementById('view').querySelectorAll('[data-hapusjasa]').forEach(function(x){ x.addEventListener('click',function(){
+    var i=+x.getAttribute('data-hapusjasa'); var nm=JASA_BAKU[i].nama;
+    confirmModal('Hapus Jasa Baku?','"'+nm+'" tidak akan muncul lagi sebagai pilihan di formulir Servis. Servis lama yang sudah tercatat tidak berubah.','Ya, Hapus',function(){ JASA_BAKU.splice(i,1); render(); toast('Jasa baku dihapus.'); });
+  }); });
+  document.getElementById('profilForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var nm=document.getElementById('pNama').value.trim(); if(nm) state.bengkelNama=nm;
+    var pin=document.getElementById('pPin').value.trim(); if(pin) state.pin=pin;
+    render(); toast('Profil tersimpan.'+(pin?' PIN masuk sudah diganti.':''));
+  });
+}
+
+/* ---------- Mulai ---------- */
+render();
+</script>
+</body>
+</html>
