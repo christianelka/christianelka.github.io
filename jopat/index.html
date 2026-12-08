@@ -2337,6 +2337,13 @@ function tagModalActions(box){
   if(last) last.classList.add('modal-actions');
 }
 function closeModal(){
+  /* Jaring pengaman jeda Tarik Ulang (TEMUAN-15): menutup modal
+     dengan cara apa pun (tombol X, klik latar, tombol Tutup/Batal
+     mana pun) saat pratinjau Tarik Ulang masih terbuka ikut
+     mengakhiri jeda Sync otomatis, supaya jeda tidak macet
+     selamanya. resumeAutoSyncAfterPull() tidak berbuat apa-apa
+     bila jeda memang tidak sedang aktif. */
+  if(typeof resumeAutoSyncAfterPull==='function') resumeAutoSyncAfterPull();
   var box=document.getElementById('modalBox');
   if(typeof destroySearchSelects==='function') destroySearchSelects(box);
   document.getElementById('modalBack').classList.remove('open'); box.innerHTML='';
@@ -4513,13 +4520,42 @@ function syncCardHtml(){
    Sync manual 1 kali per hari.
    ============================================================ */
 var autoSyncTimer=null, autoSyncRetryTimer=null, autoSyncInFlight=false;
+/* JEDA SYNC OTOMATIS SELAMA PRATINJAU TARIK ULANG (TEMUAN-15).
+   Dulu Sync otomatis bisa mengirim edit lokal ke Sheets SEBELUM
+   snapshot pratinjau Tarik Ulang diambil, jadi baris yang baru
+   diedit selalu tampak "sudah sama" dan pratinjau tidak pernah
+   menampilkan baris beda. Sekarang: sejak Tarik Ulang diklik
+   sampai pratinjau ditutup/diterapkan, Sync OTOMATIS dijeda —
+   scheduleAutoSync() tidak menjadwalkan apa pun dan
+   attemptAutoSync() tidak mengirim apa pun. Perubahan lokal
+   selama jeda tetap tersimpan di perangkat dan tetap tercatat
+   sebagai antrean (state.pendingSync), baru dikirim sesudah
+   jeda berakhir lewat resumeAutoSyncAfterPull(). Sync MANUAL
+   (tombol Sync, tombol "Sync Dulu") TIDAK dijeda. */
+var pullAutoSyncPaused=false;
+function pauseAutoSyncForPull(){
+  pullAutoSyncPaused=true;
+  /* Batalkan timer yang sedang menunggu: tidak boleh ada
+     pengiriman otomatis yang terjadwal sebelum snapshot. */
+  if(autoSyncTimer){ clearTimeout(autoSyncTimer); autoSyncTimer=null; }
+  if(autoSyncRetryTimer){ clearTimeout(autoSyncRetryTimer); autoSyncRetryTimer=null; }
+}
+function resumeAutoSyncAfterPull(){
+  if(!pullAutoSyncPaused) return;
+  pullAutoSyncPaused=false;
+  /* Masih ada antrean perubahan: jadwalkan ulang Sync otomatis
+     seperti biasa supaya antrean itu terkirim. */
+  if(state.pendingSync>0) scheduleAutoSync(800);
+}
 function scheduleAutoSync(delay){
+  if(pullAutoSyncPaused) return; /* pratinjau Tarik Ulang terbuka: jeda */
   if(!state.appsUrl) return; /* URL kosong: diam saja, data tetap di perangkat */
   if(!(state.pendingSync>0)) return;
   if(autoSyncTimer) clearTimeout(autoSyncTimer);
   autoSyncTimer=setTimeout(function(){ autoSyncTimer=null; attemptAutoSync(); }, (typeof delay==='number'?delay:2000));
 }
 function attemptAutoSync(){
+  if(pullAutoSyncPaused) return; /* pratinjau Tarik Ulang terbuka: jangan kirim apa pun */
   if(autoSyncInFlight){ scheduleAutoSync(3000); return; }
   if(!state.appsUrl||!(state.pendingSync>0)) return;
   if(typeof navigator!=='undefined'&&navigator.onLine===false){ updateSyncStatusUI(); return; }
@@ -5121,6 +5157,13 @@ function startTarikUlang(){
     openSyncMsg('URL Apps Script Belum Diisi','Tarik Ulang belum bisa jalan karena URL Web App Google Apps Script belum diisi. Isi URL-nya dulu di halaman Pengaturan.', state.view!=='pengaturan');
     return;
   }
+  /* TEMUAN-15: JANGAN flush/sinkronkan dulu. Jedakan Sync
+     otomatis dan batalkan timernya yang sedang menunggu, lalu
+     langsung ambil snapshot Sheets — tidak ada pengiriman data
+     ke Sheets sebelum snapshot ini, jadi baris yang baru diedit
+     lokal tampil apa adanya sebagai baris beda di pratinjau.
+     Jeda berlangsung sampai pratinjau ditutup atau diterapkan. */
+  pauseAutoSyncForPull();
   openModal(modalHead('Tarik Ulang dari Sheets','Sheets ke perangkat ini')+'<p class="small">Sedang mengambil data terbaru dari Sheets untuk dibandingkan dengan data di perangkat ini. Belum ada data yang diubah.</p>');
   var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
   fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
@@ -5128,9 +5171,11 @@ function startTarikUlang(){
     noteScriptVersion(res);
     noteSheetIdMax(res.tabs);
     pullCtx={sheetTabs:res.tabs,diff:diffSyncIsi(buildSheetRows(),res.tabs)};
+    pauseAutoSyncForPull(); /* tegaskan lagi: pratinjau akan terbuka, jeda harus aktif */
     showPullGate();
   }).catch(function(){
     pullCtx=null;
+    resumeAutoSyncAfterPull(); /* snapshot gagal: akhiri jeda */
     openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 4 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik Ulang dibatalkan dan tidak ada data yang berubah. Silakan coba lagi.');
   });
 }
@@ -5254,8 +5299,8 @@ function showPullGate(){
     openModal(modalHead('Tarik Ulang dari Sheets','Peringatan dulu, sebelum pratinjau dibuka')+
     '<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem"><b class="small">Peringatan Tegas: Ada Perubahan Belum Terkirim</b><p class="small" style="margin:.3rem 0 0">Perangkat ini punya <b>'+state.pendingSync+' perubahan yang belum terkirim ke Sheets</b>. Di pratinjau nanti, baris yang kamu atur <b>Pakai Sheets</b> akan tertimpa versi Sheets dan perubahan yang belum terkirim pada baris itu bisa hilang. Baris yang kamu atur <b>Pakai Perangkat Ini</b> tetap seperti semula. Sangat disarankan: <b>Sync ke Sheets dulu supaya perubahanmu terkirim, baru Tarik Ulang.</b></p></div>'+
     '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="pullWarnCancel">Batalkan</button><button class="btn btn-ghost" id="pullWarnSync">Sync Dulu</button><button class="btn btn-primary" id="pullWarnGo">Lanjut ke Pratinjau</button></div>',true);
-    document.getElementById('pullWarnCancel').addEventListener('click',function(){ pullCtx=null; closeModal(); toast('Tarik Ulang dibatalkan. Tidak ada data yang berubah.'); });
-    document.getElementById('pullWarnSync').addEventListener('click',function(){ pullCtx=null; closeModal(); startSync(); });
+    document.getElementById('pullWarnCancel').addEventListener('click',function(){ pullCtx=null; closeModal(); resumeAutoSyncAfterPull(); toast('Tarik Ulang dibatalkan. Tidak ada data yang berubah.'); });
+    document.getElementById('pullWarnSync').addEventListener('click',function(){ pullCtx=null; closeModal(); resumeAutoSyncAfterPull(); startSync(); });
     document.getElementById('pullWarnGo').addEventListener('click',showPullPreview);
     return;
   }
@@ -5275,6 +5320,7 @@ function pullFinishCheck(){
   state.lastAutoSync=state.lastSync;
   state.mode='live';
   saveData();
+  resumeAutoSyncAfterPull(); /* layar "Data sudah sama" / "hanya baris lokal" ditutup: akhiri jeda */
   closeModal(); render(); updateSyncStatusUI();
 }
 
@@ -5334,7 +5380,7 @@ function showPullPreview(){
   });
   document.getElementById('pvAllSheets').addEventListener('click',function(){ pvSetAll('sheets'); });
   document.getElementById('pvAllDevice').addEventListener('click',function(){ pvSetAll('device'); });
-  document.getElementById('pvCancel').addEventListener('click',function(){ pullCtx=null; closeModal(); toast('Tarik Ulang dibatalkan. Tidak ada data yang berubah.'); });
+  document.getElementById('pvCancel').addEventListener('click',function(){ pullCtx=null; closeModal(); resumeAutoSyncAfterPull(); toast('Tarik Ulang dibatalkan. Tidak ada data yang berubah.'); });
   document.getElementById('pvApply').addEventListener('click',applyPullChoices);
   pvUpdateCount();
 }
@@ -5427,6 +5473,7 @@ function applyPullChoices(){
        tersimpan di Sheets. */
     saveData();
     if(migIdBerubah||nDevice>0){ state.pendingSync=(state.pendingSync||0)+1; saveData(); }
+    resumeAutoSyncAfterPull(); /* Terapkan Pilihan berhasil: akhiri jeda sebelum menjadwalkan kiriman hasil gabungan */
     if(state.pendingSync>0&&typeof scheduleAutoSync==='function') scheduleAutoSync(800);
     go('dashboard');
     updateSyncStatusUI();
@@ -5440,6 +5487,7 @@ function applyPullChoices(){
     '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Selesai</button></div>');
     toast('Pilihan tarik berhasil diterapkan ke perangkat ini.');
   }).catch(function(){
+    resumeAutoSyncAfterPull(); /* Terapkan Pilihan gagal: akhiri jeda */
     openSyncMsg('Terapkan Pilihan Gagal','Pilihan tarik tidak bisa diterapkan. Penyebab tersering: internet sedang bermasalah atau Apps Script tidak menjawab, jadi pencatatan tarik ke Sheets gagal dan penggabungan dibatalkan. Tidak ada data yang berubah di perangkat ini. Silakan coba lagi.');
   });
 }
