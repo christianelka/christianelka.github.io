@@ -365,6 +365,7 @@ var state={
   pin:'1234',
   bengkelNama:'JPT Garage',
   appsUrl:'', mode:'local', lastTest:'', lastSync:'',
+  pendingSync:0, lastAutoSync:'', autoSyncing:false,
   fServisQ:'', fServisBayar:'Semua', fServisKerja:'Semua',
   fInvQ:'', fInvKat:'Semua', fInvKritis:false,
   fPmMetode:'Semua', fPgKat:'Semua'
@@ -372,12 +373,29 @@ var state={
 
 /* ---------- Penyimpanan di Perangkat (localStorage) ---------- */
 var STORAGE_KEY='jpt_garage_data_v1';
+/* Foto data terakhir yang tersimpan di perangkat. Bila isi DB berbeda
+   dari foto ini saat saveData() dipanggil, berarti ada perubahan data
+   baru: catat sebagai perubahan yang belum terkirim dan jadwalkan
+   Sync otomatis. suppressAutoSync dipakai saat data justru datang
+   DARI Sheets (Tarik Data), supaya tidak dihitung sebagai perubahan. */
+var lastSavedSnapshot=null;
+var suppressAutoSync=false;
 function saveData(){
+  var snap=JSON.stringify(DB);
+  if(lastSavedSnapshot!==null && snap!==lastSavedSnapshot){
+    if(suppressAutoSync){ suppressAutoSync=false; }
+    else {
+      state.pendingSync=(state.pendingSync||0)+1;
+      if(typeof scheduleAutoSync==='function') scheduleAutoSync(2000);
+    }
+  }
+  lastSavedSnapshot=snap;
   try{
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       DB:DB, JASA_BAKU:JASA_BAKU, MEKANIK:MEKANIK,
       pin:state.pin, bengkelNama:state.bengkelNama,
-      appsUrl:state.appsUrl, mode:state.mode, lastSync:state.lastSync
+      appsUrl:state.appsUrl, mode:state.mode, lastSync:state.lastSync,
+      pendingSync:state.pendingSync||0, lastAutoSync:state.lastAutoSync||''
     }));
   }catch(e){ /* penyimpanan tidak tersedia: data tetap hidup selama halaman dibuka */ }
 }
@@ -400,10 +418,13 @@ function loadData(){
     if(s.bengkelNama) state.bengkelNama=String(s.bengkelNama);
     if(s.appsUrl) state.appsUrl=String(s.appsUrl);
     if(s.lastSync) state.lastSync=String(s.lastSync);
+    if(typeof s.pendingSync==='number'&&s.pendingSync>0) state.pendingSync=s.pendingSync;
+    if(s.lastAutoSync) state.lastAutoSync=String(s.lastAutoSync);
     state.mode=(state.appsUrl&&s.mode==='live')?'live':'local';
   }catch(e){ /* data tersimpan rusak: mulai dari kosong */ }
 }
 loadData();
+lastSavedSnapshot=JSON.stringify(DB);
 
 /* ---------- Helper data ---------- */
 function barangById(id){ for(var i=0;i<DB.barang.length;i++) if(DB.barang[i].id===id) return DB.barang[i]; return null; }
@@ -454,7 +475,7 @@ function render(){
     return '<button class="nav-btn'+(state.view===n.id?' active':'')+'" data-nav="'+n.id+'">'+ic(ICON[n.icon])+esc(n.label)+pill+'</button>';
   }).join('');
   var modeBadge= (state.mode==='live'&&state.appsUrl)
-    ? '<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(state.lastSync?' — Terakhir Sync '+esc(fmtSyncShort(state.lastSync)):'')+'</span>'
+    ? '<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(latestSyncStr()?' — Terakhir Sync '+esc(fmtSyncShort(latestSyncStr())):'')+'</span>'
     : '<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>';
   root.innerHTML=
   '<div class="app">'+
@@ -515,7 +536,7 @@ function bindLogin(){
   var inp=document.getElementById('pinInput'); if(inp) inp.focus();
   document.getElementById('loginForm').addEventListener('submit',function(e){
     e.preventDefault();
-    if(inp.value===state.pin){ state.loggedIn=true; state.view='dashboard'; render(); toast('Selamat datang kembali.'); }
+    if(inp.value===state.pin){ state.loggedIn=true; state.view='dashboard'; render(); toast('Selamat datang kembali.'); if(state.pendingSync>0) scheduleAutoSync(800); }
     else { document.getElementById('loginErr').classList.add('show'); inp.value=''; inp.focus(); }
   });
 }
@@ -1171,12 +1192,24 @@ function bindPengeluaran(){
    SYNC SATU ARAH — WEB ke SHEETS
    Aturan terkunci: data TIDAK PERNAH diubah langsung di Sheets.
    Sheets hanya gudang dan laporan; satu-satunya pintu masuk
-   data adalah sistem web ini. Sync berhasil maksimal 1 kali
-   per hari kalender, dicatat di perangkat ini (lastSync) dan
-   di tab pengaturan Sheets (kunci last_sync + sync_perangkat).
-   Sebelum mengirim, data web dibandingkan dengan Sheets
-   berdasarkan ID; perbedaan ditampilkan dulu dan Sync berhenti
-   bila ada conflict — tidak ada penimpaan diam-diam.
+   data adalah sistem web ini.
+   Mode OTOMATIS (utama): setiap perubahan data di web otomatis
+   dikirim ke Sheets ±2 detik setelah perubahan terakhir, memakai
+   endpoint push versi 2 yang sama (upsert berdasarkan ID, baris
+   yang hanya ada di Sheets tidak dihapus). Pengiriman otomatis
+   TIDAK dihitung dalam batas harian. Bila gagal (internet mati
+   atau Apps Script tidak menjawab), perubahan tetap tersimpan
+   di perangkat, ditandai sebagai antrean (state.pendingSync),
+   dan dicoba lagi saat internet kembali, saat aplikasi dibuka,
+   atau saat ada perubahan berikutnya.
+   Sync MANUAL (tombol Sync ke Sheets) tetap ada untuk
+   pemeriksaan penuh: data web dibandingkan dengan Sheets
+   berdasarkan ID, perbedaan ditampilkan dulu dan Sync berhenti
+   bila ada conflict — tidak ada penimpaan diam-diam. Sync manual
+   yang berhasil maksimal 1 kali per hari kalender, dicatat di
+   perangkat ini (lastSync) dan di tab pengaturan Sheets
+   (kunci last_sync + sync_perangkat). Tarik Data dari Sheets
+   ke Web termasuk alur manual ini.
    ============================================================ */
 var SHEET_TABS=['barang','stok_masuk','stok_keluar','servis','servis_rincian','pemasukan','pengeluaran'];
 var SHEET_TAB_LABEL={barang:'Barang',stok_masuk:'Stok Masuk',stok_keluar:'Stok Keluar',servis:'Servis',servis_rincian:'Rincian Servis',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran'};
@@ -1215,25 +1248,104 @@ function deviceLabel(){
   return os+' — '+br;
 }
 function syncSyncedToday(){ return !!(state.lastSync && state.lastSync.slice(0,10)===todayISO()); }
+/* Waktu tersinkron terakhir dari jalur mana pun (otomatis / manual /
+   tarik data) — yang dibandingkan adalah string "yyyy-MM-dd HH:mm",
+   jadi perbandingan teks sudah urut secara waktu. */
+function latestSyncStr(){
+  var a=state.lastAutoSync||'', b=state.lastSync||'';
+  return a>b?a:b;
+}
+
+function syncStatusHtml(){
+  if(!state.appsUrl){
+    return '<p class="small" style="margin:.4rem 0 0"><span class="badge b-amber">URL Apps Script Belum Diisi</span></p><p class="small muted" style="margin:.35rem 0 0">Sync otomatis belum bisa jalan selama URL Web App belum diisi di halaman Pengaturan. Data tetap tersimpan aman di perangkat ini.</p>';
+  }
+  var last=latestSyncStr();
+  var lastLine= last? '<p class="small muted" style="margin:.2rem 0 0">Terakhir Tersinkron: <b>'+esc(fmtSync(last))+'</b></p>' : '<p class="small muted" style="margin:.2rem 0 0">Belum pernah tersinkron dari perangkat ini.</p>';
+  if(state.autoSyncing){
+    return '<p class="small" style="margin:.4rem 0 0"><span class="badge b-blue">Sedang Mengirim ke Sheets…</span></p>'+lastLine;
+  }
+  if(state.pendingSync>0){
+    var offline=(typeof navigator!=='undefined'&&navigator.onLine===false);
+    return '<p class="small" style="margin:.4rem 0 0"><span class="badge b-amber">Menunggu Sync: '+state.pendingSync+' Perubahan Belum Terkirim</span></p>'+
+    '<p class="small muted" style="margin:.2rem 0 0">'+(offline?'Internet sedang tidak tersambung. ':'')+'Perubahan sudah tersimpan di perangkat ini dan akan dikirim otomatis ke Sheets'+(offline?' begitu internet kembali.':'.')+'</p>'+lastLine;
+  }
+  return '<p class="small" style="margin:.4rem 0 0"><span class="badge b-green">Tersinkron</span></p>'+
+  (last? '<p class="small muted" style="margin:.2rem 0 0">Semua perubahan sudah terkirim ke Sheets. Terakhir Tersinkron: <b>'+esc(fmtSync(last))+'</b></p>'
+       : '<p class="small muted" style="margin:.2rem 0 0">Belum ada perubahan yang perlu dikirim ke Sheets.</p>');
+}
+/* Perbarui hanya slot status Sync di halaman (Dashboard / Pengaturan)
+   tanpa menggambar ulang seluruh halaman, supaya formulir yang sedang
+   dibuka pengguna tidak terganggu saat Sync otomatis selesai/gagal. */
+function updateSyncStatusUI(){
+  var slots=document.querySelectorAll('[data-sync-status]');
+  for(var i=0;i<slots.length;i++){ slots[i].innerHTML=syncStatusHtml(); }
+}
 
 function syncCardHtml(){
-  var ls=state.lastSync, done=syncSyncedToday();
-  var statusHtml;
-  if(!state.appsUrl){
-    statusHtml='<p class="small" style="margin:.4rem 0 0"><span class="badge b-amber">URL Apps Script Belum Diisi</span></p><p class="small muted" style="margin:.35rem 0 0">Sync belum bisa jalan selama URL Web App belum diisi di halaman Pengaturan.</p>';
-  } else if(done){
-    statusHtml='<p class="small" style="margin:.4rem 0 0"><b>Sudah Sync hari ini, bisa Sync lagi besok.</b></p><p class="small muted" style="margin:.2rem 0 0">Terakhir Sync: '+esc(fmtSync(ls))+'</p>';
-  } else if(ls){
-    statusHtml='<p class="small muted" style="margin:.4rem 0 0">Terakhir Sync: <b>'+esc(fmtSync(ls))+'</b>. Hari ini belum Sync — bisa Sync sekarang, maksimal 1 kali sehari.</p>';
-  } else {
-    statusHtml='<p class="small muted" style="margin:.4rem 0 0">Belum pernah Sync dari perangkat ini. Sync pertama mengirim semua data web ke Sheets.</p>';
-  }
+  var done=syncSyncedToday();
+  var manualHtml= done
+    ? '<p class="small muted" style="margin:.45rem 0 0">Sync manual penuh hari ini sudah dipakai (terakhir '+esc(fmtSync(state.lastSync))+'), bisa dipakai lagi besok. Pengiriman otomatis tetap berjalan seperti biasa.</p>'
+    : '<p class="small muted" style="margin:.45rem 0 0">Tombol di samping untuk pemeriksaan penuh dan Tarik Data dari Sheets — bisa dipakai 1 kali per hari. Pengiriman otomatis tidak mengurangi jatah ini.</p>';
   return '<div class="card" style="margin-top:1rem"><div style="display:flex;gap:.9rem;flex-wrap:wrap;align-items:center">'+
     '<div style="flex:1;min-width:210px"><h3>Sync ke Sheets</h3>'+
-    '<p class="small muted" style="margin:.25rem 0 0">Satu arah: data dari web ini dikirim ke Google Sheets sebagai gudang dan laporan. Sebelum dikirim, data dibandingkan dulu berdasarkan ID dan semua perbedaan ditampilkan — tidak ada penimpaan diam-diam.</p>'+statusHtml+'</div>'+
+    '<p class="small muted" style="margin:.25rem 0 0">Setiap perubahan data otomatis dikirim ke Google Sheets beberapa detik setelah disimpan — tidak perlu menekan tombol apa pun. Bila internet mati, perubahan mengantre di perangkat ini dan terkirim sendiri begitu internet kembali.</p>'+
+    '<div data-sync-status>'+syncStatusHtml()+'</div>'+manualHtml+'</div>'+
     '<button class="btn btn-primary" data-sync="1"'+(done?' disabled':'')+'>'+ic(ICON.sync)+'Sync ke Sheets</button>'+
   '</div></div>';
 }
+
+/* ============================================================
+   SYNC OTOMATIS — kirim tiap ada perubahan data.
+   saveData() memanggil scheduleAutoSync() setiap kali isi DB
+   berubah. Pengiriman ditunda ±2 detik dari perubahan terakhir
+   (debounce) supaya perubahan yang berurutan menyatu dalam satu
+   pengiriman. Yang dikirim selalu SELURUH dataset (semua tab),
+   sama seperti Sync manual, memakai endpoint push versi 2
+   (upsert berdasarkan ID; baris yang hanya ada di Sheets tidak
+   dihapus). Pengiriman otomatis membawa tanda otomatis:true dan
+   TIDAK mengubah lastSync, jadi tidak terhitung dalam batas
+   Sync manual 1 kali per hari.
+   ============================================================ */
+var autoSyncTimer=null, autoSyncRetryTimer=null, autoSyncInFlight=false;
+function scheduleAutoSync(delay){
+  if(!state.appsUrl) return; /* URL kosong: diam saja, data tetap di perangkat */
+  if(!(state.pendingSync>0)) return;
+  if(autoSyncTimer) clearTimeout(autoSyncTimer);
+  autoSyncTimer=setTimeout(function(){ autoSyncTimer=null; attemptAutoSync(); }, (typeof delay==='number'?delay:2000));
+}
+function attemptAutoSync(){
+  if(autoSyncInFlight){ scheduleAutoSync(3000); return; }
+  if(!state.appsUrl||!(state.pendingSync>0)) return;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){ updateSyncStatusUI(); return; }
+  autoSyncInFlight=true; state.autoSyncing=true; updateSyncStatusUI();
+  var pendingAtSend=state.pendingSync;
+  var data=buildSheetRows();
+  fetch(state.appsUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'sync',otomatis:true,perangkat:deviceLabel(),data:data})})
+  .then(function(r){ return r.json(); }).then(function(res){
+    if(!res||!res.ok){ throw new Error('bad'); }
+    autoSyncInFlight=false; state.autoSyncing=false;
+    state.mode='live';
+    state.lastAutoSync=String(res.last_auto_sync||res.last_sync||'')||localNowStr();
+    state.pendingSync=Math.max(0,(state.pendingSync||0)-pendingAtSend);
+    saveData();
+    updateSyncStatusUI();
+    if(state.pendingSync>0) scheduleAutoSync(2000); /* ada perubahan baru selama pengiriman */
+  }).catch(function(){
+    autoSyncInFlight=false; state.autoSyncing=false;
+    /* Perubahan TIDAK hilang: tetap tersimpan di perangkat dan tetap
+       tercatat sebagai antrean. Coba lagi otomatis sebentar lagi,
+       selain pemicu internet kembali / aplikasi dibuka / perubahan
+       berikutnya. Tanpa toast/pesan error berulang. */
+    saveData();
+    updateSyncStatusUI();
+    if(autoSyncRetryTimer) clearTimeout(autoSyncRetryTimer);
+    autoSyncRetryTimer=setTimeout(function(){ autoSyncRetryTimer=null; attemptAutoSync(); },30000);
+  });
+}
+/* Coba kirim lagi saat internet kembali menyala. */
+window.addEventListener('online',function(){ if(state.pendingSync>0) scheduleAutoSync(600); });
+window.addEventListener('offline',function(){ updateSyncStatusUI(); });
 
 /* Ubah data web menjadi baris-baris sesuai kolom tiap tab Sheets. */
 function buildSheetRows(){
@@ -1334,16 +1446,22 @@ function startSync(){
     openSyncMsg('URL Apps Script Belum Diisi','Tombol Sync belum bisa jalan karena URL Web App Google Apps Script belum diisi. Isi URL-nya dulu di halaman Pengaturan, lalu coba Sync lagi. Percobaan ini tidak dihitung sebagai Sync hari ini.', state.view!=='pengaturan');
     return;
   }
+  if(syncSyncedToday()){
+    openSyncMsg('Sudah Sync Manual Hari Ini','Sync manual penuh hari ini sudah dipakai pada '+fmtSync(state.lastSync)+', jadi Sync manual berikutnya bisa dilakukan besok. Pengiriman otomatis tetap berjalan seperti biasa dan tidak terpengaruh batas ini.');
+    return;
+  }
   openModal(modalHead('Sync ke Sheets','Satu arah: Web ke Sheets')+'<p class="small">Sedang menarik data dari Sheets untuk dibandingkan dengan data di perangkat ini. Belum ada data yang dikirim.</p>');
   var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
   fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
     if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
-    var sheetSync=String(res.last_sync||'');
-    if(sheetSync && sheetSync.slice(0,10)===todayISO()){
-      state.lastSync=sheetSync; render();
-      openSyncMsg('Sudah Sync Hari Ini','Hari ini sudah pernah Sync berhasil'+(res.sync_perangkat?' dari perangkat '+res.sync_perangkat:'')+' pada '+fmtSync(sheetSync)+'. Batas Sync adalah 1 kali per hari, jadi Sync berikutnya bisa dilakukan besok.');
-      return;
-    }
+    /* Catatan: last_sync di Sheets sekarang juga terisi oleh pengiriman
+       OTOMATIS (termasuk dari perangkat lain), jadi tidak lagi dipakai
+       sebagai penanda batas harian — batas 1 kali per hari hanya untuk
+       Sync manual dan dicatat di perangkat ini (state.lastSync).
+       last_auto_sync dari Sheets hanya dipakai untuk menampilkan waktu
+       tersinkron terakhir. */
+    var sheetAuto=String(res.last_auto_sync||'');
+    if(sheetAuto && sheetAuto>(state.lastAutoSync||'')){ state.lastAutoSync=sheetAuto; saveData(); }
     var web=buildSheetRows();
     var diff=diffSync(web,res.tabs);
     syncCtx={web:web,diff:diff,sheetTabs:res.tabs};
@@ -1406,7 +1524,7 @@ function showSyncSummary(){
     var pullBtn=document.getElementById('syncPull'); if(pullBtn) pullBtn.addEventListener('click',doPullFromSheets);
     return;
   }
-  html+='<p class="small muted" style="margin-top:.9rem">Tidak ada conflict. Baris baru akan ditambahkan ke Sheets dan tidak ada baris lama yang berubah. Kirim sekarang? Sync yang berhasil hanya bisa 1 kali hari ini.</p>'+
+  html+='<p class="small muted" style="margin-top:.9rem">Tidak ada conflict. Baris baru akan ditambahkan ke Sheets dan tidak ada baris lama yang berubah. Kirim sekarang? Sync manual yang berhasil hanya bisa 1 kali hari ini — pengiriman otomatis tidak terhitung.</p>'+
   '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="syncGo">Ya, Kirim ke Sheets</button></div>';
   openModal(html,true);
   document.getElementById('syncGo').addEventListener('click',doPushSync);
@@ -1428,7 +1546,9 @@ function doPushSync(){
     var diperbarui=(typeof res.diperbarui==='number')?res.diperbarui:d.totBerubah;
     var totalKirim=(typeof res.total==='number')?res.total:(baru+diperbarui);
     state.lastSync=String(res.last_sync||'')||localNowStr();
+    state.lastAutoSync=state.lastSync;
     state.mode='live';
+    state.pendingSync=0; /* pemeriksaan penuh ini mengantar semua antrean */
     syncCtx=null;
     render();
     openModal(modalHead('Sync Berhasil','Data web sekarang tersimpan di Google Sheets')+
@@ -1437,7 +1557,7 @@ function doPushSync(){
       '<div class="stat-card"><div class="lbl">Baris Baru</div><div class="val green num">'+baru+'</div><div class="sub">Ditambahkan ke Sheets</div></div>'+
       '<div class="stat-card"><div class="lbl">Baris Diperbarui</div><div class="val orange num">'+diperbarui+'</div><div class="sub">Ditulis ulang berdasarkan ID</div></div>'+
     '</div>'+
-    '<p class="small muted" style="margin-top:.9rem">Waktu Sync tercatat: <b>'+esc(fmtSync(state.lastSync))+'</b>, dari perangkat '+esc(deviceLabel())+'. Sesuai batas 1 kali per hari, Sync berikutnya bisa dilakukan besok.</p>'+
+    '<p class="small muted" style="margin-top:.9rem">Waktu Sync tercatat: <b>'+esc(fmtSync(state.lastSync))+'</b>, dari perangkat '+esc(deviceLabel())+'. Sesuai batas 1 kali per hari, Sync manual berikutnya bisa dilakukan besok — pengiriman otomatis tetap berjalan untuk perubahan berikutnya dan tidak terhitung dalam batas ini.</p>'+
     '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Selesai</button></div>');
   }).catch(function(){
     openSyncMsg('Sync Gagal Dikirim','Pengiriman ke Sheets gagal di tengah jalan. Sync ini tidak dihitung sebagai Sync hari ini, jadi kamu bisa mencoba lagi. Periksa koneksi internet dan pastikan Apps Script sudah memakai kode versi 2 dan di-deploy ulang sebagai Web App.');
@@ -1452,7 +1572,9 @@ function doPushSync(){
    disimpan di perangkat ini. Tarik yang berhasil dicatat sebagai
    Sync hari itu (last_sync diperbarui di perangkat dan di Sheets,
    lewat endpoint sync tanpa data), jadi tetap terhitung dalam
-   batas 1 kali per hari. Tarik yang gagal tidak dihitung.
+   batas Sync MANUAL 1 kali per hari. Tarik yang gagal tidak
+   dihitung. Data yang baru ditarik berasal dari Sheets, jadi
+   tidak dihitung sebagai perubahan yang menunggu Sync otomatis.
    ============================================================ */
 function webIsEmpty(){
   return !DB.barang.length && !DB.servis.length && !DB.pemasukan.length && !DB.pengeluaran.length;
@@ -1557,7 +1679,10 @@ function doPullFromSheets(){
         mergeInto(DB.servis,pulled.servis,function(x){ return [x.id,x.kode]; });
       }
       state.lastSync=String(sres.last_sync||'')||localNowStr();
+      state.lastAutoSync=state.lastSync;
       state.mode='live';
+      state.pendingSync=0;
+      suppressAutoSync=true; /* data ini datang dari Sheets, bukan perubahan baru */
       syncCtx=null;
       go('dashboard');
       var countRows=[['Barang',pulled.barang.length],['Stok Masuk',pulled.stokMasuk.length],['Stok Keluar',pulled.stokKeluar.length],['Servis',pulled.servis.length],['Rincian Servis',pulled.rincianCount],['Pemasukan',pulled.pemasukan.length],['Pengeluaran',pulled.pengeluaran.length]];
@@ -1567,7 +1692,7 @@ function doPullFromSheets(){
       }).join('');
       openModal(modalHead('Tarik Data Berhasil','Data dari Sheets sekarang tersimpan di perangkat ini')+
       '<p class="small" style="margin:0 0 .4rem">Total <b>'+totalMasuk+' baris</b> masuk ke perangkat ini:</p>'+rowsHtml+
-      '<p class="small muted" style="margin-top:.8rem">Tarik data ini tercatat sebagai Sync hari ini pada <b>'+esc(fmtSync(state.lastSync))+'</b> dari perangkat '+esc(deviceLabel())+', jadi Sync berikutnya bisa dilakukan besok — sesuai batas 1 kali per hari. Kamu sekarang berada di Dashboard dengan data yang sudah terisi.</p>'+
+      '<p class="small muted" style="margin-top:.8rem">Tarik data ini tercatat sebagai Sync hari ini pada <b>'+esc(fmtSync(state.lastSync))+'</b> dari perangkat '+esc(deviceLabel())+', jadi Sync manual berikutnya bisa dilakukan besok — sesuai batas 1 kali per hari untuk Sync manual. Pengiriman otomatis tidak terpengaruh batas ini. Kamu sekarang berada di Dashboard dengan data yang sudah terisi.</p>'+
       '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Selesai</button></div>');
       toast('Data dari Sheets berhasil ditarik ke perangkat ini.');
     });
@@ -1649,7 +1774,7 @@ var APPS_SCRIPT_CODE=[
 '  if (aksi === "cekSync") {',
 '    const tabs = {};',
 '    TABS.forEach(t => { if (t !== "pengaturan") tabs[t] = sheetRows(t); });',
-'    return jsonOut({ ok: true, aksi: "cekSync", tabs: tabs, last_sync: getPengaturan("last_sync"), sync_perangkat: getPengaturan("sync_perangkat") });',
+'    return jsonOut({ ok: true, aksi: "cekSync", tabs: tabs, last_sync: getPengaturan("last_sync"), last_auto_sync: getPengaturan("last_auto_sync"), sync_perangkat: getPengaturan("sync_perangkat") });',
 '  }',
 '  const tab = (e.parameter.tab || "barang");',
 '  return jsonOut({ ok: true, tab: tab, rows: sheetRows(tab) });',
@@ -1690,6 +1815,12 @@ var APPS_SCRIPT_CODE=[
 '      baru += r.baru; diperbarui += r.diperbarui;',
 '    });',
 '    const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm");',
+'    if (body.otomatis) {',
+'      // Pengiriman otomatis dari web: catat terpisah, JANGAN menimpa',
+'      // last_sync — last_sync khusus penanda Sync manual 1x per hari.',
+'      setPengaturan("last_auto_sync", now);',
+'      return jsonOut({ ok: true, aksi: "sync", otomatis: true, baru: baru, diperbarui: diperbarui, total: baru + diperbarui, last_auto_sync: now });',
+'    }',
 '    setPengaturan("last_sync", now);',
 '    setPengaturan("sync_perangkat", String(body.perangkat || ""));',
 '    return jsonOut({ ok: true, aksi: "sync", baru: baru, diperbarui: diperbarui, total: baru + diperbarui, last_sync: now });',
@@ -1819,16 +1950,17 @@ function viewPengaturan(){
   return ''+
   '<div class="card"><h3>Sambungkan ke Google Sheets</h3>'+
   '<p class="small muted">Arsitekturnya: halaman ini (di-hosting di GitHub Pages) adalah etalasenya, <b>Google Apps Script</b> adalah perantaranya, dan <b>Google Sheets</b> adalah gudang datanya. Selama URL di bawah kosong, semua data tersimpan di perangkat ini. Isi URL Web App untuk menyambungkan sistem ke Sheets.</p>'+
-  '<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Aturan Pemakaian Sheets</b><p class="small" style="margin:.3rem 0 0">Sheets hanya dibaca sebagai laporan. Jangan ubah data langsung di Sheets, semua perubahan hanya lewat sistem ini. Data masuk ke Sheets hanya lewat tombol <b>Sync ke Sheets</b> (satu arah, Web ke Sheets), maksimal 1 kali per hari.</p></div>'+
+  '<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Aturan Pemakaian Sheets</b><p class="small" style="margin:.3rem 0 0">Sheets hanya dibaca sebagai laporan. Jangan ubah data langsung di Sheets, semua perubahan hanya lewat sistem ini. Data masuk ke Sheets secara <b>otomatis</b> setiap ada perubahan di web (satu arah, Web ke Sheets). Tombol <b>Sync ke Sheets</b> tetap ada untuk pemeriksaan penuh dan Tarik Data dari Sheets, maksimal 1 kali per hari — batas itu hanya untuk Sync manual, bukan untuk pengiriman otomatis.</p></div>'+
+  '<div style="background:var(--blue-bg);color:var(--blue);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Peringatan Mode Otomatis</b><p class="small" style="margin:.3rem 0 0">Mode otomatis: bila dua perangkat mengubah data yang sama, yang terakhir disimpan yang dipakai.</p></div>'+
   '<div class="form-grid" style="margin-top:.8rem"><div class="full"><label for="appsUrl">URL Web App Google Apps Script</label><input id="appsUrl" placeholder="https://script.google.com/macros/s/AKfyc…/exec" value="'+esc(state.appsUrl)+'"><div class="field-note">URL didapat setelah Apps Script di-deploy sebagai Web App.</div></div></div>'+
-  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+((state.mode==='live'&&state.appsUrl)?'<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(state.lastSync?' — Terakhir Sync '+esc(fmtSyncShort(state.lastSync)):'')+'</span>':'<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>')+'</div>'+
+  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+((state.mode==='live'&&state.appsUrl)?'<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(latestSyncStr()?' — Terakhir Sync '+esc(fmtSyncShort(latestSyncStr())):'')+'</span>':'<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>')+'</div>'+
   (state.lastTest?'<p class="small" style="margin-top:.6rem">'+esc(state.lastTest)+'</p>':'')+
   '<div class="section-head"><h3>Langkah Menyiapkan Apps Script</h3></div><ol class="steps">'+
   '<li><span class="n"></span><div>Buat file Google Sheets baru. Delapan tab beserta judul kolomnya dibuat otomatis oleh fungsi <b>setupSheets()</b> pada langkah berikutnya — struktur lengkapnya ada di tabel di bawah.</div></li>'+
   '<li><span class="n"></span><div>Di Sheets, buka <b>Extensions → Apps Script</b>, hapus isi editor, lalu tempel kode <b>versi 2</b> di bawah ini dan jalankan fungsi <b>setupSheets()</b> satu kali.</div></li>'+
   '<li><span class="n"></span><div>Klik <b>Deploy → New deployment → Web app</b>. Isi deskripsi bebas, <i>Execute as: Me</i>, <i>Who has access: Anyone</i>, lalu Deploy dan setujui izin akses Sheets. Bila sebelumnya sudah pernah deploy kode lama, pakai <b>Deploy → Manage deployments → Edit → Version: New version</b> supaya URL-nya tetap sama.</div></li>'+
   '<li><span class="n"></span><div>Salin URL Web App yang muncul (berakhiran <b>/exec</b>), tempel di kolom di atas, lalu klik Simpan URL dan Tes Koneksi.</div></li></ol>'+
-  '<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Kode di Bawah Ini Versi 2 — Wajib Tempel Ulang dan Deploy Ulang</b><p class="small" style="margin:.3rem 0 0">Kode lama hanya bisa <b>menambah</b> baris ke Sheets, tidak bisa memperbarui baris lama. Kode versi 2 menambahkan endpoint cek Sync (membaca semua baris per tab beserta <b>last_sync</b>) dan endpoint push Sync (upsert berdasarkan kolom <b>id</b>, lalu memperbarui <b>last_sync</b> dan <b>sync_perangkat</b> di tab pengaturan). Bila Apps Script masih memakai kode lama, tombol Sync tidak akan bekerja — tempel ulang seluruh kode ini, lalu deploy ulang sebagai Web App.</p></div>'+
+  '<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Kode di Bawah Ini Versi 2 — Wajib Tempel Ulang dan Deploy Ulang</b><p class="small" style="margin:.3rem 0 0">Kode lama hanya bisa <b>menambah</b> baris ke Sheets, tidak bisa memperbarui baris lama. Kode versi 2 menambahkan endpoint cek Sync (membaca semua baris per tab beserta <b>last_sync</b>) dan endpoint push Sync (upsert berdasarkan kolom <b>id</b>, lalu memperbarui <b>last_sync</b> dan <b>sync_perangkat</b> di tab pengaturan). Pengiriman <b>otomatis</b> dari web ditandai terpisah dan dicatat sebagai <b>last_auto_sync</b>, jadi tidak menghabiskan jatah Sync manual 1 kali per hari. Bila Apps Script masih memakai kode lama, tombol Sync tidak akan bekerja — tempel ulang seluruh kode ini, lalu deploy ulang sebagai Web App.</p></div>'+
   '<div style="display:flex;align-items:center;gap:.6rem;margin:.9rem 0 .4rem"><b class="small">Kode Apps Script — Versi 2</b><div style="flex:1"></div><button class="btn btn-ghost btn-sm" id="btnCopyCode">Salin Kode</button></div>'+
   '<pre class="code" id="appsCode">'+esc(APPS_SCRIPT_CODE)+'</pre></div>'+
 
@@ -1866,6 +1998,7 @@ function bindPengaturan(){
     if(!u){ state.mode='local'; state.lastTest=''; render(); toast('URL dikosongkan. Data tersimpan di perangkat ini.'); return; }
     if(u.indexOf('script.google.com')<0||u.slice(-5)!=='/exec'){ toast('URL sepertinya belum benar: harus dari script.google.com dan berakhiran /exec.',true); return; }
     render(); toast('URL Apps Script tersimpan. Klik Tes Koneksi untuk memeriksa.');
+    if(state.pendingSync>0) scheduleAutoSync(600); /* kirim antrean yang menunggu URL */
   });
   document.getElementById('btnTestUrl').addEventListener('click',function(){
     var u=state.appsUrl||document.getElementById('appsUrl').value.trim();
@@ -1905,6 +2038,9 @@ function bindPengaturan(){
 
 /* ---------- Mulai ---------- */
 render();
+/* Aplikasi baru dibuka: bila masih ada perubahan yang belum terkirim
+   dari sesi sebelumnya, coba kirim lagi sekarang. */
+if(state.pendingSync>0) scheduleAutoSync(800);
 </script>
 </body>
 </html>
