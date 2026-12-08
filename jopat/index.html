@@ -81,11 +81,14 @@
       .topbar h2{font-size:1.25rem;font-weight:800}
       .topbar .spacer{flex:1}
       .content{padding:1.4rem;max-width:1180px;width:100%;margin:0 auto;min-width:0}
-      .bottom-nav{display:none}
+      .burger{display:none}
+      .drawer{display:none}
+      .drawer-overlay{display:none}
 
       /* ---------- Generic components ---------- */
       .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border-radius:11px;border:1.5px solid transparent;font-weight:700;font-size:.92rem;padding:.55rem 1.05rem;min-height:2.75rem;text-decoration:none}
       .btn svg{width:17px;height:17px;stroke:currentColor}
+      .btn:disabled{opacity:.5;cursor:not-allowed}
       .btn-primary{background:var(--accent);color:#fff}
       .btn-primary:hover{background:var(--accent-dark)}
       .btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
@@ -197,14 +200,15 @@
         .topbar h2{font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
         .topbar .mode-badge{font-size:.64rem;padding:.16rem .5rem;white-space:nowrap}
         .topbar .btn-sm{min-height:2.5rem;padding:.35rem .6rem;font-size:.82rem}
-        .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--sidebar);gap:.3rem;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none;padding:.45rem .55rem;padding-bottom:max(.45rem, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));box-shadow:0 -6px 20px rgba(0,0,0,.22)}
-        .bottom-nav::-webkit-scrollbar{display:none}
-        .bottom-nav .bottom-btn{flex:0 0 auto;flex-direction:column;justify-content:center;align-items:center;gap:.15rem;min-width:64px;min-height:54px;padding:.4rem .5rem;font-size:.67rem;font-weight:700;border-radius:11px;background:transparent;color:var(--sidebar-ink);position:relative}
-        .bottom-nav .bottom-btn svg{width:20px;height:20px}
-        .bottom-nav .bottom-btn .pill{position:absolute;top:2px;right:4px;margin:0;background:var(--red);color:#fff;font-size:.62rem;padding:.02rem .38rem}
-        .bottom-nav .bottom-btn.active{background:var(--accent);color:#fff}
-        .content{padding:1rem .9rem;padding-bottom:calc(104px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
-        .toast{bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
+        .burger{display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;width:44px;height:44px;min-height:44px;color:var(--ink);flex:none;padding:0}
+        .burger svg{width:22px;height:22px;stroke:currentColor}
+        .topbar .mode-badge{display:none}
+        .drawer{display:flex;flex-direction:column;gap:.25rem;position:fixed;top:0;left:0;bottom:0;width:min(300px,85vw);background:var(--sidebar);color:var(--sidebar-ink);z-index:80;padding:1.1rem .9rem;padding-bottom:max(1.1rem, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease}
+        .drawer.open{transform:translateX(0);box-shadow:var(--shadow)}
+        .drawer-overlay.open{display:block;position:fixed;inset:0;background:rgba(10,12,14,.55);z-index:75}
+        .drawer-x{margin-left:auto;background:rgba(255,255,255,.08);border:0;border-radius:10px;width:40px;height:40px;min-height:40px;color:var(--sidebar-ink);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+        .drawer-x svg{width:19px;height:19px;stroke:currentColor}
+        .content{padding:1rem .9rem;padding-bottom:calc(1.4rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
         .list-row{flex-wrap:wrap}
         .toolbar select{width:100%;min-width:0}
         .toolbar>div{flex:1 1 140px;min-width:0}
@@ -222,8 +226,10 @@
         .grid-stats{gap:.7rem}
       }
       @media (max-width:380px){
-        .topbar .mode-badge{display:none}
         .stat-card .val{font-size:1.05rem}
+      }
+      @media (prefers-reduced-motion: reduce){
+        .drawer{transition:none}
       }
     </style>
   </head>
@@ -285,7 +291,10 @@ var ICON={
   clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
   check:'M20 6L9 17l-5-5',
   logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
-  receipt:'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1zM8 8h8M8 12h8M8 16h5'
+  receipt:'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1zM8 8h8M8 12h8M8 16h5',
+  menu:'M4 6h16M4 12h16M4 18h16',
+  x:'M18 6L6 18M6 6l12 12',
+  sync:'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6'
 };
 </script>
 
@@ -325,7 +334,7 @@ var state={
   loggedIn:false, view:'dashboard',
   pin:'1234',
   bengkelNama:'JPT Garage',
-  appsUrl:'', mode:'local', lastTest:'',
+  appsUrl:'', mode:'local', lastTest:'', lastSync:'',
   fServisQ:'', fServisBayar:'Semua', fServisKerja:'Semua',
   fInvQ:'', fInvKat:'Semua', fInvKritis:false,
   fPmMetode:'Semua', fPgKat:'Semua'
@@ -338,7 +347,7 @@ function saveData(){
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       DB:DB, JASA_BAKU:JASA_BAKU, MEKANIK:MEKANIK,
       pin:state.pin, bengkelNama:state.bengkelNama,
-      appsUrl:state.appsUrl, mode:state.mode
+      appsUrl:state.appsUrl, mode:state.mode, lastSync:state.lastSync
     }));
   }catch(e){ /* penyimpanan tidak tersedia: data tetap hidup selama halaman dibuka */ }
 }
@@ -360,6 +369,7 @@ function loadData(){
     if(s.pin) state.pin=String(s.pin);
     if(s.bengkelNama) state.bengkelNama=String(s.bengkelNama);
     if(s.appsUrl) state.appsUrl=String(s.appsUrl);
+    if(s.lastSync) state.lastSync=String(s.lastSync);
     state.mode=(state.appsUrl&&s.mode==='live')?'live':'local';
   }catch(e){ /* data tersimpan rusak: mulai dari kosong */ }
 }
@@ -413,13 +423,8 @@ function render(){
     var pill=(n.id==='servis'&&piutangCount>0)?'<span class="pill">'+piutangCount+' piutang</span>':'';
     return '<button class="nav-btn'+(state.view===n.id?' active':'')+'" data-nav="'+n.id+'">'+ic(ICON[n.icon])+esc(n.label)+pill+'</button>';
   }).join('');
-  var MOBILE_LABELS={dashboard:'Beranda',servis:'Servis',inventaris:'Barang','stok-masuk':'Masuk','stok-keluar':'Keluar',pemasukan:'Terima',pengeluaran:'Bayar',pengaturan:'Atur'};
-  var bottomNavHtml=NAV.map(function(n){
-    var pill=(n.id==='servis'&&piutangCount>0)?'<span class="pill">'+piutangCount+'</span>':'';
-    return '<button class="nav-btn bottom-btn'+(state.view===n.id?' active':'')+'" data-nav="'+n.id+'" aria-label="'+esc(n.label)+'">'+ic(ICON[n.icon])+'<span>'+MOBILE_LABELS[n.id]+'</span>'+pill+'</button>';
-  }).join('');
   var modeBadge= (state.mode==='live'&&state.appsUrl)
-    ? '<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets</span>'
+    ? '<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(state.lastSync?' — Terakhir Sync '+esc(fmtSyncShort(state.lastSync)):'')+'</span>'
     : '<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>';
   root.innerHTML=
   '<div class="app">'+
@@ -429,16 +434,24 @@ function render(){
       '<div class="sidebar-foot">'+modeBadge+'</div>'+
     '</aside>'+
     '<div class="main">'+
-      '<header class="topbar"><h2>'+esc(TITLES[state.view])+'</h2><div class="spacer"></div>'+modeBadge+
+      '<header class="topbar"><button class="burger" id="btnBurger" type="button" aria-label="Buka menu navigasi">'+ic(ICON.menu)+'</button><h2>'+esc(TITLES[state.view])+'</h2><div class="spacer"></div>'+modeBadge+
       '<button class="btn btn-ghost btn-sm" id="btnLogout">'+ic(ICON.logout)+'Keluar</button></header>'+
       '<div class="content" id="view"></div>'+
     '</div>'+
   '</div>'+
-  '<nav class="bottom-nav" id="bottomNav" aria-label="Navigasi utama">'+bottomNavHtml+'</nav>';
+  '<div class="drawer-overlay" id="drawerOverlay"></div>'+
+  '<aside class="drawer" id="drawer" aria-label="Menu navigasi">'+
+    '<div class="brand"><div class="mark">'+ic(ICON.wrench)+'</div><div><b>'+esc(state.bengkelNama)+'</b><span>Sistem Inventaris Bengkel</span></div><button class="drawer-x" id="btnDrawerClose" type="button" aria-label="Tutup menu">'+ic(ICON.x)+'</button></div>'+
+    '<div class="nav-label">Menu Utama</div>'+navHtml+
+    '<div class="sidebar-foot">'+modeBadge+'</div>'+
+  '</aside>';
   var btns=root.querySelectorAll('[data-nav]');
   for(var i=0;i<btns.length;i++){ btns[i].addEventListener('click',function(){ go(this.getAttribute('data-nav')); }); }
-  var bn=document.getElementById('bottomNav'), ab=bn?bn.querySelector('.bottom-btn.active'):null;
-  if(bn&&ab){ try{ bn.scrollLeft=Math.max(0, ab.offsetLeft - bn.clientWidth/2 + ab.clientWidth/2); }catch(e){} }
+  var burger=document.getElementById('btnBurger'), drawer=document.getElementById('drawer'), overlay=document.getElementById('drawerOverlay');
+  function setDrawer(open){ if(drawer) drawer.classList.toggle('open',open); if(overlay) overlay.classList.toggle('open',open); }
+  if(burger) burger.addEventListener('click',function(){ setDrawer(!(drawer&&drawer.classList.contains('open'))); });
+  if(overlay) overlay.addEventListener('click',function(){ setDrawer(false); });
+  var btnClose=document.getElementById('btnDrawerClose'); if(btnClose) btnClose.addEventListener('click',function(){ setDrawer(false); });
   document.getElementById('btnLogout').addEventListener('click',function(){ state.loggedIn=false; render(); });
   renderView();
 }
@@ -523,6 +536,8 @@ function viewDashboard(){
     '<div class="stat-card"><div class="lbl">'+ic(ICON.alert)+'Stok Kritis</div><div class="val orange num">'+kritis.length+' <span class="small muted">item</span></div><div class="sub">Di bawah batas minimum, perlu restok</div></div>'+
   '</div>'+
 
+  syncCardHtml()+
+
   '<div class="card" style="margin-top:1rem;border-color:var(--amber)">'+
     '<div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center"><h3>Piutang — Servis Selesai, Belum Dibayar</h3><span class="badge b-red">Total '+fmtRp(piutangTotal)+'</span><div class="spacer" style="flex:1"></div><span class="tiny muted">Pemasukan baru tercatat saat pembayaran diterima</span></div>'+
     piutangHtml+
@@ -550,6 +565,7 @@ function bindDashboard(){
     if(nw){ setTimeout(function(){ var nb=document.getElementById('btnNew'); if(nb) nb.click(); },30); }
   });});
   el.querySelectorAll('[data-lunas]').forEach(function(b){ b.addEventListener('click',function(){ openBayarModal(this.getAttribute('data-lunas')); }); });
+  el.querySelectorAll('[data-sync]').forEach(function(b){ b.addEventListener('click',function(){ startSync(); }); });
 }
 </script>
 
@@ -1122,12 +1138,253 @@ function bindPengeluaran(){
 }
 
 /* ============================================================
+   SYNC SATU ARAH — WEB ke SHEETS
+   Aturan terkunci: data TIDAK PERNAH diubah langsung di Sheets.
+   Sheets hanya gudang dan laporan; satu-satunya pintu masuk
+   data adalah sistem web ini. Sync berhasil maksimal 1 kali
+   per hari kalender, dicatat di perangkat ini (lastSync) dan
+   di tab pengaturan Sheets (kunci last_sync + sync_perangkat).
+   Sebelum mengirim, data web dibandingkan dengan Sheets
+   berdasarkan ID; perbedaan ditampilkan dulu dan Sync berhenti
+   bila ada conflict — tidak ada penimpaan diam-diam.
+   ============================================================ */
+var SHEET_TABS=['barang','stok_masuk','stok_keluar','servis','servis_rincian','pemasukan','pengeluaran'];
+var SHEET_TAB_LABEL={barang:'Barang',stok_masuk:'Stok Masuk',stok_keluar:'Stok Keluar',servis:'Servis',servis_rincian:'Rincian Servis',pemasukan:'Pemasukan',pengeluaran:'Pengeluaran'};
+var SHEET_HEADERS={
+  barang:['id','kode','nama','kategori','merek','satuan','stok','stok_minimum','harga_beli','harga_jual','lokasi_rak','aktif'],
+  stok_masuk:['id','tanggal','barang_id','jumlah','harga_beli','supplier','no_nota','keterangan','status'],
+  stok_keluar:['id','tanggal','barang_id','jumlah','alasan','servis_id','keterangan','status'],
+  servis:['id','tanggal','pelanggan','no_hp','kendaraan','no_polisi','keluhan','mekanik','status','total_jasa','total_part','total_tagihan','status_bayar','metode_bayar','tanggal_lunas'],
+  servis_rincian:['id','servis_id','jenis','nama_item','barang_id','jumlah','harga','subtotal'],
+  pemasukan:['id','tanggal','sumber','keterangan','metode_bayar','jumlah','servis_id','status'],
+  pengeluaran:['id','tanggal','kategori','keterangan','metode_bayar','jumlah','penerima','stok_masuk_id','status']
+};
+
+function fmtSync(ts){
+  if(!ts) return '-';
+  var d=new Date(String(ts).slice(0,10)+'T00:00:00');
+  var t=String(ts).slice(11,16).replace(':','.');
+  var s=isNaN(d.getTime())? String(ts) : d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  return t? s+' pukul '+t : s;
+}
+function fmtSyncShort(ts){
+  if(!ts) return '';
+  var d=new Date(String(ts).slice(0,10)+'T00:00:00');
+  var t=String(ts).slice(11,16).replace(':','.');
+  var s=isNaN(d.getTime())? String(ts) : d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+  return t? s+', '+t : s;
+}
+function localNowStr(){
+  var d=new Date();
+  return toISO(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function deviceLabel(){
+  var ua=navigator.userAgent||'';
+  var os=/Android/i.test(ua)?'Android':(/iPhone|iPad|iPod/i.test(ua)?'iOS':(/Windows/i.test(ua)?'Windows':(/Macintosh|Mac OS/i.test(ua)?'Mac':'Perangkat Lain')));
+  var br=/Edg\//.test(ua)?'Edge':(/Chrome\//.test(ua)?'Chrome':(/Firefox\//.test(ua)?'Firefox':(/Safari\//.test(ua)?'Safari':'Browser')));
+  return os+' — '+br;
+}
+function syncSyncedToday(){ return !!(state.lastSync && state.lastSync.slice(0,10)===todayISO()); }
+
+function syncCardHtml(){
+  var ls=state.lastSync, done=syncSyncedToday();
+  var statusHtml;
+  if(!state.appsUrl){
+    statusHtml='<p class="small" style="margin:.4rem 0 0"><span class="badge b-amber">URL Apps Script Belum Diisi</span></p><p class="small muted" style="margin:.35rem 0 0">Sync belum bisa jalan selama URL Web App belum diisi di halaman Pengaturan.</p>';
+  } else if(done){
+    statusHtml='<p class="small" style="margin:.4rem 0 0"><b>Sudah Sync hari ini, bisa Sync lagi besok.</b></p><p class="small muted" style="margin:.2rem 0 0">Terakhir Sync: '+esc(fmtSync(ls))+'</p>';
+  } else if(ls){
+    statusHtml='<p class="small muted" style="margin:.4rem 0 0">Terakhir Sync: <b>'+esc(fmtSync(ls))+'</b>. Hari ini belum Sync — bisa Sync sekarang, maksimal 1 kali sehari.</p>';
+  } else {
+    statusHtml='<p class="small muted" style="margin:.4rem 0 0">Belum pernah Sync dari perangkat ini. Sync pertama mengirim semua data web ke Sheets.</p>';
+  }
+  return '<div class="card" style="margin-top:1rem"><div style="display:flex;gap:.9rem;flex-wrap:wrap;align-items:center">'+
+    '<div style="flex:1;min-width:210px"><h3>Sync ke Sheets</h3>'+
+    '<p class="small muted" style="margin:.25rem 0 0">Satu arah: data dari web ini dikirim ke Google Sheets sebagai gudang dan laporan. Sebelum dikirim, data dibandingkan dulu berdasarkan ID dan semua perbedaan ditampilkan — tidak ada penimpaan diam-diam.</p>'+statusHtml+'</div>'+
+    '<button class="btn btn-primary" data-sync="1"'+(done?' disabled':'')+'>'+ic(ICON.sync)+'Sync ke Sheets</button>'+
+  '</div></div>';
+}
+
+/* Ubah data web menjadi baris-baris sesuai kolom tiap tab Sheets. */
+function buildSheetRows(){
+  var rows={barang:[],stok_masuk:[],stok_keluar:[],servis:[],servis_rincian:[],pemasukan:[],pengeluaran:[]};
+  DB.barang.forEach(function(b){
+    rows.barang.push({id:b.id,kode:b.kode,nama:b.nama,kategori:b.kategori,merek:b.merek,satuan:b.satuan,stok:b.stok,stok_minimum:b.stokMin,harga_beli:b.hargaBeli,harga_jual:b.hargaJual,lokasi_rak:b.rak,aktif:!!b.aktif});
+  });
+  DB.stokMasuk.forEach(function(m){
+    rows.stok_masuk.push({id:m.id,tanggal:m.tanggal,barang_id:m.barangId,jumlah:m.jumlah,harga_beli:m.hargaBeli,supplier:m.supplier||'',no_nota:m.noNota||'',keterangan:m.keterangan||'',status:m.status});
+  });
+  DB.stokKeluar.forEach(function(k){
+    rows.stok_keluar.push({id:k.id,tanggal:k.tanggal,barang_id:k.barangId,jumlah:k.jumlah,alasan:k.alasan,servis_id:k.servisKode||'',keterangan:k.keterangan||'',status:k.status});
+  });
+  DB.servis.forEach(function(s){
+    rows.servis.push({id:s.id,tanggal:s.tanggal,pelanggan:s.pelanggan,no_hp:s.noHp||'',kendaraan:s.kendaraan,no_polisi:s.noPolisi,keluhan:s.keluhan||'',mekanik:s.mekanik,status:(s.status==='Batal'?'Batal':s.statusKerja),total_jasa:totalJasa(s),total_part:totalPart(s),total_tagihan:totalServis(s),status_bayar:s.statusBayar,metode_bayar:s.metodeBayar||'',tanggal_lunas:s.tanggalLunas||''});
+    s.jasa.forEach(function(j,i){
+      rows.servis_rincian.push({id:s.id+'-J'+(i+1),servis_id:s.id,jenis:'Jasa',nama_item:j.nama,barang_id:'',jumlah:1,harga:j.harga,subtotal:j.harga});
+    });
+    s.parts.forEach(function(p,i){
+      rows.servis_rincian.push({id:s.id+'-P'+(i+1),servis_id:s.id,jenis:'Part',nama_item:p.nama,barang_id:p.barangId,jumlah:p.qty,harga:p.harga,subtotal:(+p.harga||0)*(+p.qty||0)});
+    });
+  });
+  DB.pemasukan.forEach(function(p){
+    rows.pemasukan.push({id:p.id,tanggal:p.tanggal,sumber:p.sumber,keterangan:p.keterangan,metode_bayar:p.metode,jumlah:p.jumlah,servis_id:p.servisKode||'',status:p.status});
+  });
+  DB.pengeluaran.forEach(function(p){
+    rows.pengeluaran.push({id:p.id,tanggal:p.tanggal,kategori:p.kategori,keterangan:p.keterangan,metode_bayar:p.metode,jumlah:p.jumlah,penerima:p.penerima||'',stok_masuk_id:p.stokMasukId||'',status:p.status});
+  });
+  return rows;
+}
+
+function normRow(row,head){
+  var o={};
+  head.forEach(function(h){ var v=row?row[h]:''; if(v===undefined||v===null) v=''; o[h]=String(v).trim(); });
+  return o;
+}
+function sheetRowName(tab,row){
+  if(!row) return '';
+  if(tab==='barang') return row.nama||String(row.id);
+  if(tab==='servis') return (row.pelanggan||'')+(row.no_polisi?' — '+row.no_polisi:'');
+  if(tab==='stok_masuk'||tab==='stok_keluar'){ var b=barangById(row.barang_id); return (b?b.nama:String(row.barang_id||''))+' · '+fmtDate(row.tanggal); }
+  if(tab==='servis_rincian') return row.nama_item||String(row.id);
+  return row.keterangan||String(row.id);
+}
+
+/* Bandingkan baris web dengan baris Sheets per tab, berdasarkan ID. */
+function diffSync(webRows,sheetTabs){
+  var out={tabs:{},totBaru:0,totBerubah:0,totSheetsOnly:0,conflicts:[]};
+  SHEET_TABS.forEach(function(tab){
+    var head=SHEET_HEADERS[tab], sMap={}, wMap={};
+    ((sheetTabs&&sheetTabs[tab])||[]).forEach(function(r){ if(r&&r.id!==undefined&&String(r.id)!=='') sMap[String(r.id)]=r; });
+    webRows[tab].forEach(function(r){ wMap[String(r.id)]=r; });
+    var d={baru:[],berubah:[],sheetsOnly:[]};
+    webRows[tab].forEach(function(r){
+      var id=String(r.id), sr=sMap[id];
+      if(!sr){ d.baru.push(r); return; }
+      var a=normRow(r,head), b=normRow(sr,head), beda=[];
+      head.forEach(function(h){ if(h!=='id'&&a[h]!==b[h]) beda.push({kolom:h,web:a[h],sheets:b[h]}); });
+      if(beda.length){ d.berubah.push({row:r,beda:beda}); out.conflicts.push({tab:tab,id:id,nama:sheetRowName(tab,r),beda:beda}); }
+    });
+    Object.keys(sMap).forEach(function(id){
+      if(!wMap[id]){ d.sheetsOnly.push(sMap[id]); out.conflicts.push({tab:tab,id:id,nama:sheetRowName(tab,sMap[id]),beda:null}); }
+    });
+    out.tabs[tab]=d;
+    out.totBaru+=d.baru.length; out.totBerubah+=d.berubah.length; out.totSheetsOnly+=d.sheetsOnly.length;
+  });
+  return out;
+}
+
+function openSyncMsg(title,msg,goSettings){
+  openModal(modalHead(title)+'<p class="small">'+esc(msg)+'</p><div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-ghost" onclick="closeModal()">Tutup</button>'+(goSettings?'<button class="btn btn-primary" id="syncGoSettings">Ke Pengaturan</button>':'')+'</div>');
+  if(goSettings){ document.getElementById('syncGoSettings').addEventListener('click',function(){ closeModal(); go('pengaturan'); }); }
+}
+
+var syncCtx=null;
+function startSync(){
+  if(!state.appsUrl){
+    openSyncMsg('URL Apps Script Belum Diisi','Tombol Sync belum bisa jalan karena URL Web App Google Apps Script belum diisi. Isi URL-nya dulu di halaman Pengaturan, lalu coba Sync lagi. Percobaan ini tidak dihitung sebagai Sync hari ini.', state.view!=='pengaturan');
+    return;
+  }
+  openModal(modalHead('Sync ke Sheets','Satu arah: Web ke Sheets')+'<p class="small">Sedang menarik data dari Sheets untuk dibandingkan dengan data di perangkat ini. Belum ada data yang dikirim.</p>');
+  var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
+  fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
+    if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
+    var sheetSync=String(res.last_sync||'');
+    if(sheetSync && sheetSync.slice(0,10)===todayISO()){
+      state.lastSync=sheetSync; render();
+      openSyncMsg('Sudah Sync Hari Ini','Hari ini sudah pernah Sync berhasil'+(res.sync_perangkat?' dari perangkat '+res.sync_perangkat:'')+' pada '+fmtSync(sheetSync)+'. Batas Sync adalah 1 kali per hari, jadi Sync berikutnya bisa dilakukan besok.');
+      return;
+    }
+    var web=buildSheetRows();
+    var diff=diffSync(web,res.tabs);
+    syncCtx={web:web,diff:diff};
+    showSyncSummary();
+  }).catch(function(){
+    openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi 2, akses belum diatur ke "Anyone", atau internet sedang bermasalah. Sync yang gagal tidak dihitung sebagai Sync hari ini — silakan coba lagi.');
+  });
+}
+
+function showSyncSummary(){
+  var d=syncCtx.diff;
+  var perTab=SHEET_TABS.map(function(tab){
+    var t=d.tabs[tab], n=t.baru.length+t.berubah.length+t.sheetsOnly.length;
+    if(!n) return '';
+    return '<tr><td data-label="Tab"><b>'+esc(SHEET_TAB_LABEL[tab])+'</b></td><td data-label="Baru di Web" class="num">'+t.baru.length+'</td><td data-label="Berubah" class="num">'+t.berubah.length+'</td><td data-label="Hanya di Sheets" class="num">'+t.sheetsOnly.length+'</td></tr>';
+  }).join('');
+  var total=d.totBaru+d.totBerubah+d.totSheetsOnly;
+  var html=modalHead('Ringkasan Sync','Perbandingan data web dengan Sheets, sebelum ada yang dikirim')+
+  '<div class="grid grid-stats" style="grid-template-columns:repeat(3,1fr)">'+
+    '<div class="stat-card"><div class="lbl">Baris Baru di Web</div><div class="val green num">'+d.totBaru+'</div><div class="sub">Belum ada di Sheets</div></div>'+
+    '<div class="stat-card"><div class="lbl">Baris Berubah</div><div class="val orange num">'+d.totBerubah+'</div><div class="sub">ID sama, isi berbeda</div></div>'+
+    '<div class="stat-card"><div class="lbl">Hanya di Sheets</div><div class="val num">'+d.totSheetsOnly+'</div><div class="sub">Tidak ada di perangkat ini</div></div>'+
+  '</div>';
+  if(perTab) html+='<div class="table-wrap" style="margin-top:.9rem"><table class="resp"><thead><tr><th>Tab</th><th>Baru di Web</th><th>Berubah</th><th>Hanya di Sheets</th></tr></thead><tbody>'+perTab+'</tbody></table></div>';
+  if(!total){
+    html+='<p class="small" style="margin-top:.9rem">Tidak ada perbedaan: data di perangkat ini dan di Sheets sudah sama, jadi tidak ada yang perlu dikirim.</p>'+
+    '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Tutup</button></div>';
+    openModal(html,true); return;
+  }
+  if(d.conflicts.length){
+    var items=d.conflicts.slice(0,60).map(function(c){
+      var det= c.beda? c.beda.slice(0,4).map(function(b){ return esc(b.kolom)+': Web "'+esc(b.web||'(kosong)')+'" — Sheets "'+esc(b.sheets||'(kosong)')+'"'; }).join('; ')
+                     : 'Ada di Sheets, tetapi tidak ada di perangkat ini — kemungkinan data ini masuk dari perangkat lain.';
+      return '<div class="list-row"><div class="grow"><b>'+esc(SHEET_TAB_LABEL[c.tab])+' · ID '+esc(c.id)+'</b> — '+esc(c.nama)+'<div class="tiny muted">'+det+'</div></div></div>';
+    }).join('');
+    html+='<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Peringatan Conflict Antar Perangkat</b><p class="small" style="margin:.3rem 0 0">Sync berhenti dulu. Ada <b>'+d.conflicts.length+' baris</b> yang berbeda antara perangkat ini dan Sheets — bisa jadi data dari perangkat lain yang belum ada di sini. Periksa daftarnya, lalu putuskan. Tidak ada data yang ditimpa sebelum kamu memilih.</p></div>'+
+    '<div style="max-height:300px;overflow-y:auto;margin-top:.4rem">'+items+(d.conflicts.length>60?'<p class="tiny muted">…dan '+(d.conflicts.length-60)+' baris berbeda lainnya.</p>':'')+'</div>'+
+    '<p class="small muted" style="margin-top:.7rem">Bila lanjut dengan data web: baris baru ditambahkan, baris yang berubah ditimpa data web berdasarkan ID. Baris yang hanya ada di Sheets <b>tidak dihapus</b> — tetap tersimpan di Sheets sebagai riwayat.</p>'+
+    '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="syncCancel">Batalkan Sync</button><button class="btn btn-primary" id="syncGo">Lanjutkan, Pakai Data Web</button></div>';
+    openModal(html,true);
+    document.getElementById('syncCancel').addEventListener('click',function(){ syncCtx=null; closeModal(); toast('Sync dibatalkan. Tidak ada data yang dikirim dan Sync hari ini belum terpakai.'); });
+    document.getElementById('syncGo').addEventListener('click',doPushSync);
+    return;
+  }
+  html+='<p class="small muted" style="margin-top:.9rem">Tidak ada conflict. Baris baru akan ditambahkan ke Sheets dan tidak ada baris lama yang berubah. Kirim sekarang? Sync yang berhasil hanya bisa 1 kali hari ini.</p>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="syncGo">Ya, Kirim ke Sheets</button></div>';
+  openModal(html,true);
+  document.getElementById('syncGo').addEventListener('click',doPushSync);
+}
+
+function doPushSync(){
+  if(!syncCtx) return;
+  var d=syncCtx.diff, data={};
+  SHEET_TABS.forEach(function(tab){
+    var t=d.tabs[tab], rows=t.baru.slice();
+    t.berubah.forEach(function(x){ rows.push(x.row); });
+    if(rows.length) data[tab]=rows;
+  });
+  openModal(modalHead('Mengirim Sync ke Sheets')+'<p class="small">Sedang mengirim data ke Google Sheets dan memperbarui baris berdasarkan ID. Jangan tutup halaman ini dulu.</p>');
+  fetch(state.appsUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'sync',perangkat:deviceLabel(),data:data})})
+  .then(function(r){ return r.json(); }).then(function(res){
+    if(!res||!res.ok){ throw new Error('bad'); }
+    var baru=(typeof res.baru==='number')?res.baru:d.totBaru;
+    var diperbarui=(typeof res.diperbarui==='number')?res.diperbarui:d.totBerubah;
+    var totalKirim=(typeof res.total==='number')?res.total:(baru+diperbarui);
+    state.lastSync=String(res.last_sync||'')||localNowStr();
+    state.mode='live';
+    syncCtx=null;
+    render();
+    openModal(modalHead('Sync Berhasil','Data web sekarang tersimpan di Google Sheets')+
+    '<div class="grid grid-stats" style="grid-template-columns:repeat(3,1fr)">'+
+      '<div class="stat-card"><div class="lbl">Baris Dikirim</div><div class="val num">'+totalKirim+'</div></div>'+
+      '<div class="stat-card"><div class="lbl">Baris Baru</div><div class="val green num">'+baru+'</div><div class="sub">Ditambahkan ke Sheets</div></div>'+
+      '<div class="stat-card"><div class="lbl">Baris Diperbarui</div><div class="val orange num">'+diperbarui+'</div><div class="sub">Ditulis ulang berdasarkan ID</div></div>'+
+    '</div>'+
+    '<p class="small muted" style="margin-top:.9rem">Waktu Sync tercatat: <b>'+esc(fmtSync(state.lastSync))+'</b>, dari perangkat '+esc(deviceLabel())+'. Sesuai batas 1 kali per hari, Sync berikutnya bisa dilakukan besok.</p>'+
+    '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Selesai</button></div>');
+  }).catch(function(){
+    openSyncMsg('Sync Gagal Dikirim','Pengiriman ke Sheets gagal di tengah jalan. Sync ini tidak dihitung sebagai Sync hari ini, jadi kamu bisa mencoba lagi. Periksa koneksi internet dan pastikan Apps Script sudah memakai kode versi 2 dan di-deploy ulang sebagai Web App.');
+  });
+}
+
+/* ============================================================
    PENGATURAN — Apps Script, Jasa Baku, PIN, Hosting
    ============================================================ */
 var APPS_SCRIPT_CODE=[
-'// JPT Garage — tempel kode ini di Google Apps Script (Extensions > Apps Script),',
-'// jalankan setupSheets() sekali untuk membuat 8 tab + judul kolom otomatis,',
-'// lalu Deploy > Web app > akses: "Anyone". Salin URL-nya ke halaman Pengaturan.',
+'// JPT Garage — Kode Apps Script VERSI 2 (Sync satu arah Web ke Sheets).',
+'// PENTING: ini kode versi baru. Tempel ulang SELURUH kode ini ke Apps Script,',
+'// lalu deploy ulang sebagai Web App. Kode lama hanya bisa menambah baris;',
+'// versi 2 bisa memperbarui baris lama berdasarkan ID (upsert), membaca',
+'// seluruh data untuk cek Sync, dan mencatat last_sync di tab pengaturan.',
 'const HEADERS = {',
 '  barang: ["id","kode","nama","kategori","merek","satuan","stok","stok_minimum","harga_beli","harga_jual","lokasi_rak","aktif"],',
 '  stok_masuk: ["id","tanggal","barang_id","jumlah","harga_beli","supplier","no_nota","keterangan","status"],',
@@ -1149,23 +1406,99 @@ var APPS_SCRIPT_CODE=[
 '  });',
 '}',
 '',
-'function doGet(e) {',
-'  const tab = (e.parameter.tab || "barang");',
-'  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab);',
+'function jsonOut(obj) {',
+'  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+'}',
+'',
+'function sheetRows(name) {',
+'  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);',
+'  if (!sh || sh.getLastRow() < 2) return [];',
 '  const data = sh.getDataRange().getValues();',
 '  const head = data.shift();',
-'  const rows = data.map(r => Object.fromEntries(head.map((h,i)=>[h,r[i]])));',
-'  return ContentService.createTextOutput(JSON.stringify({ok:true, tab, rows}))',
-'    .setMimeType(ContentService.MimeType.JSON);',
+'  return data.map(r => {',
+'    const o = {};',
+'    head.forEach((h, i) => {',
+'      o[h] = (r[i] instanceof Date) ? Utilities.formatDate(r[i], Session.getScriptTimeZone(), "yyyy-MM-dd") : r[i];',
+'    });',
+'    return o;',
+'  });',
+'}',
+'',
+'function getPengaturan(kunci) {',
+'  const rows = sheetRows("pengaturan");',
+'  for (let i = 0; i < rows.length; i++) {',
+'    if (String(rows[i].kunci) === kunci) return String(rows[i].nilai || "");',
+'  }',
+'  return "";',
+'}',
+'',
+'function setPengaturan(kunci, nilai) {',
+'  const ss = SpreadsheetApp.getActiveSpreadsheet();',
+'  let sh = ss.getSheetByName("pengaturan");',
+'  if (!sh) { sh = ss.insertSheet("pengaturan"); sh.appendRow(HEADERS.pengaturan); }',
+'  if (sh.getLastRow() === 0) sh.appendRow(HEADERS.pengaturan);',
+'  const data = sh.getDataRange().getValues();',
+'  for (let i = 1; i < data.length; i++) {',
+'    if (String(data[i][0]) === kunci) { sh.getRange(i + 1, 2).setValue(nilai); return; }',
+'  }',
+'  sh.appendRow([kunci, nilai]);',
+'}',
+'',
+'function doGet(e) {',
+'  const aksi = (e.parameter.aksi || "");',
+'  if (aksi === "cekSync") {',
+'    const tabs = {};',
+'    TABS.forEach(t => { if (t !== "pengaturan") tabs[t] = sheetRows(t); });',
+'    return jsonOut({ ok: true, aksi: "cekSync", tabs: tabs, last_sync: getPengaturan("last_sync"), sync_perangkat: getPengaturan("sync_perangkat") });',
+'  }',
+'  const tab = (e.parameter.tab || "barang");',
+'  return jsonOut({ ok: true, tab: tab, rows: sheetRows(tab) });',
+'}',
+'',
+'function upsertTab(name, rows) {',
+'  const ss = SpreadsheetApp.getActiveSpreadsheet();',
+'  let sh = ss.getSheetByName(name);',
+'  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(HEADERS[name]); }',
+'  const head = HEADERS[name];',
+'  if (sh.getLastRow() === 0) sh.appendRow(head);',
+'  const data = sh.getDataRange().getValues();',
+'  const pos = {};',
+'  for (let i = 1; i < data.length; i++) pos[String(data[i][0])] = i + 1;',
+'  let baru = 0, diperbarui = 0;',
+'  (rows || []).forEach(row => {',
+'    const vals = head.map(h => (row[h] === undefined || row[h] === null) ? "" : row[h]);',
+'    const id = String(row.id || "");',
+'    if (id && pos[id]) {',
+'      sh.getRange(pos[id], 1, 1, head.length).setValues([vals]);',
+'      diperbarui++;',
+'    } else {',
+'      sh.appendRow(vals);',
+'      if (id) pos[id] = sh.getLastRow();',
+'      baru++;',
+'    }',
+'  });',
+'  return { baru: baru, diperbarui: diperbarui };',
 '}',
 '',
 'function doPost(e) {',
-'  const body = JSON.parse(e.postData.contents); // {tab, row:{...}}',
+'  const body = JSON.parse(e.postData.contents || "{}");',
+'  if (body.aksi === "sync") {',
+'    let baru = 0, diperbarui = 0;',
+'    TABS.forEach(t => {',
+'      if (t === "pengaturan" || !body.data || !body.data[t]) return;',
+'      const r = upsertTab(t, body.data[t]);',
+'      baru += r.baru; diperbarui += r.diperbarui;',
+'    });',
+'    const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm");',
+'    setPengaturan("last_sync", now);',
+'    setPengaturan("sync_perangkat", String(body.perangkat || ""));',
+'    return jsonOut({ ok: true, aksi: "sync", baru: baru, diperbarui: diperbarui, total: baru + diperbarui, last_sync: now });',
+'  }',
+'  // Cara lama (tetap didukung): tambah satu baris {tab, row}.',
 '  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(body.tab);',
 '  const head = HEADERS[body.tab];',
-'  sh.appendRow(head.map(h => body.row[h] ?? ""));',
-'  return ContentService.createTextOutput(JSON.stringify({ok:true}))',
-'    .setMimeType(ContentService.MimeType.JSON);',
+'  sh.appendRow(head.map(h => (body.row && body.row[h] !== undefined && body.row[h] !== null) ? body.row[h] : ""));',
+'  return jsonOut({ ok: true });',
 '}'
 ].join('\n');
 
@@ -1286,16 +1619,20 @@ function viewPengaturan(){
   return ''+
   '<div class="card"><h3>Sambungkan ke Google Sheets</h3>'+
   '<p class="small muted">Arsitekturnya: halaman ini (di-hosting di GitHub Pages) adalah etalasenya, <b>Google Apps Script</b> adalah perantaranya, dan <b>Google Sheets</b> adalah gudang datanya. Selama URL di bawah kosong, semua data tersimpan di perangkat ini. Isi URL Web App untuk menyambungkan sistem ke Sheets.</p>'+
+  '<div style="background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Aturan Pemakaian Sheets</b><p class="small" style="margin:.3rem 0 0">Sheets hanya dibaca sebagai laporan. Jangan ubah data langsung di Sheets, semua perubahan hanya lewat sistem ini. Data masuk ke Sheets hanya lewat tombol <b>Sync ke Sheets</b> (satu arah, Web ke Sheets), maksimal 1 kali per hari.</p></div>'+
   '<div class="form-grid" style="margin-top:.8rem"><div class="full"><label for="appsUrl">URL Web App Google Apps Script</label><input id="appsUrl" placeholder="https://script.google.com/macros/s/AKfyc…/exec" value="'+esc(state.appsUrl)+'"><div class="field-note">URL didapat setelah Apps Script di-deploy sebagai Web App.</div></div></div>'+
-  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+((state.mode==='live'&&state.appsUrl)?'<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets</span>':'<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>')+'</div>'+
+  '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+((state.mode==='live'&&state.appsUrl)?'<span class="mode-badge mode-live"><span class="dot"></span>Terhubung ke Sheets'+(state.lastSync?' — Terakhir Sync '+esc(fmtSyncShort(state.lastSync)):'')+'</span>':'<span class="mode-badge mode-local"><span class="dot"></span>Data Tersimpan di Perangkat Ini</span>')+'</div>'+
   (state.lastTest?'<p class="small" style="margin-top:.6rem">'+esc(state.lastTest)+'</p>':'')+
   '<div class="section-head"><h3>Langkah Menyiapkan Apps Script</h3></div><ol class="steps">'+
   '<li><span class="n"></span><div>Buat file Google Sheets baru. Delapan tab beserta judul kolomnya dibuat otomatis oleh fungsi <b>setupSheets()</b> pada langkah berikutnya — struktur lengkapnya ada di tabel di bawah.</div></li>'+
-  '<li><span class="n"></span><div>Di Sheets, buka <b>Extensions → Apps Script</b>, hapus isi editor, lalu tempel kode di bawah ini dan jalankan fungsi <b>setupSheets()</b> satu kali.</div></li>'+
-  '<li><span class="n"></span><div>Klik <b>Deploy → New deployment → Web app</b>. Isi deskripsi bebas, <i>Execute as: Me</i>, <i>Who has access: Anyone</i>, lalu Deploy dan setujui izin akses Sheets.</div></li>'+
+  '<li><span class="n"></span><div>Di Sheets, buka <b>Extensions → Apps Script</b>, hapus isi editor, lalu tempel kode <b>versi 2</b> di bawah ini dan jalankan fungsi <b>setupSheets()</b> satu kali.</div></li>'+
+  '<li><span class="n"></span><div>Klik <b>Deploy → New deployment → Web app</b>. Isi deskripsi bebas, <i>Execute as: Me</i>, <i>Who has access: Anyone</i>, lalu Deploy dan setujui izin akses Sheets. Bila sebelumnya sudah pernah deploy kode lama, pakai <b>Deploy → Manage deployments → Edit → Version: New version</b> supaya URL-nya tetap sama.</div></li>'+
   '<li><span class="n"></span><div>Salin URL Web App yang muncul (berakhiran <b>/exec</b>), tempel di kolom di atas, lalu klik Simpan URL dan Tes Koneksi.</div></li></ol>'+
-  '<div style="display:flex;align-items:center;gap:.6rem;margin:.9rem 0 .4rem"><b class="small">Kode Apps Script</b><div style="flex:1"></div><button class="btn btn-ghost btn-sm" id="btnCopyCode">Salin Kode</button></div>'+
+  '<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Kode di Bawah Ini Versi 2 — Wajib Tempel Ulang dan Deploy Ulang</b><p class="small" style="margin:.3rem 0 0">Kode lama hanya bisa <b>menambah</b> baris ke Sheets, tidak bisa memperbarui baris lama. Kode versi 2 menambahkan endpoint cek Sync (membaca semua baris per tab beserta <b>last_sync</b>) dan endpoint push Sync (upsert berdasarkan kolom <b>id</b>, lalu memperbarui <b>last_sync</b> dan <b>sync_perangkat</b> di tab pengaturan). Bila Apps Script masih memakai kode lama, tombol Sync tidak akan bekerja — tempel ulang seluruh kode ini, lalu deploy ulang sebagai Web App.</p></div>'+
+  '<div style="display:flex;align-items:center;gap:.6rem;margin:.9rem 0 .4rem"><b class="small">Kode Apps Script — Versi 2</b><div style="flex:1"></div><button class="btn btn-ghost btn-sm" id="btnCopyCode">Salin Kode</button></div>'+
   '<pre class="code" id="appsCode">'+esc(APPS_SCRIPT_CODE)+'</pre></div>'+
+
+  syncCardHtml()+
 
   '<div class="card" style="margin-top:1rem"><h3>Data Dummy untuk Review</h3>'+
   '<p class="small muted">Data dummy ini <b>bukan data sungguhan</b> — isinya contoh 14 barang, 6 servis, stok masuk, stok keluar, pemasukan, dan pengeluaran tanggal 2–8 Desember 2026 yang saling berhubungan, supaya setiap halaman bisa direview lengkap dengan riwayatnya. Data dummy tersimpan di perangkat ini sama seperti data asli, dan <b>bisa dihapus kapan saja</b> dengan tombol Hapus Semua Data di bawah ini. Setelah selesai review, hapus semua data supaya sistem kembali kosong dan siap dipakai sungguhan dari nol.</p>'+
@@ -1322,6 +1659,7 @@ function viewPengaturan(){
 function bindPengaturan(){
   document.getElementById('btnIsiDummy').addEventListener('click',isiDataDummy);
   document.getElementById('btnHapusData').addEventListener('click',hapusSemuaData);
+  document.getElementById('view').querySelectorAll('[data-sync]').forEach(function(b){ b.addEventListener('click',function(){ startSync(); }); });
   document.getElementById('btnSaveUrl').addEventListener('click',function(){
     var u=document.getElementById('appsUrl').value.trim();
     state.appsUrl=u;
