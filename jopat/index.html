@@ -709,6 +709,45 @@
         .month-pick{max-width:none}
       }
     </style>
+    <style>
+      /* ---------- Pratinjau Perbandingan (Tarik Ulang dari Sheets) ----------
+         Kartu per baris: nilai Sheets dan perangkat ini berdampingan,
+         sel yang berbeda diberi latar amber. Pilihan per baris adalah
+         label radio besar (sentuh minimal 44px); yang terpilih memakai
+         aksen merah JPT. Semua warna lewat variabel tema, jadi mode
+         Gelap ikut rapi tanpa aturan tambahan. Di HP perbandingan
+         menumpuk: label kolom di atas, lalu nilai Sheets dan nilai
+         perangkat ini masing-masing satu baris berlabel. */
+      .pv-list{max-height:54vh;overflow-y:auto;padding-right:.15rem}
+      .pv-group{font-size:.72rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:.95rem 0 .45rem}
+      .pv-group:first-child{margin-top:0}
+      .pv-card{border:1px solid var(--line);border-radius:12px;padding:.85rem .95rem;margin-bottom:.7rem;background:var(--surface)}
+      .pv-head{display:flex;gap:.7rem;align-items:flex-start;margin-bottom:.55rem}
+      .pv-head .grow{flex:1;min-width:0}
+      .pv-diff{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+      .pv-diff-h,.pv-diff-r{display:grid;grid-template-columns:118px 1fr 1fr;gap:.6rem;padding:.45rem .7rem;align-items:start}
+      .pv-diff-h{background:var(--surface-2);font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+      .pv-diff-r{border-top:1px solid var(--line);font-size:.88rem}
+      .pv-col{font-weight:700;color:var(--muted);font-size:.8rem;padding-top:.1rem}
+      .pv-v{word-break:break-word;min-width:0}
+      .pv-diff-v{background:var(--amber-bg);border-radius:6px;padding:.12rem .45rem}
+      .pv-src{display:none}
+      .pv-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.4rem .9rem}
+      .pv-f{font-size:.86rem;min-width:0}
+      .pv-f span{display:block;font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+      .pv-f b{font-weight:600;word-break:break-word}
+      .pv-opts{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.7rem}
+      .pv-opt{display:flex;align-items:center;gap:.5rem;border:1.5px solid var(--line);border-radius:10px;padding:.55rem .85rem;min-height:44px;font-size:.88rem;font-weight:700;cursor:pointer;margin:0;flex:1 1 180px;background:var(--surface);color:var(--ink)}
+      .pv-opt input{width:auto;accent-color:var(--accent);margin:0;flex:none;padding:0}
+      .pv-opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+      @media (max-width:640px){
+        .pv-list{max-height:none;overflow:visible;padding-right:0}
+        .pv-diff-h{display:none}
+        .pv-diff-r{grid-template-columns:1fr;gap:.3rem}
+        .pv-src{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-right:.45rem}
+        .pv-opt{flex:1 1 100%}
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
@@ -983,7 +1022,7 @@ var DEFAULT_APPS_URL='https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q
    GitHub Pages, nomor/waktu build di HP akan berbeda dari yang
    terbaru — pengguna bisa memastikan HP-nya sudah memuat versi ini
    (Tom Select menggantikan Select2 + waktu Sync Asia/Jakarta). */
-var BUILD_VERSION='Build 8 Desember 2026, Pukul 21.42 WIB';
+var BUILD_VERSION='Build 8 Desember 2026, Pukul 22.20 WIB';
 var hadSavedRecord=false;
 /* Foto data terakhir yang tersimpan di perangkat. Bila isi DB berbeda
    dari foto ini saat saveData() dipanggil, berarti ada perubahan data
@@ -4498,12 +4537,17 @@ function doPullFromSheets(){
    perangkat yang sudah berisi data bisa tertinggal dari Sheets
    (kasus nyata: servis sudah Lunas dari desktop, di HP masih
    Belum Lunas). Tombol Tarik Ulang mengambil data terbaru dari
-   Sheets lewat cekSync, menampilkan ringkasan perbandingan
-   dulu, dan pengguna sendiri yang memilih memakai data Sheets
-   atau membatalkan — tidak ada penimpaan diam-diam. Penerapan
-   tariknya memakai doPullFromSheets() yang sama seperti Tarik
-   Data dari layar Sync (gabung berdasarkan ID; baris yang hanya
-   ada di perangkat ini tidak dihapus).
+   Sheets lewat cekSync, lalu membuka PRATINJAU PERBANDINGAN:
+   setiap baris yang beda tampil berdampingan (Sheets vs perangkat
+   ini, kolom yang berbeda ditandai), baris baru di Sheets dan
+   baris yang hanya ada di perangkat ini diberi tanda sendiri, dan
+   pengguna memilih per baris mau memakai versi mana — tidak ada
+   penimpaan sebelum tombol Terapkan Pilihan ditekan. Penerapannya
+   memakai penggabungan berdasarkan ID yang sama seperti
+   doPullFromSheets(), tetapi dibatasi baris yang dipilih dari
+   Sheets; baris yang hanya ada di perangkat ini tidak dihapus.
+   Pengecualian: Tarik Data saat web kosong (dari layar Sync)
+   tetap menarik semua tanpa pratinjau, lewat doPullFromSheets().
    ============================================================ */
 var pullCtx=null;
 function startTarikUlang(){
@@ -4517,57 +4561,315 @@ function startTarikUlang(){
     if(!res||!res.ok||!res.tabs){ throw new Error('bad'); }
     noteScriptVersion(res);
     pullCtx={sheetTabs:res.tabs,diff:diffSync(buildSheetRows(),res.tabs)};
-    showPullSummary();
+    showPullGate();
   }).catch(function(){
     pullCtx=null;
     openSyncMsg('Koneksi ke Sheets Gagal','Data Sheets tidak bisa ditarik. Penyebab tersering: URL salah ketik, Web App belum di-deploy ulang dengan kode Apps Script versi terbaru (Versi 4 - WIB), akses belum diatur ke "Anyone", atau internet sedang bermasalah. Tarik Ulang dibatalkan dan tidak ada data yang berubah. Silakan coba lagi.');
   });
 }
-function showPullSummary(){
-  var d=pullCtx.diff;
-  var perTab=SHEET_TABS.map(function(tab){
-    var t=d.tabs[tab], n=t.sheetsOnly.length+t.berubah.length+t.baru.length;
-    if(!n) return '';
-    return '<tr><td data-label="Tab"><b>'+esc(SHEET_TAB_LABEL[tab])+'</b></td><td data-label="Baru dari Sheets" class="num">'+t.sheetsOnly.length+'</td><td data-label="Berubah" class="num">'+t.berubah.length+'</td><td data-label="Hanya di Perangkat Ini" class="num">'+t.baru.length+'</td></tr>';
-  }).join('');
-  var dariSheets=d.totSheetsOnly+d.totBerubah;
-  var html=modalHead('Tarik Ulang dari Sheets','Perbandingan data Sheets dengan perangkat ini, sebelum ada yang diubah')+
-  '<div class="grid grid-stats stats-3">'+
-    '<div class="stat-card"><div class="lbl">Baru dari Sheets</div><div class="val green num">'+d.totSheetsOnly+'</div><div class="sub">Ada di Sheets, belum ada di sini</div></div>'+
-    '<div class="stat-card"><div class="lbl">Baris Berubah</div><div class="val orange num">'+d.totBerubah+'</div><div class="sub">ID sama, isi di Sheets berbeda</div></div>'+
-    '<div class="stat-card"><div class="lbl">Hanya di Perangkat Ini</div><div class="val num">'+d.totBaru+'</div><div class="sub">Tidak ikut terhapus, tetap tersimpan</div></div>'+
-  '</div>';
-  if(perTab) html+='<div class="table-wrap" style="margin-top:.9rem"><table class="resp"><thead><tr><th>Tab</th><th>Baru dari Sheets</th><th>Berubah</th><th>Hanya di Perangkat Ini</th></tr></thead><tbody>'+perTab+'</tbody></table></div>';
-  if(!dariSheets){
-    html+='<p class="small" style="margin-top:.9rem">Tidak ada data Sheets yang belum masuk ke perangkat ini: isinya sudah sama, atau perangkat ini justru lebih baru. Tidak ada yang perlu ditarik. Pemeriksaan ini sendiri berhasil, jadi penanda Terakhir Sync diperbarui ke waktu sekarang.</p>'+
-    '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" id="pullClose">Tutup</button></div>';
-    openModal(html,true);
-    document.getElementById('pullClose').addEventListener('click',function(){
-      pullCtx=null;
-      state.sheetsNewer=false; state.sheetsNewerDismissed=false;
-      /* Tarik Ulang BERHASIL (Sheets terjangkau dan isinya sama):
-         penanda Terakhir Sync wajib bergerak ke waktu sekarang —
-         dulu jalur "tidak ada yang ditarik" ini tidak menyentuh
-         lastSync sama sekali, jadi di HP penanda diam di jam lama
-         walau pengguna sudah menekan Tarik Ulang berkali-kali. */
-      state.lastSync=localNowStr();
-      state.lastAutoSync=state.lastSync;
-      state.mode='live';
-      saveData();
-      closeModal(); render(); updateSyncStatusUI();
+/* Pratinjau Perbandingan: daftar baris hasil diffSync diratakan
+   menjadi entri per baris. "beda" = ID sama, isi berbeda (punya
+   daftar kolom yang berbeda); "baru" = hanya ada di Sheets;
+   "lokal" = hanya ada di perangkat ini. Pilihan awal setiap baris
+   yang bisa dipilih adalah Pakai Sheets; pengguna mengubahnya
+   per baris lewat radio, atau borongan lewat tombol di atas daftar. */
+function pullKeyOf(tab,row){ return tab==='akun'? String((row&&row.kode)||'') : String((row&&row.id)||''); }
+function buildPullEntries(diff){
+  var entries=[];
+  SHEET_TABS.forEach(function(tab){
+    var t=diff.tabs[tab]; if(!t) return;
+    t.berubah.forEach(function(x){
+      entries.push({tab:tab,key:pullKeyOf(tab,x.row),kind:'beda',nama:sheetRowName(tab,x.row),beda:x.beda,webRow:x.row,choice:'sheets'});
     });
-    return;
+    t.sheetsOnly.forEach(function(r){
+      entries.push({tab:tab,key:pullKeyOf(tab,r),kind:'baru',nama:sheetRowName(tab,r),sheetRow:r,choice:'sheets'});
+    });
+    t.baru.forEach(function(r){
+      entries.push({tab:tab,key:pullKeyOf(tab,r),kind:'lokal',nama:sheetRowName(tab,r),webRow:r,choice:'device'});
+    });
+  });
+  return entries;
+}
+
+var PV_COL_LABEL={id:'ID',kode:'Kode',nama:'Nama',kategori:'Kategori',merek:'Merek',satuan:'Satuan',stok:'Stok',stok_minimum:'Stok Minimum',harga_beli:'Harga Beli',harga_jual:'Harga Jual',lokasi_rak:'Lokasi Rak',aktif:'Status Aktif',tanggal:'Tanggal',barang_id:'ID Barang',jumlah:'Jumlah',supplier:'Supplier',no_nota:'Nomor Nota',keterangan:'Keterangan',status:'Status',alasan:'Alasan',servis_id:'ID Servis',pelanggan:'Pelanggan',no_hp:'Nomor HP',kendaraan:'Kendaraan',no_polisi:'Nomor Polisi',keluhan:'Keluhan',mekanik:'Mekanik',total_jasa:'Total Jasa',total_part:'Total Part',total_tagihan:'Total Tagihan',status_bayar:'Status Bayar',metode_bayar:'Metode Bayar',tanggal_lunas:'Tanggal Lunas',jenis:'Jenis',nama_item:'Nama Item',harga:'Harga',subtotal:'Subtotal',sumber:'Sumber',penerima:'Penerima',stok_masuk_id:'ID Stok Masuk',kelompok:'Kelompok',saldo_normal:'Saldo Normal',saldo_awal:'Saldo Awal',no_jurnal:'Nomor Jurnal',akun_kode:'Kode Akun',debit:'Debit',kredit:'Kredit'};
+function pvColLabel(h){
+  if(PV_COL_LABEL[h]) return PV_COL_LABEL[h];
+  return String(h).replace(/_/g,' ').replace(/\b\w/g,function(c){ return c.toUpperCase(); });
+}
+var PV_MONEY={harga_beli:1,harga_jual:1,harga:1,subtotal:1,total_jasa:1,total_part:1,total_tagihan:1,saldo_awal:1,debit:1,kredit:1};
+function pvVal(kolom,val){
+  var v=(val===undefined||val===null)?'':String(val);
+  if(v==='') return '(kosong)';
+  if(kolom==='aktif') return v==='true'?'Aktif':'Nonaktif';
+  if((kolom==='tanggal'||kolom==='tanggal_lunas')&&/^\d{4}-\d{2}-\d{2}/.test(v)) return fmtDate(v.slice(0,10));
+  if(PV_MONEY[kolom]&&/^-?\d+(\.\d+)?$/.test(v)) return fmtRp(Number(v));
+  return v;
+}
+/* Daftar isi ringkas satu baris (dipakai kartu "Baru di Sheets" dan
+   "Hanya di Perangkat Ini"): kolom terisi saja, maksimal 8 kolom. */
+function pvFieldsHtml(e){
+  var row=e.kind==='baru'? e.sheetRow : e.webRow;
+  if(!row) return '';
+  var head=SHEET_HEADERS[e.tab]||[], n=normRow(row,head), parts=[];
+  head.forEach(function(h){
+    if(h==='id') return;
+    var v=n[h];
+    if(v===''||v===undefined) return;
+    parts.push('<div class="pv-f"><span>'+esc(pvColLabel(h))+'</span><b>'+esc(pvVal(h,v))+'</b></div>');
+  });
+  if(!parts.length) return '';
+  return '<div class="pv-fields">'+parts.slice(0,8).join('')+'</div>';
+}
+function pvCardHtml(e,i){
+  var badge, body='';
+  if(e.kind==='beda'){
+    badge='<span class="badge b-amber">Berbeda</span>';
+    var rows=(e.beda||[]).map(function(b){
+      return '<div class="pv-diff-r"><span class="pv-col">'+esc(pvColLabel(b.kolom))+'</span>'+
+      '<span class="pv-v pv-diff-v"><span class="pv-src">Sheets</span>'+esc(pvVal(b.kolom,b.sheets))+'</span>'+
+      '<span class="pv-v pv-diff-v"><span class="pv-src">Perangkat Ini</span>'+esc(pvVal(b.kolom,b.web))+'</span></div>';
+    }).join('');
+    body='<div class="pv-diff"><div class="pv-diff-h"><span>Kolom</span><span>Sheets</span><span>Perangkat Ini</span></div>'+rows+'</div>';
+  } else if(e.kind==='baru'){
+    badge='<span class="badge b-green">Baru di Sheets</span>';
+    body=pvFieldsHtml(e)+'<p class="tiny muted" style="margin:.45rem 0 0">Baris ini belum ada di perangkat ini. Pakai Sheets untuk memasukkannya, Pakai Perangkat Ini untuk melewatinya.</p>';
+  } else {
+    badge='<span class="badge b-grey">Hanya di Perangkat Ini</span>';
+    body=pvFieldsHtml(e)+'<p class="tiny muted" style="margin:.45rem 0 0">Baris ini tidak ada di Sheets. Ia tetap tersimpan di perangkat ini: tidak dihapus dan tidak diubah oleh tarik ini.</p>';
+  }
+  var opts='';
+  if(e.kind!=='lokal'){
+    opts='<div class="pv-opts" role="radiogroup" aria-label="Pilihan sumber data untuk baris ini">'+
+    '<label class="pv-opt'+(e.choice!=='device'?' sel':'')+'"><input type="radio" name="pv-'+i+'" value="sheets" data-pv-idx="'+i+'"'+(e.choice!=='device'?' checked':'')+'><span>Pakai Sheets</span></label>'+
+    '<label class="pv-opt'+(e.choice==='device'?' sel':'')+'"><input type="radio" name="pv-'+i+'" value="device" data-pv-idx="'+i+'"'+(e.choice==='device'?' checked':'')+'><span>Pakai Perangkat Ini</span></label></div>';
+  }
+  return '<div class="pv-card"><div class="pv-head"><div class="grow"><b>'+esc(SHEET_TAB_LABEL[e.tab])+' · '+esc(e.key)+'</b>'+(e.nama?'<div class="tiny muted">'+esc(e.nama)+'</div>':'')+'</div>'+badge+'</div>'+body+opts+'</div>';
+}
+function pvUpdateCount(){
+  var el=document.getElementById('pvCount');
+  if(!el||!pullCtx) return;
+  var tot=0, selN=0;
+  pullCtx.entries.forEach(function(e){ if(e.kind==='lokal') return; tot++; if(e.choice!=='device') selN++; });
+  el.textContent='Dipilih dari Sheets: '+selN+' dari '+tot+' Baris';
+}
+function pvSetAll(val){
+  if(!pullCtx) return;
+  pullCtx.entries.forEach(function(e){ if(e.kind!=='lokal') e.choice=val; });
+  var box=document.getElementById('modalBox');
+  box.querySelectorAll('[data-pv-idx]').forEach(function(inp){
+    var on=inp.value===val;
+    inp.checked=on;
+    var lab=inp.closest? inp.closest('label') : null;
+    if(lab) lab.classList.toggle('sel',on);
+  });
+  pvUpdateCount();
+}
+
+/* Gerbang Tarik Ulang sesudah data Sheets tiba: tanpa perbedaan
+   dari Sheets tampilkan pesan data sudah sama; dengan perubahan
+   lokal yang belum terkirim tampilkan peringatan tegas DULU;
+   sesudah itu baru Pratinjau Perbandingan dibuka. */
+function showPullGate(){
+  var d=pullCtx.diff;
+  pullCtx.entries=buildPullEntries(d);
+  var dariSheets=d.totSheetsOnly+d.totBerubah;
+  if(!dariSheets){
+    /* Tidak ada baris Sheets yang perlu ditarik. Bila perangkat ini
+       punya baris yang belum ada di Sheets, pratinjau tetap dibuka
+       supaya baris "Hanya di Perangkat Ini" itu terlihat — pesan
+       "data sudah sama" hanya untuk keadaan yang benar-benar sama
+       persis, tanpa baris lokal sekali pun. */
+    if(d.totBaru>0){ pullCtx.lokalOnly=true; showPullPreview(); return; }
+    showPullSama(); return;
   }
   if(state.pendingSync>0){
-    html+='<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem;margin-top:.9rem"><b class="small">Peringatan Tegas: Ada Perubahan Belum Terkirim</b><p class="small" style="margin:.3rem 0 0">Perangkat ini punya <b>'+state.pendingSync+' perubahan yang belum terkirim ke Sheets</b>. Bila kamu memakai data Sheets sekarang, baris lokal yang ID-nya sama akan <b>tertimpa versi Sheets</b> dan perubahan yang belum terkirim itu bisa hilang. Sangat disarankan: <b>Batalkan dulu, Sync ke Sheets supaya perubahanmu terkirim, baru Tarik Ulang.</b></p></div>';
+    openModal(modalHead('Tarik Ulang dari Sheets','Peringatan dulu, sebelum pratinjau dibuka')+
+    '<div style="background:var(--red-bg);color:var(--red);border-radius:12px;padding:.8rem 1rem"><b class="small">Peringatan Tegas: Ada Perubahan Belum Terkirim</b><p class="small" style="margin:.3rem 0 0">Perangkat ini punya <b>'+state.pendingSync+' perubahan yang belum terkirim ke Sheets</b>. Di pratinjau nanti, baris yang kamu atur <b>Pakai Sheets</b> akan tertimpa versi Sheets dan perubahan yang belum terkirim pada baris itu bisa hilang. Baris yang kamu atur <b>Pakai Perangkat Ini</b> tetap seperti semula. Sangat disarankan: <b>Sync ke Sheets dulu supaya perubahanmu terkirim, baru Tarik Ulang.</b></p></div>'+
+    '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="pullWarnCancel">Batalkan</button><button class="btn btn-ghost" id="pullWarnSync">Sync Dulu</button><button class="btn btn-primary" id="pullWarnGo">Lanjut ke Pratinjau</button></div>',true);
+    document.getElementById('pullWarnCancel').addEventListener('click',function(){ pullCtx=null; closeModal(); toast('Tarik Ulang dibatalkan. Tidak ada data yang berubah.'); });
+    document.getElementById('pullWarnSync').addEventListener('click',function(){ pullCtx=null; closeModal(); startSync(); });
+    document.getElementById('pullWarnGo').addEventListener('click',showPullPreview);
+    return;
   }
-  html+='<p class="small muted" style="margin-top:.9rem">Bila memakai data Sheets: baris baru ditambahkan ke perangkat ini dan baris yang berubah mengikuti versi Sheets. Baris yang hanya ada di perangkat ini <b>tidak dihapus</b>. Sheets sendiri tidak diubah oleh tarik ini.</p>'+
-  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="pullCancel">Batalkan</button>'+(state.pendingSync>0?'<button class="btn btn-ghost" id="pullSyncFirst">Sync Dulu</button>':'')+'<button class="btn btn-primary" id="pullGo">Pakai Data Sheets</button></div>';
+  showPullPreview();
+}
+
+/* Menutup layar hasil pemeriksaan Tarik Ulang yang berhasil tanpa
+   penimpaan (data sudah sama, atau hanya ada baris lokal): penanda
+   Terakhir Sync wajib bergerak ke waktu sekarang — dulu jalur
+   "tidak ada yang ditarik" ini tidak menyentuh lastSync sama
+   sekali, jadi di HP penanda diam di jam lama walau pengguna sudah
+   menekan Tarik Ulang berkali-kali. */
+function pullFinishCheck(){
+  pullCtx=null;
+  state.sheetsNewer=false; state.sheetsNewerDismissed=false;
+  state.lastSync=localNowStr();
+  state.lastAutoSync=state.lastSync;
+  state.mode='live';
+  saveData();
+  closeModal(); render(); updateSyncStatusUI();
+}
+
+function showPullSama(){
+  var html=modalHead('Pratinjau Perbandingan','Tarik Ulang dari Sheets ke perangkat ini')+
+  '<p class="small" style="margin:0"><b>Data sudah sama, tidak ada yang perlu ditarik.</b> Semua baris di Sheets sudah ada di perangkat ini dengan isi yang sama persis, dan perangkat ini tidak punya baris tambahan apa pun.</p>'+
+  '<p class="small muted" style="margin-top:.6rem">Pemeriksaan ini sendiri berhasil, jadi penanda Terakhir Sync diperbarui ke waktu sekarang.</p>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" id="pullClose">Tutup</button></div>';
   openModal(html,true);
-  document.getElementById('pullCancel').addEventListener('click',function(){ pullCtx=null; closeModal(); toast('Tarik Ulang dibatalkan. Tidak ada data yang berubah.'); });
-  var sf=document.getElementById('pullSyncFirst');
-  if(sf) sf.addEventListener('click',function(){ pullCtx=null; closeModal(); startSync(); });
-  document.getElementById('pullGo').addEventListener('click',function(){ pullCtx=null; doPullFromSheets(); });
+  document.getElementById('pullClose').addEventListener('click',pullFinishCheck);
+}
+
+function showPullPreview(){
+  var d=pullCtx.diff, entries=pullCtx.entries, lokalOnly=!!pullCtx.lokalOnly;
+  var html;
+  if(lokalOnly){
+    /* Hanya baris lokal yang berbeda: tidak ada yang bisa ditimpa,
+       jadi pratinjau tampil sebagai daftar keterangan saja — tanpa
+       tombol borongan dan tanpa Terapkan Pilihan. */
+    html=modalHead('Pratinjau Perbandingan','Tarik Ulang dari Sheets ke perangkat ini')+
+    '<p class="small" style="margin:0 0 .8rem">Tidak ada baris dari Sheets yang perlu ditarik: semua baris Sheets sudah sama dengan perangkat ini. Perbedaan satu-satunya adalah <b>'+d.totBaru+' baris yang hanya ada di perangkat ini</b> di bawah ini. Baris itu tetap tersimpan, tidak dihapus, dan tidak diubah oleh tarik ini — ia akan terkirim ke Sheets lewat Sync otomatis seperti perubahan biasa. Pemeriksaan ini sendiri berhasil, jadi penanda Terakhir Sync diperbarui ke waktu sekarang.</p>'+
+    '<div class="pv-list">';
+  } else {
+    html=modalHead('Pratinjau Perbandingan','Pilih per baris: pakai versi Sheets atau versi perangkat ini')+
+    '<p class="small" style="margin:0 0 .8rem"><b>'+d.totBerubah+' baris beda</b>, <b>'+d.totSheetsOnly+' baru di Sheets</b>'+(d.totBaru?', <b>'+d.totBaru+' hanya di perangkat ini</b>':'')+'. Baris yang isinya sama tidak ditampilkan. Belum ada data yang diubah: penimpaan baru terjadi setelah kamu menekan Terapkan Pilihan.</p>'+
+    '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.5rem"><button class="btn btn-ghost btn-sm" type="button" id="pvAllSheets">Pakai Semua dari Sheets</button><button class="btn btn-ghost btn-sm" type="button" id="pvAllDevice">Pakai Semua dari Perangkat Ini</button><span class="small muted" id="pvCount"></span></div>'+
+    '<div class="pv-list">';
+  }
+  var lastTab='';
+  entries.forEach(function(e,i){
+    if(e.tab!==lastTab){ lastTab=e.tab; html+='<div class="pv-group">'+esc(SHEET_TAB_LABEL[e.tab])+'</div>'; }
+    html+=pvCardHtml(e,i);
+  });
+  html+='</div>';
+  if(lokalOnly){
+    html+='<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" id="pvCloseLokal">Tutup</button></div>';
+    openModal(html,true);
+    document.getElementById('pvCloseLokal').addEventListener('click',pullFinishCheck);
+    return;
+  }
+  html+='<p class="small muted" style="margin-top:.8rem">Baris yang diatur Pakai Sheets menimpa versi perangkat ini. Baris yang diatur Pakai Perangkat Ini tetap seperti semula. Baris yang hanya ada di perangkat ini tidak pernah dihapus oleh tarik ini. Setelah diterapkan, hasil gabungannya ikut terkirim ke Sheets lewat Sync otomatis seperti perubahan biasa.</p>'+
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="pvCancel">Batalkan</button><button class="btn btn-primary" id="pvApply">Terapkan Pilihan</button></div>';
+  openModal(html,true);
+  var box=document.getElementById('modalBox');
+  box.querySelectorAll('[data-pv-idx]').forEach(function(inp){
+    inp.addEventListener('change',function(){
+      if(!pullCtx) return;
+      var e=pullCtx.entries[+inp.getAttribute('data-pv-idx')];
+      if(e) e.choice=inp.value;
+      var card=inp.closest? inp.closest('.pv-card') : null;
+      if(card){
+        card.querySelectorAll('.pv-opt').forEach(function(l){ l.classList.remove('sel'); });
+        var lab=inp.closest('label'); if(lab) lab.classList.add('sel');
+      }
+      pvUpdateCount();
+    });
+  });
+  document.getElementById('pvAllSheets').addEventListener('click',function(){ pvSetAll('sheets'); });
+  document.getElementById('pvAllDevice').addEventListener('click',function(){ pvSetAll('device'); });
+  document.getElementById('pvCancel').addEventListener('click',function(){ pullCtx=null; closeModal(); toast('Tarik Ulang dibatalkan. Tidak ada data yang berubah.'); });
+  document.getElementById('pvApply').addEventListener('click',applyPullChoices);
+  pvUpdateCount();
+}
+
+/* Terapkan Pilihan: hanya baris yang dipilih dari Sheets yang
+   digabungkan ke perangkat ini (gabung berdasarkan ID, pola yang
+   sama seperti doPullFromSheets tetapi dibatasi pilihan). Baris
+   Rincian Servis yang dipilih menarik servis induknya, karena di
+   web rincian hidup di dalam data servisnya; baris Jurnal yang
+   dipilih menarik entri jurnal manual induknya. Baris yang dipilih
+   dari perangkat tidak disentuh, dan baris yang hanya ada di
+   perangkat ini tidak pernah dihapus. Tarik dicatat dulu ke Sheets
+   (endpoint sync tanpa data) seperti Tarik Data biasa; bila
+   pencatatan itu gagal, tidak ada data yang digabungkan. */
+function applyPullChoices(){
+  if(!pullCtx) return;
+  var ctx=pullCtx; pullCtx=null;
+  var sel={}; SHEET_TABS.forEach(function(t){ sel[t]={}; });
+  var nDevice=0;
+  ctx.entries.forEach(function(e){
+    if(e.kind==='lokal') return;
+    if(e.choice==='sheets') sel[e.tab][e.key]=true; else nDevice++;
+  });
+  openModal(modalHead('Menerapkan Pilihan Tarik')+'<p class="small">Sedang mencatat tarik ini ke Sheets dan menggabungkan baris yang kamu pilih ke perangkat ini. Jangan tutup halaman ini dulu.</p>');
+  fetch(state.appsUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'sync',perangkat:deviceLabel(),data:{}})})
+  .then(function(r){ return r.json(); }).then(function(sres){
+    if(!sres||!sres.ok){ throw new Error('bad'); }
+    var pulled=buildWebDataFromSheets(ctx.sheetTabs);
+    /* Rincian Servis yang dipilih menarik servis induknya. */
+    if(Object.keys(sel['servis_rincian']).length){
+      (ctx.sheetTabs.servis_rincian||[]).forEach(function(r){
+        if(sel['servis_rincian'][String(r.id||'')]) sel['servis'][String(r.servis_id||'')]=true;
+      });
+    }
+    var applied=0;
+    function mergeSel(arr,rows,keyFn,tab){
+      rows.forEach(function(row){
+        if(!sel[tab][keyFn(row)]) return;
+        var idx=-1;
+        for(var i=0;i<arr.length;i++){ if(keyFn(arr[i])===keyFn(row)){ idx=i; break; } }
+        if(idx>=0) arr[idx]=row; else arr.push(row);
+        applied++;
+      });
+    }
+    var byId=function(x){ return String(x.id||''); };
+    mergeSel(DB.barang,pulled.barang,byId,'barang');
+    mergeSel(DB.stokMasuk,pulled.stokMasuk,byId,'stok_masuk');
+    mergeSel(DB.stokKeluar,pulled.stokKeluar,byId,'stok_keluar');
+    mergeSel(DB.pemasukan,pulled.pemasukan,byId,'pemasukan');
+    mergeSel(DB.pengeluaran,pulled.pengeluaran,byId,'pengeluaran');
+    /* Servis dicocokkan lewat id atau kode, sama seperti Tarik Data. */
+    pulled.servis.forEach(function(row){
+      if(!sel['servis'][String(row.id||'')]) return;
+      var idx=-1;
+      for(var i=0;i<DB.servis.length;i++){ if(DB.servis[i].id===row.id||DB.servis[i].kode===row.id){ idx=i; break; } }
+      if(idx>=0) DB.servis[idx]=row; else DB.servis.push(row);
+      applied++;
+    });
+    if(!Array.isArray(DB.akun)) DB.akun=[];
+    mergeSel(DB.akun,pulled.akun,function(x){ return String(x.kode||''); },'akun');
+    /* Jurnal: pilihan tercatat per baris jurnal ("<id entri>-<nomor
+       baris>"); yang digabungkan adalah entri jurnal manual induknya. */
+    if(!Array.isArray(DB.jurnalManual)) DB.jurnalManual=[];
+    pulled.jurnalManual.forEach(function(row){
+      var hit=false;
+      Object.keys(sel['jurnal']).forEach(function(k){ if(k===row.id||k.indexOf(row.id+'-')===0) hit=true; });
+      if(!hit) return;
+      var idx=-1;
+      for(var i=0;i<DB.jurnalManual.length;i++){ if(DB.jurnalManual[i].id===row.id){ idx=i; break; } }
+      if(idx>=0) DB.jurnalManual[idx]=row; else DB.jurnalManual.push(row);
+      applied++;
+    });
+    mergeSel(JASA_BAKU,pulled.jasaBaku,byId,'jasa_baku');
+    mergeSel(MEKANIK,pulled.mekanik,byId,'mekanik');
+    /* ID acak yang ikut tertarik dari Sheets langsung diseragamkan,
+       sama seperti Tarik Data biasa. */
+    var migIdBerubah=(typeof migrateSemuaId==='function')?migrateSemuaId():false;
+    state.lastSync=freshSyncStamp(sres);
+    state.lastAutoSync=state.lastSync;
+    state.mode='live';
+    state.sheetsNewer=false; state.sheetsNewerDismissed=false;
+    /* Hasil gabungan ikut Sync otomatis seperti perubahan biasa:
+       saveData() mengenali perubahan DB sebagai antrean kirim.
+       Baris yang dimenangkan versi perangkat ini juga diantrekan
+       secara eksplisit, supaya versi perangkat inilah yang akhirnya
+       tersimpan di Sheets. */
+    saveData();
+    if(migIdBerubah||nDevice>0){ state.pendingSync=(state.pendingSync||0)+1; saveData(); }
+    if(state.pendingSync>0&&typeof scheduleAutoSync==='function') scheduleAutoSync(800);
+    go('dashboard');
+    updateSyncStatusUI();
+    var ringkas= applied>0
+      ? '<b>'+applied+' baris</b> dari Sheets diterapkan ke perangkat ini: baris baru masuk, dan baris berubah yang kamu pilih mengikuti versi Sheets.'
+      : 'Tidak ada baris dari Sheets yang diterapkan, karena semua baris yang beda kamu atur memakai versi perangkat ini.';
+    if(nDevice>0) ringkas+=' <b>'+nDevice+' baris</b> tetap memakai versi perangkat ini.';
+    openModal(modalHead('Terapkan Pilihan Berhasil','Data hasil pilihanmu sekarang tersimpan di perangkat ini')+
+    '<p class="small" style="margin:0">'+ringkas+'</p>'+
+    '<p class="small muted" style="margin-top:.6rem">Penanda Terakhir Sync sekarang: <b>'+esc(fmtSync(state.lastSync))+'</b> dari perangkat '+esc(deviceLabel())+'. Hasil gabungan ini ikut terkirim ke Sheets lewat Sync otomatis'+(state.pendingSync>0?', dan saat ini ada <b>'+state.pendingSync+' perubahan</b> dalam antrean kirim.':'.')+'</p>'+
+    '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" onclick="closeModal()">Selesai</button></div>');
+    toast('Pilihan tarik berhasil diterapkan ke perangkat ini.');
+  }).catch(function(){
+    openSyncMsg('Terapkan Pilihan Gagal','Pilihan tarik tidak bisa diterapkan. Penyebab tersering: internet sedang bermasalah atau Apps Script tidak menjawab, jadi pencatatan tarik ke Sheets gagal dan penggabungan dibatalkan. Tidak ada data yang berubah di perangkat ini. Silakan coba lagi.');
+  });
 }
 
 /* ============================================================
