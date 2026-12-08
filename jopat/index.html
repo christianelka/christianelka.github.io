@@ -1754,7 +1754,14 @@ window.addEventListener('resize',function(){
    sedang sedikit. Select beropsi sedikit (Status Bayar, Status
    Kerja, Metode Bayar, Alasan Keluar, dst.) tetap select biasa:
    widget pencarian pada select kecil membuat tampilannya
-   bertumpuk keluar layar di HP. */
+   bertumpuk keluar layar di HP. Tanda .sel-plain adalah
+   kebalikan .sel-search: select bertanda .sel-plain dipaksa
+   tetap select biasa walau opsi nyatanya mencapai 5 atau lebih
+   (dipakai saringan Status Kerja dan Status Bayar di halaman
+   Servis, yang jumlah opsinya bisa bertambah — misalnya pilihan
+   Batal — tanpa boleh berubah jadi Tom Select). Ringkasnya:
+   .sel-search = paksa Tom Select; .sel-plain = paksa select
+   biasa; tanpa keduanya berlaku hitungan 5 opsi nyata. */
 function tomSelectReady(){ return typeof window.TomSelect==='function'; }
 /* Tom Select dipakai di SEMUA perangkat — desktop, tablet, dan HP.
    Dropdown-nya selalu terbuka ke BAWAH (library ini tidak pernah
@@ -1783,6 +1790,9 @@ function enhanceSelects(scope){
   if(!scope||!scope.querySelectorAll) return;
   scope.querySelectorAll('select').forEach(function(sel){
     if(sel.closest&&sel.closest('.dataTables_wrapper')) return;
+    /* Opt-out eksplisit: select bertanda .sel-plain selalu tetap
+       select biasa, berapa pun jumlah opsinya. */
+    if(sel.classList.contains('sel-plain')) return;
     /* Hitung opsi nyata: lewati opsi pertama yang kosong (tempat
        placeholder) atau berteks "Semua" (penyetel ulang saringan). */
     var nyata=0;
@@ -2470,9 +2480,19 @@ function viewServis(){
   var dtOk=dtActive();
   var q=dtOk?'':state.fServisQ.toLowerCase();
   var list=DB.servis.filter(function(s){
-    if(s.status!=='Aktif') return false;
+    /* Servis Batal hanya tampil bila saringan Status Kerja =
+       "Batal" (hanya Batal) atau "Semua" (Aktif dan Batal
+       bersamaan). Saringan status kerja lain hanya menampilkan
+       servis Aktif dengan status kerja itu. */
+    if(state.fServisKerja==='Batal'){
+      if(s.status!=='Batal') return false;
+    } else if(state.fServisKerja==='Semua'){
+      /* Aktif dan Batal sama-sama lolos status servis. */
+    } else {
+      if(s.status!=='Aktif') return false;
+      if(s.statusKerja!==state.fServisKerja) return false;
+    }
     if(state.fServisBayar!=='Semua'&&s.statusBayar!==state.fServisBayar) return false;
-    if(state.fServisKerja!=='Semua'&&s.statusKerja!==state.fServisKerja) return false;
     if(q && (s.pelanggan+' '+s.noPolisi+' '+s.kendaraan+' '+s.kode).toLowerCase().indexOf(q)<0) return false;
     return true;
   }).slice().sort(function(a,b){ return a.tanggal<b.tanggal?1:-1; });
@@ -2494,36 +2514,47 @@ function viewServis(){
   '</div>';
 
   var rows=list.map(function(s){
+    var batal=s.status==='Batal';
     var umur=umurHari(s.tanggal);
     var ageMark='';
-    if(s.statusBayar!=='Lunas'){
+    /* Penanda umur piutang tidak ditampilkan untuk servis Batal:
+       tagihannya sudah tidak berlaku. */
+    if(!batal&&s.statusBayar!=='Lunas'){
       if(umur>30) ageMark=' <span class="badge b-red">30+ hari</span>';
       else if(umur>7) ageMark=' <span class="badge b-amber">7+ hari</span>';
     }
-    var acts='<button class="btn btn-ghost btn-sm" data-nota="'+s.kode+'">Nota</button><button class="btn btn-wa btn-sm" data-wa="'+s.kode+'">'+ic(ICON.wa)+'Kirim WA</button><button class="btn btn-ghost btn-sm" data-edit="'+s.kode+'">Ubah</button>';
-    if(s.statusKerja!=='Selesai') acts+='<button class="btn btn-ghost btn-sm" data-selesai="'+s.kode+'">Tandai Selesai</button>';
-    if(s.statusBayar!=='Lunas') acts+='<button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button>';
-    acts+='<button class="btn btn-danger-ghost btn-sm" data-batal="'+s.kode+'">Batalkan</button>';
-    return '<tr><td data-label="Kode" data-order="'+esc(s.kode)+'"><b>'+esc(s.kode)+'</b></td>'+
+    var acts;
+    if(batal){
+      /* Servis Batal: hanya Nota yang tampil — riwayat masih bisa
+         dilihat, tapi tidak boleh diubah, ditandai selesai/lunas,
+         dikirim WA, atau dibatalkan lagi. */
+      acts='<button class="btn btn-ghost btn-sm" data-nota="'+s.kode+'">Nota</button>';
+    } else {
+      acts='<button class="btn btn-ghost btn-sm" data-nota="'+s.kode+'">Nota</button><button class="btn btn-wa btn-sm" data-wa="'+s.kode+'">'+ic(ICON.wa)+'Kirim WA</button><button class="btn btn-ghost btn-sm" data-edit="'+s.kode+'">Ubah</button>';
+      if(s.statusKerja!=='Selesai') acts+='<button class="btn btn-ghost btn-sm" data-selesai="'+s.kode+'">Tandai Selesai</button>';
+      if(s.statusBayar!=='Lunas') acts+='<button class="btn btn-primary btn-sm" data-lunas="'+s.kode+'">Tandai Lunas</button>';
+      acts+='<button class="btn btn-danger-ghost btn-sm" data-batal="'+s.kode+'">Batalkan</button>';
+    }
+    return '<tr'+(batal?' style="opacity:.55"':'')+'><td data-label="Kode" data-order="'+esc(s.kode)+'"><b>'+esc(s.kode)+'</b></td>'+
     '<td data-label="Tanggal" data-order="'+esc(normalizeISODate(s.tanggal))+'">'+fmtDate(s.tanggal)+'</td>'+
     '<td data-label="Pelanggan"><b>'+esc(s.pelanggan)+'</b>'+(s.noHp?'<br><span class="tiny muted">'+esc(s.noHp)+'</span>':'')+'</td>'+
     '<td data-label="Motor / No Polisi">'+esc(s.kendaraan)+'<br><span class="tiny muted">'+esc(s.noPolisi)+'</span></td>'+
     '<td data-label="Keluhan">'+esc(s.keluhan)+'</td>'+
     '<td data-label="Mekanik">'+esc(s.mekanik)+'</td>'+
-    '<td data-label="Status Kerja">'+badgeKerja(s.statusKerja)+'</td>'+
+    '<td data-label="Status Kerja">'+(batal?'<span class="badge b-red">Batal</span>':badgeKerja(s.statusKerja))+'</td>'+
     '<td data-label="Total Tagihan" class="money num" data-order="'+totalServis(s)+'">'+fmtRp(totalServis(s))+'</td>'+
     '<td data-label="Status Bayar">'+badgeBayar(s.statusBayar)+ageMark+(s.statusBayar==='Lunas'?'<br><span class="tiny muted">'+esc(s.metodeBayar)+(s.tanggalLunas?' · Lunas '+fmtDate(s.tanggalLunas):'')+'</span>':'')+'</td>'+
     '<td data-label="Aksi"><div class="row-actions">'+acts+'</div></td></tr>';
   }).join('');
 
-  var adaServis=DB.servis.some(function(s){return s.status==='Aktif';});
+  var adaServis=DB.servis.length>0;
   var body= list.length
     ? '<div class="table-wrap"><table class="resp dt-table" id="dtServis"><thead><tr><th data-priority="4">Kode</th><th data-priority="3">Tanggal</th><th data-priority="1">Pelanggan</th><th data-priority="3">Motor / No Polisi</th><th data-priority="5">Keluhan</th><th data-priority="5">Mekanik</th><th data-priority="4">Status Kerja</th><th class="money" data-priority="2">Total Tagihan</th><th data-priority="2">Status Bayar</th><th data-priority="1">Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : '<div class="empty"><b>'+(adaServis?'Tidak ada servis yang cocok dengan saringan':'Belum ada servis sama sekali')+'</b>'+(adaServis?'Coba ubah kata pencarian atau saringan di atas.':'Buat servis pertama untuk pelanggan yang datang hari ini: jasa, part, stok, dan tagihan tercatat dari satu formulir ini. Tekan tombol <b>Servis Baru</b> di kanan atas.')+'</div>';
 
   return '<div class="toolbar"><div class="grow"><label for="qServis">Cari Servis</label><input id="qServis" placeholder="Nama pelanggan, nomor polisi, atau kode servis…" value="'+esc(state.fServisQ)+'" /></div>'+
-  '<div><label for="fBayar">Status Bayar</label><select id="fBayar"><option'+(state.fServisBayar==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisBayar==='Belum Lunas'?' selected':'')+'>Belum Lunas</option><option'+(state.fServisBayar==='Lunas'?' selected':'')+'>Lunas</option></select></div>'+
-  '<div><label for="fKerja">Status Kerja</label><select id="fKerja"><option'+(state.fServisKerja==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisKerja==='Masuk'?' selected':'')+'>Masuk</option><option'+(state.fServisKerja==='Dikerjakan'?' selected':'')+'>Dikerjakan</option><option'+(state.fServisKerja==='Menunggu Part'?' selected':'')+'>Menunggu Part</option><option'+(state.fServisKerja==='Selesai'?' selected':'')+'>Selesai</option></select></div>'+
+  '<div><label for="fBayar">Status Bayar</label><select id="fBayar" class="sel-plain"><option'+(state.fServisBayar==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisBayar==='Belum Lunas'?' selected':'')+'>Belum Lunas</option><option'+(state.fServisBayar==='Lunas'?' selected':'')+'>Lunas</option></select></div>'+
+  '<div><label for="fKerja">Status Kerja</label><select id="fKerja" class="sel-plain"><option'+(state.fServisKerja==='Semua'?' selected':'')+'>Semua</option><option'+(state.fServisKerja==='Masuk'?' selected':'')+'>Masuk</option><option'+(state.fServisKerja==='Dikerjakan'?' selected':'')+'>Dikerjakan</option><option'+(state.fServisKerja==='Menunggu Part'?' selected':'')+'>Menunggu Part</option><option'+(state.fServisKerja==='Selesai'?' selected':'')+'>Selesai</option><option'+(state.fServisKerja==='Batal'?' selected':'')+'>Batal</option></select></div>'+
   '<button class="btn btn-primary" id="btnNew">'+ic(ICON.plus)+'Servis Baru</button></div>'+
   '<p class="small muted" style="margin:.9rem 0">Alurnya: nota keluar saat servis selesai (status <b>Belum Lunas</b>), pelanggan membayar lewat Transfer / QRIS / Tunai, lalu klik <b>Tandai Lunas</b>, saat itulah Pemasukan tercatat dan stok part terpotong otomatis saat status menjadi Selesai.</p>'+
   stripHtml+body;
