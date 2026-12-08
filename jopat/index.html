@@ -528,13 +528,13 @@
       .select2-container--default .select2-selection--single .select2-selection__arrow b{border-color:var(--muted) transparent transparent transparent}
       .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b{border-color:transparent transparent var(--muted) transparent}
       .select2-container--default.select2-container--focus .select2-selection--single{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
-      .select2-container--open .select2-dropdown{z-index:90}
+      .select2-container--open .select2-dropdown{z-index:1200}
       .select2-dropdown{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;color:var(--ink);overflow:hidden;box-shadow:var(--shadow);max-width:calc(100vw - 16px)}
       /* Dropdown yang menempel ke modal tidak boleh lebih lebar dari
          modalnya, seberapa pun lebar select pemicunya. */
       .modal .select2-dropdown{max-width:100%}
       .select2-container--default .select2-search--dropdown{padding:.55rem}
-      .select2-container--default .select2-search--dropdown .select2-search__field{border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:.5rem .6rem;font-size:15px;width:100%}
+      .select2-container--default .select2-search--dropdown .select2-search__field{border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:.5rem .6rem;font-size:16px;width:100%}
       .select2-container--default .select2-search--dropdown .select2-search__field:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
       .select2-results__option{padding:.55rem .7rem}
       .select2-container--default .select2-results__option--highlighted[aria-selected]{background:var(--accent);color:var(--on-accent)}
@@ -547,11 +547,14 @@
       input[type="date"]{min-width:0;-webkit-appearance:none;appearance:none}
       input[type="date"]::-webkit-date-and-time-value{text-align:left;min-width:0}
       input[type="date"]::-webkit-calendar-picker-indicator{flex:none;margin-left:auto}
-      /* ---------- Kotak cari pendamping select bawaan (mode sentuh) ----------
-         Di HP Select2 diganti select bawaan + kotak cari ini di atasnya:
-         ketikan menyaring opsi yang tampil di pemilih bawaan perangkat. */
-      .msearch-input{margin-bottom:.45rem}
-      .dyn-row>.msearch-input{grid-column:1/-1;margin-bottom:0}
+      /* ---------- Select2 di HP: dropdown menempel ke modal ----------
+         Dropdown dirender di dalam modal yang membukanya
+         (dropdownParent), lebarnya mengikuti lebar select pemicunya,
+         dan lapisannya di atas isi modal. Kotak cari adalah kotak cari
+         bawaan Select2 DI DALAM dropdown — tidak ada kotak cari
+         terpisah di atas select. Hasil bisa digulir dan diketuk. */
+      .modal .select2-dropdown{width:auto}
+      .select2-results__options{max-height:min(46vh,320px)}
     </style>
     <style>
       /* ---------- Ringkasan Bisnis (Dashboard) ---------- */
@@ -633,8 +636,43 @@ function fmtRp(n){ return 'Rp ' + Rp.format(Math.round(n||0)); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function pad(n){ return (n<10?'0':'')+n; }
 function toISO(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
-function todayISO(){ return toISO(new Date()); }
-function offISO(days){ var d=new Date(); d.setDate(d.getDate()+days); return toISO(d); }
+/* ---------- Zona waktu acuan: Asia/Jakarta (WIB) ----------
+   Seluruh stempel waktu sistem memakai Asia/Jakarta SECARA
+   EKSPLISIT. Dulu waktu Sync dicatat dan ditampilkan memakai zona
+   perangkat/server apa adanya lalu terbaca seolah WIB, sehingga
+   stempel bergeser ±6–7 jam (Sheets menunjukkan 9 Des 01.40 saat
+   pengguna masih 8 Des 19.44 WIB). Sekarang: waktu "sekarang"
+   selalu diambil sebagai waktu dinding Jakarta lewat Intl dengan
+   timeZone 'Asia/Jakarta', disimpan sebagai teks dinding Jakarta
+   "yyyy-MM-dd HH:mm", dan ditampilkan kembali dengan timeZone
+   'Asia/Jakarta' yang sama. Tidak ada penambahan offset manual
+   di mana pun: konversi hanya terjadi sekali, lewat Intl. */
+var JKT_TZ='Asia/Jakarta';
+function jakartaParts(d){
+  try{
+    var parts=new Intl.DateTimeFormat('en-GB',{timeZone:JKT_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
+    var o={}; parts.forEach(function(p){ o[p.type]=p.value; });
+    if(!o.year||!o.month||!o.day) return null;
+    if(o.hour==='24') o.hour='00';
+    return o;
+  }catch(e){ return null; }
+}
+function jakartaWallStr(d){
+  var o=jakartaParts(d);
+  if(!o) return toISO(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  return o.year+'-'+o.month+'-'+o.day+' '+o.hour+':'+o.minute;
+}
+function todayISO(){ return jakartaWallStr(new Date()).slice(0,10); }
+function offISO(days){
+  /* Relatif terhadap HARI INI menurut Asia/Jakarta (todayISO),
+     ditambah hari secara UTC murni — tidak memakai tanggal lokal
+     perangkat, jadi batas "N hari dari hari ini" tidak bergeser
+     sehari di perangkat yang zona waktunya bukan WIB. */
+  var t=todayISO().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!t) return todayISO();
+  var u=new Date(Date.UTC(+t[1],+t[2]-1,+t[3])+(days*86400000));
+  return u.getUTCFullYear()+'-'+pad(u.getUTCMonth()+1)+'-'+pad(u.getUTCDate());
+}
 /* Parser tanggal serbaguna: menerima string yyyy-MM-dd, objek Date,
    teks tanggal (Inggris/Indonesia, dd/mm/yyyy), dan string ISO datetime.
    Mengembalikan Date lokal atau null bila kosong / tidak terbaca,
@@ -664,15 +702,23 @@ function normalizeISODate(v){
   var d=parseAnyDate(v); if(!d) return '';
   return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 }
+/* Tanggal SAJA (tanggal servis, tanggal lunas, tanggal pemasukan /
+   pengeluaran) adalah tanggal kalender, bukan momen waktu: tanggal
+   yang tersimpan sebagai "2026-12-08" harus tampil sebagai 8
+   Desember di perangkat mana pun. Karena itu komponen tanggalnya
+   dibaca apa adanya lalu diformat dengan jangkar UTC — tidak pernah
+   diubah lewat zona waktu perangkat, jadi tidak bergeser sehari. */
 function fmtDate(iso){
   var d=parseAnyDate(iso);
   if(!d) return '-';
-  return d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  var u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  return u.toLocaleDateString('id-ID',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
 }
 function fmtDayShort(iso){
   var d=parseAnyDate(iso);
   if(!d) return '-';
-  return d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
+  var u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  return u.toLocaleDateString('id-ID',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'});
 }
 function monthKey(iso){ return (iso||'').slice(0,7); }
 function thisMonth(){ return todayISO().slice(0,7); }
@@ -777,6 +823,12 @@ var STORAGE_KEY='jpt_garage_data_v1';
    Bila pengguna pernah menyimpan URL lain (atau sengaja
    mengosongkannya) di Pengaturan, pilihan itu yang dipakai. */
 var DEFAULT_APPS_URL='https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec';
+/* Penanda versi build halaman ini, ditampilkan di Pengaturan.
+   Gunanya praktis: bila HP masih memuat salinan lama dari cache
+   GitHub Pages, nomor/waktu build di HP akan berbeda dari yang
+   terbaru — pengguna bisa memastikan HP-nya sudah memuat versi ini
+   (Select2 di semua perangkat + waktu Sync Asia/Jakarta). */
+var BUILD_VERSION='Build 8 Desember 2026, Pukul 19.44 WIB';
 var hadSavedRecord=false;
 /* Foto data terakhir yang tersimpan di perangkat. Bila isi DB berbeda
    dari foto ini saat saveData() dipanggil, berarti ada perubahan data
@@ -978,6 +1030,11 @@ function renderView(){
   else if(state.view==='pengeluaran') el.innerHTML=viewPengeluaran(), bindPengeluaran();
   else if(state.view==='pengaturan') el.innerHTML=viewPengaturan(), bindPengaturan();
   if(typeof enhanceSelects==='function') enhanceSelects(el);
+  /* Banner "Sheets lebih baru" tidak hanya bergantung pada
+     pemeriksaan sesaat sesudah login: setiap Dashboard dibuka dan
+     pemeriksaan terakhir sudah lewat 45 detik, periksa lagi —
+     supaya HP yang datanya kedaluwarsa benar-benar melihat banner. */
+  if(state.view==='dashboard'&&typeof checkSheetsNewer==='function'&&Date.now()-(window.__sheetsCheckLastAt||0)>45000){ window.__sheetsCheckLastAt=Date.now(); checkSheetsNewer(); }
 }
 
 /* ---------- Login PIN ---------- */
@@ -1188,64 +1245,24 @@ window.addEventListener('resize',function(){
    Select2 pada select kecil terbukti membuat tampilannya
    bertumpuk keluar layar di HP. */
 function select2Ready(){ return !!(window.jQuery&&jQuery.fn&&jQuery.fn.select2); }
-/* Mode sentuh: layar sempit atau penunjuk kasar (jari). Di mode ini
-   Select2 TIDAK dipakai sama sekali: dropdown-nya menempel ke modal
-   yang bisa digulir, posisinya lompat saat papan ketik HP muncul, dan
-   ketukan pada opsi sering meleset / dropdown tertutup sendiri —
-   itu penyebab opsi tidak bisa dipilih di HP. Sebagai gantinya
-   select bawaan perangkat yang selalu bisa diketuk, didampingi
-   kotak cari penyaring opsi (enhanceNativeSearch). Select2 tetap
-   dipakai penuh di desktop. Aturan ini berlaku seragam untuk semua
-   halaman lewat enhanceSelects(): Servis, Inventaris, Jasa Baku,
-   Mekanik, Stok Masuk, Stok Keluar, Pemasukan, Pengeluaran, dan
-   Pengaturan — tidak ada halaman yang tertinggal. */
-function selectTouchMode(){
-  try{
-    if(!window.matchMedia) return false;
-    if(window.matchMedia('(max-width: 900px)').matches) return true;
-    /* Penunjuk kasar saja tidak cukup: laptop layar sentuh 1440px
-       adalah desktop dan tetap memakai Select2. Mode sentuh hanya
-       untuk penunjuk kasar pada lebar tablet ke bawah. */
-    return window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 1200px)').matches;
-  }catch(e){ return false; }
-}
-/* Select bawaan + kotak cari: ketikan di kotak cari menyaring opsi
-   dengan melepas opsi yang tidak cocok dari select (elemen opsi yang
-   sama dipasang kembali saat cocok lagi, jadi atribut data-harga dan
-   pilihan yang sedang terpilih tidak pernah hilang). Pilihan tetap
-   dilakukan lewat pemilih bawaan perangkat, jadi ketukan selalu
-   sampai dan event change bawaan terpicu seperti select biasa. */
-function enhanceNativeSearch(sel){
-  if(!sel.parentNode) return;
-  if(sel.dataset&&sel.dataset.msearch) return;
-  if(sel.dataset) sel.dataset.msearch='1';
-  var all=Array.prototype.slice.call(sel.options);
-  if(all.length<2) return;
-  var inp=document.createElement('input');
-  inp.type='search';
-  inp.className='msearch-input';
-  var ph=sel.getAttribute('data-placeholder');
-  inp.placeholder=ph? ph.replace(/^Cari dan pilih/i,'Cari') : 'Ketik untuk mencari…';
-  inp.setAttribute('aria-label', inp.placeholder);
-  inp.setAttribute('autocomplete','off');
-  sel.parentNode.insertBefore(inp,sel);
-  /* Enter di kotak cari tidak boleh ikut mengirim formulir. */
-  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); } });
-  inp.addEventListener('input',function(){
-    var q=inp.value.trim().toLowerCase();
-    var cur=sel.value;
-    all.forEach(function(op){
-      var keep=!q||op.value===''||op.value===cur||op.text.toLowerCase().indexOf(q)>=0;
-      if(keep){ if(op.parentNode!==sel) sel.appendChild(op); }
-      else if(op.parentNode===sel){ sel.removeChild(op); }
-    });
-    /* Kembalikan urutan asli opsi yang sedang terpasang. */
-    all.forEach(function(op){ if(op.parentNode===sel) sel.appendChild(op); });
-    if(sel.value!==cur) sel.value=cur;
-  });
-}
+/* Select2 dipakai di SEMUA perangkat — desktop, tablet, dan HP.
+   Pengganti Select2 khusus HP (kotak cari terpisah di atas select
+   bawaan) sudah dihapus: tampilannya dobel dan membingungkan.
+   Glitch Select2 di HP diperbaiki dengan cara yang benar di
+   enhanceSelects(): dropdown menempel ke modal yang membukanya
+   (dropdownParent), lebar dropdown mengikuti lebar select, lapisan
+   dropdown di atas modal (CSS z-index 1200), dan satu select tidak
+   pernah diinisialisasi dua kali. Pencarian dilakukan dengan
+   mengetik di kotak cari bawaan Select2 DI DALAM dropdown, lalu
+   mengetuk opsinya — berlaku seragam di semua halaman lewat
+   enhanceSelects(): Servis, Stok Masuk, Stok Keluar, Inventaris,
+   dan halaman lain yang memakai select beropsi banyak. */
 function destroySelect2(scope){
-  if(!select2Ready()||!scope||!scope.querySelectorAll) return;
+  if(!scope||!scope.querySelectorAll) return;
+  /* Sisa kotak cari terpisah dari versi lama (bila sesi ini masih
+     memuatnya) ikut dibersihkan supaya tidak tampil dobel. */
+  scope.querySelectorAll('.msearch-input').forEach(function(el){ el.remove(); });
+  if(!select2Ready()) return;
   scope.querySelectorAll('select.select2-hidden-accessible').forEach(function(sel){
     try{ jQuery(sel).select2('destroy'); }catch(e){}
   });
@@ -1263,14 +1280,19 @@ function enhanceSelects(scope){
       nyata++;
     }
     if(nyata<5&&!sel.classList.contains('sel-search')) return;
-    /* Di perangkat sentuh: select bawaan + kotak cari, tanpa Select2.
-       Jalur ini sengaja TIDAK bergantung pada Select2/jQuery: walau
-       CDN gagal dimuat, pencarian di HP tetap bekerja. */
-    if(selectTouchMode()){ enhanceNativeSearch(sel); return; }
     if(!select2Ready()) return;
+    /* Jangan pernah menginisialisasi Select2 dua kali untuk select
+       yang sama: enhanceSelects bisa dipanggil ulang untuk cakupan
+       yang sama (modal dibuka, baris dinamis ditambah, halaman
+       digambar ulang). Select yang sudah punya instance dilewati;
+       sisa kotak cari terpisah versi lama juga dibersihkan. */
+    if(sel.classList.contains('select2-hidden-accessible')) return;
+    try{ if(jQuery(sel).data('select2')) return; }catch(e){}
+    if(sel.previousElementSibling&&sel.previousElementSibling.classList&&sel.previousElementSibling.classList.contains('msearch-input')) sel.previousElementSibling.remove();
     try{
       var cfg={
         width:'100%',
+        dropdownAutoWidth:false,
         minimumInputLength:0,
         language:{
           noResults:function(){ return 'Tidak ada pilihan yang cocok'; },
@@ -1279,10 +1301,15 @@ function enhanceSelects(scope){
       };
       var ph=sel.getAttribute('data-placeholder');
       if(ph) cfg.placeholder=ph;
-      /* Di dalam modal, dropdown menempel ke modalnya: tidak
-         tertutup lapisan modal dan tidak terpotong keluar modal. */
+      /* Di dalam modal, dropdown MENEMPEL ke modal yang membukanya
+         (dropdownParent ke elemen .modal): dropdown ikut di dalam
+         lapisan modal, tidak tertutup backdrop, tidak terpotong
+         keluar modal, dan ketukan pada opsi sampai ke Select2 —
+         termasuk di HP. Lebarnya mengikuti lebar select pemicunya
+         (width:'100%' + dropdownAutoWidth:false). Di luar modal
+         dropdown menempel ke body seperti biasa. */
       var modal=sel.closest? sel.closest('.modal') : null;
-      if(modal) cfg.dropdownParent=jQuery(modal);
+      cfg.dropdownParent= modal? jQuery(modal) : jQuery(document.body);
       jQuery(sel).select2(cfg);
       /* Pilihan Select2 memicu event jQuery; teruskan sebagai event
          change bawaan supaya semua listener lama (addEventListener)
@@ -1298,8 +1325,13 @@ function enhanceSelects(scope){
 /* Rentang periode terpilih + periode sebelumnya (untuk perbandingan).
    Mingguan mulai hari Minggu. Semua angka dihitung dari data asli. */
 function periodRange(kind){
-  var now=new Date();
-  var y=now.getFullYear(), mo=now.getMonth(), da=now.getDate();
+  /* "Hari ini" untuk rentang periode selalu menurut Asia/Jakarta,
+     supaya Trend Performa tidak bergeser sehari hanya karena zona
+     waktu perangkat berbeda dari WIB. */
+  var jp=jakartaParts(new Date());
+  var y=jp? (+jp.year) : new Date().getFullYear(),
+      mo=jp? (+jp.month-1) : new Date().getMonth(),
+      da=jp? (+jp.day) : new Date().getDate();
   var start,end,prevStart,prevEnd,nama;
   if(kind==='harian'){
     start=new Date(y,mo,da); end=new Date(y,mo,da);
@@ -1394,7 +1426,9 @@ function metrikPelanggan(sISO,eISO){
 /* Ember Trend Performa: Harian & Mingguan per hari dalam minggu
    berjalan (7 hari), Bulanan per minggu, Tahunan per bulan. */
 function trendBuckets(kind){
-  var now=new Date(), y=now.getFullYear(), mo=now.getMonth();
+  /* Tahun/bulan berjalan menurut Asia/Jakarta (lihat periodRange). */
+  var now=new Date(), jp=jakartaParts(now);
+  var y=jp? (+jp.year) : now.getFullYear(), mo=jp? (+jp.month-1) : now.getMonth();
   var buckets=[];
   function push(label,s,e){ var m=metricsForRange(toISO(s),toISO(e)); buckets.push({label:label,omzet:m.omzet,profit:m.profit,nota:m.transaksi}); }
   if(kind==='bulanan'){
@@ -1410,7 +1444,9 @@ function trendBuckets(kind){
       push(new Date(y,i,1).toLocaleDateString('id-ID',{month:'short'}), new Date(y,i,1), new Date(y,i+1,0));
     }
   } else {
-    var sunday=new Date(y,mo,now.getDate()-now.getDay());
+    var jktDay=jp? (+jp.day) : now.getDate();
+    var jktDow=new Date(Date.UTC(y,mo,jktDay)).getUTCDay();
+    var sunday=new Date(y,mo,jktDay-jktDow);
     for(var j=0;j<7;j++){
       var dd=new Date(sunday.getFullYear(),sunday.getMonth(),sunday.getDate()+j);
       push(dd.toLocaleDateString('id-ID',{weekday:'short'})+' '+pad(dd.getDate())+'/'+pad(dd.getMonth()+1), dd, dd);
@@ -2590,23 +2626,43 @@ var SHEET_HEADERS={
   pengeluaran:['id','tanggal','kategori','keterangan','metode_bayar','jumlah','penerima','stok_masuk_id','status']
 };
 
+/* Stempel Sync tersimpan sebagai teks dinding Asia/Jakarta
+   "yyyy-MM-dd HH:mm" (dari Apps Script yang mencatat dengan
+   Utilities.formatDate zona Asia/Jakarta, atau dari perangkat ini
+   lewat localNowStr). Untuk menampilkannya di perangkat mana pun
+   tanpa geser: teks dinding itu diubah menjadi momen UTC-nya
+   (Jakarta = UTC+7 sepanjang tahun, tanpa DST — pengurangan 7 jam
+   ini adalah konversi dinding-ke-momen, BUKAN offset tampilan),
+   lalu diformat dengan toLocaleString timeZone 'Asia/Jakarta'
+   secara eksplisit. Hasilnya selalu jam Jakarta yang sama seperti
+   yang dicatat, di zona perangkat apa pun. */
+function syncInstant(ts){
+  var c=canonSyncTs(ts)||anySyncTs(ts);
+  if(!c) return null;
+  var m=c.match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+  if(!m) return null;
+  return new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-7*60*60*1000);
+}
 function fmtSync(ts){
   if(!ts) return '-';
-  var d=new Date(String(ts).slice(0,10)+'T00:00:00');
-  var t=String(ts).slice(11,16).replace(':','.');
-  var s=isNaN(d.getTime())? String(ts) : d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
-  return t? s+' pukul '+t : s;
+  var d=syncInstant(ts);
+  if(!d) return String(ts);
+  var tgl=d.toLocaleDateString('id-ID',{timeZone:JKT_TZ,day:'numeric',month:'long',year:'numeric'});
+  var jam=d.toLocaleTimeString('id-ID',{timeZone:JKT_TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).replace(':','.');
+  return tgl+' pukul '+jam;
 }
 function fmtSyncShort(ts){
   if(!ts) return '';
-  var d=new Date(String(ts).slice(0,10)+'T00:00:00');
-  var t=String(ts).slice(11,16).replace(':','.');
-  var s=isNaN(d.getTime())? String(ts) : d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
-  return t? s+', '+t : s;
+  var d=syncInstant(ts);
+  if(!d) return String(ts);
+  var tgl=d.toLocaleDateString('id-ID',{timeZone:JKT_TZ,day:'numeric',month:'short',year:'numeric'});
+  var jam=d.toLocaleTimeString('id-ID',{timeZone:JKT_TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).replace(':','.');
+  return tgl+', '+jam;
 }
+/* "Sekarang" selalu berarti sekarang menurut Asia/Jakarta,
+   apa pun zona waktu yang diatur di perangkat ini. */
 function localNowStr(){
-  var d=new Date();
-  return toISO(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  return jakartaWallStr(new Date());
 }
 function deviceLabel(){
   var ua=navigator.userAgent||'';
@@ -2639,9 +2695,14 @@ function canonSyncTs(v){
 function anySyncTs(v){
   var c=canonSyncTs(v); if(c) return c;
   if(!v) return '';
+  var dm=String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(dm) return dm[1]+'-'+dm[2]+'-'+dm[3]+' 00:00';
   var d=new Date(String(v));
   if(isNaN(d.getTime())) return '';
-  return toISO(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  /* Momen apa pun ditulis ulang sebagai teks dinding Asia/Jakarta,
+     bukan zona perangkat — supaya perbandingan teks antarwaktu
+     selalu membandingkan jam Jakarta dengan jam Jakarta. */
+  return jakartaWallStr(d);
 }
 /* Waktu Sync dari jawaban POST: pakai hanya yang formatnya baku;
    di luar itu pemanggil memakai jam perangkat ini (localNowStr),
@@ -2649,6 +2710,23 @@ function anySyncTs(v){
 function serverSyncTs(res){
   if(!res) return '';
   return canonSyncTs(res.last_auto_sync)||canonSyncTs(res.last_sync)||'';
+}
+/* Stempel untuk penanda Terakhir Sync SETELAH sebuah Sync / Tarik
+   berhasil di perangkat ini. Waktu server hanya dipakai bila dekat
+   dengan jam Asia/Jakarta perangkat ini (selisih ≤5 menit). Bila
+   server mengirim waktu jauh di depan — tanda Apps Script di sana
+   masih mencatat dengan zona lama, seperti kasus stempel Sheets
+   01.40 saat WIB masih 19.44 — penanda memakai waktu perangkat
+   saat ini, supaya Terakhir Sync selalu bergerak ke waktu sekarang
+   yang sebenarnya dan tidak pernah menampilkan waktu masa depan. */
+function freshSyncStamp(res){
+  var now=localNowStr();
+  var s=serverSyncTs(res);
+  if(!s) return now;
+  var dS=syncInstant(s), dN=syncInstant(now);
+  if(!dS||!dN) return now;
+  var diffMin=(dS.getTime()-dN.getTime())/60000;
+  return (diffMin>5||diffMin<-5)? now : s;
 }
 /* Lencana status Sheets — satu-satunya sumber tampilan untuk
    sidebar, topbar, drawer, dan halaman Pengaturan. Memakai penanda
@@ -2677,7 +2755,7 @@ function syncStatusHtml(){
     return '<p class="small" style="margin:.4rem 0 0"><span class="badge b-amber">URL Apps Script Belum Diisi</span></p><p class="small muted" style="margin:.35rem 0 0">Sync otomatis belum bisa jalan selama URL Web App belum diisi di halaman Pengaturan. Data tetap tersimpan aman di perangkat ini.</p>';
   }
   var last=latestSyncStr();
-  var lastLine= last? '<p class="small muted" style="margin:.2rem 0 0">Terakhir Tersinkron: <b>'+esc(fmtSync(last))+'</b></p>' : '<p class="small muted" style="margin:.2rem 0 0">Belum pernah tersinkron dari perangkat ini.</p>';
+  var lastLine= last? '<p class="small muted" style="margin:.2rem 0 0">Terakhir Tersinkron: <b>'+esc(fmtSync(last))+'</b> · Waktu WIB (Asia/Jakarta)</p>' : '<p class="small muted" style="margin:.2rem 0 0">Belum pernah tersinkron dari perangkat ini. Semua waktu Sync memakai Waktu WIB (Asia/Jakarta).</p>';
   if(state.autoSyncing){
     return '<p class="small" style="margin:.4rem 0 0"><span class="badge b-grey">Sedang Mengirim ke Sheets…</span></p>'+lastLine;
   }
@@ -2760,7 +2838,7 @@ function attemptAutoSync(){
     if(!res||!res.ok){ throw new Error('bad'); }
     autoSyncInFlight=false; state.autoSyncing=false;
     state.mode='live';
-    state.lastAutoSync=serverSyncTs(res)||localNowStr();
+    state.lastAutoSync=freshSyncStamp(res);
     state.pendingSync=Math.max(0,(state.pendingSync||0)-pendingAtSend);
     saveData();
     updateSyncStatusUI();
@@ -2979,13 +3057,14 @@ function doPushSync(){
     var baru=(typeof res.baru==='number')?res.baru:d.totBaru;
     var diperbarui=(typeof res.diperbarui==='number')?res.diperbarui:d.totBerubah;
     var totalKirim=(typeof res.total==='number')?res.total:(baru+diperbarui);
-    state.lastSync=serverSyncTs(res)||localNowStr();
+    state.lastSync=freshSyncStamp(res);
     state.lastAutoSync=state.lastSync;
     state.mode='live';
     state.pendingSync=0; /* pemeriksaan penuh ini mengantar semua antrean */
     syncCtx=null;
-    updateSyncStatusUI();
+    saveData();
     render();
+    updateSyncStatusUI();
     openModal(modalHead('Sync Berhasil','Data web sekarang tersimpan di Google Sheets')+
     '<div class="grid grid-stats stats-3">'+
       '<div class="stat-card"><div class="lbl">Baris Dikirim</div><div class="val num">'+totalKirim+'</div></div>'+
@@ -3113,15 +3192,23 @@ function doPullFromSheets(){
         mergeInto(DB.pengeluaran,pulled.pengeluaran,byId);
         mergeInto(DB.servis,pulled.servis,function(x){ return [x.id,x.kode]; });
       }
-      state.lastSync=serverSyncTs(sres)||localNowStr();
+      state.lastSync=freshSyncStamp(sres);
       state.lastAutoSync=state.lastSync;
       state.mode='live';
       state.pendingSync=0;
       state.sheetsNewer=false; state.sheetsNewerDismissed=false; /* data baru saja ditarik: penanda kedaluwarsa gugur */
       suppressAutoSync=true; /* data ini datang dari Sheets, bukan perubahan baru */
       syncCtx=null;
-      updateSyncStatusUI();
+      /* Simpan DULU (waktu Sync baru ikut tersimpan ke perangkat),
+         baru gambar ulang ke Dashboard, baru cat ulang lencana di
+         tempat. Urutan lama — updateSyncStatusUI() sebelum go() —
+         membuat lencana yang baru dicat langsung terhapus oleh
+         gambar ulang, dan penanda Terakhir Sync tampak tidak
+         bergerak di HP. Sekarang penanda bergerak segera setelah
+         Tarik Ulang berhasil. */
+      saveData();
       go('dashboard');
+      updateSyncStatusUI();
       var countRows=[['Barang',pulled.barang.length],['Stok Masuk',pulled.stokMasuk.length],['Stok Keluar',pulled.stokKeluar.length],['Servis',pulled.servis.length],['Rincian Servis',pulled.rincianCount],['Pemasukan',pulled.pemasukan.length],['Pengeluaran',pulled.pengeluaran.length]];
       var totalMasuk=countRows.reduce(function(a,c){ return a+c[1]; },0);
       var rowsHtml=countRows.map(function(c){
@@ -3184,13 +3271,22 @@ function showPullSummary(){
   '</div>';
   if(perTab) html+='<div class="table-wrap" style="margin-top:.9rem"><table class="resp"><thead><tr><th>Tab</th><th>Baru dari Sheets</th><th>Berubah</th><th>Hanya di Perangkat Ini</th></tr></thead><tbody>'+perTab+'</tbody></table></div>';
   if(!dariSheets){
-    html+='<p class="small" style="margin-top:.9rem">Tidak ada data Sheets yang belum masuk ke perangkat ini: isinya sudah sama, atau perangkat ini justru lebih baru. Tidak ada yang perlu ditarik.</p>'+
+    html+='<p class="small" style="margin-top:.9rem">Tidak ada data Sheets yang belum masuk ke perangkat ini: isinya sudah sama, atau perangkat ini justru lebih baru. Tidak ada yang perlu ditarik. Pemeriksaan ini sendiri berhasil, jadi penanda Terakhir Sync diperbarui ke waktu sekarang.</p>'+
     '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem"><button class="btn btn-primary" id="pullClose">Tutup</button></div>';
     openModal(html,true);
     document.getElementById('pullClose').addEventListener('click',function(){
       pullCtx=null;
       state.sheetsNewer=false; state.sheetsNewerDismissed=false;
-      closeModal(); render();
+      /* Tarik Ulang BERHASIL (Sheets terjangkau dan isinya sama):
+         penanda Terakhir Sync wajib bergerak ke waktu sekarang —
+         dulu jalur "tidak ada yang ditarik" ini tidak menyentuh
+         lastSync sama sekali, jadi di HP penanda diam di jam lama
+         walau pengguna sudah menekan Tarik Ulang berkali-kali. */
+      state.lastSync=localNowStr();
+      state.lastAutoSync=state.lastSync;
+      state.mode='live';
+      saveData();
+      closeModal(); render(); updateSyncStatusUI();
     });
     return;
   }
@@ -3219,13 +3315,13 @@ function showPullSummary(){
    TIDAK diperbarui dari hasil pemeriksaan ini, supaya
    perbandingannya tetap jujur pada pemeriksaan berikutnya.
    ============================================================ */
-var sheetsCheckInFlight=false;
+var sheetsCheckInFlight=false, sheetsCheckLastAt=0;
 function checkSheetsNewer(){
   if(sheetsCheckInFlight) return;
   if(!state.appsUrl||!state.loggedIn) return;
   if(localTotallyEmpty()) return; /* perangkat kosong ditangani tarik otomatis */
   if(typeof navigator!=='undefined'&&navigator.onLine===false) return;
-  sheetsCheckInFlight=true;
+  sheetsCheckInFlight=true; sheetsCheckLastAt=Date.now();
   var url=state.appsUrl+(state.appsUrl.indexOf('?')>=0?'&':'?')+'aksi=cekSync';
   fetch(url,{method:'GET'}).then(function(r){ return r.json(); }).then(function(res){
     sheetsCheckInFlight=false;
@@ -3233,13 +3329,23 @@ function checkSheetsNewer(){
     var sheetLatest=anySyncTs(res.last_sync);
     var sheetAuto=anySyncTs(res.last_auto_sync);
     if(sheetAuto>sheetLatest) sheetLatest=sheetAuto;
-    if(!sheetLatest||sheetLatest<=latestSyncStr()){
+    /* Perbandingan isi didahulukan, bukan hanya jam: stempel Sheets
+       dari Apps Script lama bisa kehilangan jamnya (pulang sebagai
+       tanggal saja) atau jam lokal perangkat bisa terlanjur lebih
+       depan karena bug zona waktu lama — dalam kedua kasus itu
+       perbandingan jam saja membuat banner TIDAK PERNAH muncul di
+       HP yang datanya kedaluwarsa. Sekarang: bila memang ada baris
+       Sheets yang belum ada / berbeda di sini dan perangkat ini
+       tidak punya perubahan yang belum terkirim, perangkat ini
+       kedaluwarsa — banner tampil. */
+    var diff=diffSync(buildSheetRows(),res.tabs);
+    if(diff.totSheetsOnly+diff.totBerubah===0){
       if(state.sheetsNewer){ state.sheetsNewer=false; if(state.view==='dashboard') renderView(); }
       return;
     }
-    var diff=diffSync(buildSheetRows(),res.tabs);
-    if(diff.totSheetsOnly+diff.totBerubah===0) return;
-    state.sheetsNewer=true; state.sheetsNewerAt=sheetLatest; state.sheetsNewerDismissed=false;
+    var newerByTime=!!(sheetLatest&&sheetLatest>latestSyncStr());
+    if(!newerByTime && state.pendingSync>0) return; /* perbedaan bisa jadi perubahan lokal sendiri */
+    state.sheetsNewer=true; state.sheetsNewerAt=sheetLatest||latestSyncStr()||localNowStr(); state.sheetsNewerDismissed=false;
     if(state.view==='dashboard') renderView();
   }).catch(function(){ sheetsCheckInFlight=false; });
 }
@@ -3297,13 +3403,13 @@ function maybeAutoPull(){
       }
       DB.barang=pulled.barang; DB.stokMasuk=pulled.stokMasuk; DB.stokKeluar=pulled.stokKeluar;
       DB.pemasukan=pulled.pemasukan; DB.pengeluaran=pulled.pengeluaran; DB.servis=pulled.servis;
-      state.lastSync=serverSyncTs(sres)||localNowStr();
+      state.lastSync=freshSyncStamp(sres);
       state.lastAutoSync=state.lastSync;
       state.mode='live';
       state.pendingSync=0;
       suppressAutoSync=true; /* data ini datang dari Sheets, bukan perubahan baru */
       state.autoPull='';
-      if(state.loggedIn){ render(); toast('Data dari Sheets sudah masuk ke perangkat ini.'); }
+      if(state.loggedIn){ render(); updateSyncStatusUI(); toast('Data dari Sheets sudah masuk ke perangkat ini.'); }
       else saveData();
     });
   }).catch(function(){
@@ -3354,16 +3460,28 @@ var APPS_SCRIPT_CODE=[
 '  return data.map(r => {',
 '    const o = {};',
 '    head.forEach((h, i) => {',
-'      o[h] = (r[i] instanceof Date) ? Utilities.formatDate(r[i], Session.getScriptTimeZone(), "yyyy-MM-dd") : r[i];',
+'      o[h] = (r[i] instanceof Date) ? Utilities.formatDate(r[i], "Asia/Jakarta", "yyyy-MM-dd") : r[i];',
 '    });',
 '    return o;',
 '  });',
 '}',
 '',
 'function getPengaturan(kunci) {',
-'  const rows = sheetRows("pengaturan");',
-'  for (let i = 0; i < rows.length; i++) {',
-'    if (String(rows[i].kunci) === kunci) return String(rows[i].nilai || "");',
+'  // Baca tab pengaturan LANGSUNG (bukan lewat sheetRows): nilai waktu',
+'  // seperti last_sync / last_auto_sync sering diubah Sheets menjadi',
+'  // Date, dan sheetRows memformat Date hanya sampai tanggal — jamnya',
+'  // hilang dan penanda Terakhir Sync di web tidak pernah bergerak.',
+'  // Di sini Date diformat lengkap "yyyy-MM-dd HH:mm" dengan zona',
+'  // Asia/Jakarta SECARA EKSPLISIT (bukan zona sesi/server), supaya',
+'  // jam yang pulang ke web adalah jam WIB yang sebenarnya.',
+'  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("pengaturan");',
+'  if (!sh || sh.getLastRow() < 2) return "";',
+'  const data = sh.getDataRange().getValues();',
+'  for (let i = 1; i < data.length; i++) {',
+'    if (String(data[i][0]) === kunci) {',
+'      const v = data[i][1];',
+'      return (v instanceof Date) ? Utilities.formatDate(v, "Asia/Jakarta", "yyyy-MM-dd HH:mm") : String(v || "");',
+'    }',
 '  }',
 '  return "";',
 '}',
@@ -3425,7 +3543,7 @@ var APPS_SCRIPT_CODE=[
 '      const r = upsertTab(t, body.data[t]);',
 '      baru += r.baru; diperbarui += r.diperbarui;',
 '    });',
-'    const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm");',
+'    const now = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd HH:mm");',
 '    if (body.otomatis) {',
 '      // Pengiriman otomatis dari web: catat terpisah, JANGAN menimpa',
 '      // last_sync — last_sync khusus penanda Sync manual 1x per hari.',
@@ -3564,6 +3682,7 @@ function viewPengaturan(){
   '<div style="background:var(--surface-2);color:var(--ink);border-radius:12px;padding:.8rem 1rem;margin-top:.8rem"><b class="small">Peringatan Mode Otomatis</b><p class="small" style="margin:.3rem 0 0">Mode otomatis: bila dua perangkat mengubah data yang sama, yang terakhir disimpan yang dipakai.</p></div>'+
   '<div class="form-grid" style="margin-top:.8rem"><div class="full"><label for="appsUrl">URL Web App Google Apps Script</label><input id="appsUrl" placeholder="https://script.google.com/macros/s/AKfyc…/exec" value="'+esc(state.appsUrl)+'"><div class="field-note">URL didapat setelah Apps Script di-deploy sebagai Web App.</div></div></div>'+
   '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem"><button class="btn btn-primary" id="btnSaveUrl">Simpan URL</button><button class="btn btn-ghost" id="btnTestUrl">Tes Koneksi</button>'+syncBadgeHtml()+'</div>'+
+  '<p class="small muted" style="margin-top:.6rem">Versi halaman di perangkat ini: <b>'+esc(BUILD_VERSION)+'</b>. Semua waktu Sync (termasuk Terakhir Sync di atas) memakai <b>Waktu WIB (Asia/Jakarta)</b>. Bila penanda versi di HP berbeda dari versi terbaru yang kamu dengar, HP itu masih memuat salinan lama dari cache: tutup tab-nya, buka lagi alamatnya, dan muat ulang.</p>'+
   (state.lastTest?'<p class="small" style="margin-top:.6rem">'+esc(state.lastTest)+'</p>':'')+
   '<div class="section-head"><h3>Langkah Menyiapkan Apps Script</h3></div><ol class="steps">'+
   '<li><span class="n"></span><div>Buat file Google Sheets baru. Delapan tab beserta judul kolomnya dibuat otomatis oleh fungsi <b>setupSheets()</b> pada langkah berikutnya. Struktur lengkapnya ada di tabel di bawah.</div></li>'+
