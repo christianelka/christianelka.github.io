@@ -176,7 +176,7 @@ QA jilid 1 selesai: 237 kasus, Lulus 184, Gagal 12, Tidak Dapat Diuji 41. Semua 
 - [ ] Tarik Ulang saat data sudah sama: tampil "Data sudah sama, tidak ada yang perlu ditarik" (tidak ada lagi 35 baris jurnal yatim).
 - [ ] Banner "Data di Sheets Lebih Baru" tidak muncul sendiri setelah Sync otomatis perangkat ini.
 - [ ] Tarik Ulang servis yang beda di dua perangkat: pilihan header dan rincian bergerak bersama (satu kesatuan), hasil gabungan utuh dari satu sisi, tidak ada duplikat jurnal manual.
-- [ ] Buka aplikasi sesudah login: Modal Sync Wajib muncul dan tidak bisa ditutup dengan X atau klik backdrop. Pilih Sync atau Tarik Data, modal tertutup setelah data sama.
+- [ ] Buka aplikasi sesudah login: Modal Sync Wajib muncul dan tidak bisa ditutup dengan X atau klik backdrop. Bila data beda, tekan satu-satunya tombol merah Sync ke Sheets, lalu Terapkan Pilihan di pratinjau. Bila data sudah sama, tekan Lanjutkan. Modal tertutup setelah data sama.
 - [ ] Matikan internet lalu buka aplikasi yang sudah terbuka: modal menampilkan diagnosis yang jelas dengan tombol Coba Lagi dan Buka Pengaturan.
 
 ## Uji yang Belum Dilakukan Live
