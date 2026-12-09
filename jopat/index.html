@@ -5770,16 +5770,16 @@ function maybeAutoPull(){
      di sana tarik otomatis (maybeAutoPull) yang bekerja.
    - Data sudah sama -> layar "Data sudah sama dengan Sheets" +
      tombol Lanjutkan; barulah modal tertutup.
-   - Ada perbedaan -> dua jalan: "Sync ke Sheets" (jalur Sync
-     OTOMATIS: antrean pendingSync / snapshot penuh dengan
-     otomatis:true — BUKAN Sync manual, jadi batas 1 kali per
-     hari untuk Sync manual tidak pernah bisa memblokir modal
-     ini) dan "Tarik Data Terbaru" (alur Tarik Ulang yang sudah
-     ada, lengkap dengan pratinjaunya; keberhasilan alur itu
-     menandai modal selesai lewat gateResolve() di
-     pullFinishCheck / applyPullChoices / doPullFromSheets /
-     doPushSync, sedangkan pembatalannya membuat pemeriksaan
-     jalan lagi lewat jaring pengaman di closeModal()).
+   - Ada perbedaan -> SATU tombol: "Sync ke Sheets" (tombol
+     utama, merah). Sheets adalah data utama (keputusan pemilik
+     2026-12-09), jadi tombol itu tugasnya MENGAMBIL data dari
+     Sheets lewat alur Tarik Ulang yang sudah ada, lengkap
+     dengan pratinjaunya; keberhasilan alur itu menandai modal
+     selesai lewat gateResolve() di pullFinishCheck /
+     applyPullChoices / doPullFromSheets / doPushSync, sedangkan
+     pembatalannya membuat pemeriksaan jalan lagi lewat jaring
+     pengaman di closeModal(). Tidak ada lagi jalan mengirim
+     data perangkat menimpa Sheets dari modal ini.
    - Modal tidak bisa ditutup dengan tombol X (layarnya memang
      tidak menggambar tombol X) dan tidak bisa ditutup dengan
      klik latar: closeModal() menolak selama layar modal wajib
@@ -5912,91 +5912,27 @@ function showGateSama(){
 }
 function showGateDiff(diff){
   var html=gateHead('Sync Saat Aplikasi Dibuka','Data perangkat ini dan Sheets belum sama')+
-  '<p class="small" style="margin:0 0 .8rem">Ada perbedaan antara data di perangkat ini dan di Google Sheets. Pilih satu jalan untuk menyamakannya dulu, baru halaman utama bisa dipakai:</p>'+
+  '<p class="small" style="margin:0 0 .8rem">Ada perbedaan antara data di perangkat ini dan di Google Sheets. Sheets adalah data utama, jadi perangkat ini disamakan mengikuti Sheets dulu, baru halaman utama bisa dipakai:</p>'+
   '<div class="grid grid-stats stats-3">'+
     '<div class="stat-card"><div class="lbl">Baru di Perangkat Ini</div><div class="val green num">'+diff.totBaru+'</div><div class="sub">Belum ada di Sheets</div></div>'+
     '<div class="stat-card"><div class="lbl">Baris Berubah</div><div class="val orange num">'+diff.totBerubah+'</div><div class="sub">ID sama, isi berbeda</div></div>'+
     '<div class="stat-card"><div class="lbl">Hanya di Sheets</div><div class="val num">'+diff.totSheetsOnly+'</div><div class="sub">Belum ada di perangkat ini</div></div>'+
   '</div>'+
   (state.pendingSync>0?'<p class="small" style="margin-top:.8rem"><span class="badge b-amber">Menunggu Sync: '+state.pendingSync+' Perubahan Belum Terkirim</span></p>':'')+
-  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-ghost" id="gatePull">Tarik Data Terbaru</button><button class="btn btn-primary" id="gatePush">Sync ke Sheets</button></div>'+
-  '<p class="small muted" style="margin-top:.7rem"><b>Sync ke Sheets</b> mengirim data perangkat ini ke Sheets lewat pengiriman otomatis, jadi tidak memakai jatah Sync manual 1 kali per hari. <b>Tarik Data Terbaru</b> mengambil data Sheets ke perangkat ini lewat pratinjau per baris, sama seperti Tarik Ulang biasa: tidak ada baris yang ditimpa sebelum kamu menekan Terapkan Pilihan di pratinjau itu.</p>';
+  '<div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1.1rem"><button class="btn btn-primary" id="gateSync">Sync ke Sheets</button></div>'+
+  '<p class="small muted" style="margin-top:.7rem">Tombol <b>Sync ke Sheets</b> mengambil data terbaru dari Sheets ke perangkat ini lewat pratinjau per baris, sama seperti Tarik Ulang biasa: tidak ada baris yang ditimpa sebelum kamu menekan Terapkan Pilihan di pratinjau itu. Baris yang hanya ada di perangkat ini tidak dihapus; ia tetap terkirim ke Sheets lewat Sync otomatis seperti perubahan biasa.</p>';
   gateOpen(html,true);
-  document.getElementById('gatePush').addEventListener('click',gatePushAndFinish);
-  document.getElementById('gatePull').addEventListener('click',gateStartPull);
+  document.getElementById('gateSync').addEventListener('click',gateStartPull);
 }
-/* Jalan "Sync ke Sheets" dari modal wajib: memakai jalur Sync
-   OTOMATIS — antrean pendingSync dikirim lewat attemptAutoSync(),
-   dan bila tidak ada antrean tetapi isi masih berbeda, snapshot
-   penuh dikirim dengan otomatis:true seperti pengiriman otomatis
-   biasa. Sync manual (startSync) tidak disentuh sama sekali di
-   sini, jadi batas 1 kali per harinya tidak bisa memblokir
-   penutupan modal ini. */
-function gatePushAndFinish(){
-  gateOpen(gateHead('Sync ke Sheets','Mengirim data perangkat ini ke Sheets')+
-  '<div style="text-align:center;padding:.7rem 0 .3rem"><div class="gate-spin" aria-hidden="true"></div>'+
-  '<p class="small" style="margin:.9rem 0 0"><b>Mengirim perubahan ke Sheets...</b></p>'+
-  '<p class="small muted" style="margin:.3rem 0 0">Pengiriman memakai jalur Sync otomatis, bukan Sync manual.</p></div>');
-  var tried=false, waited=0;
-  function fail(){
-    if(!syncGate.active||syncGate.resolved) return;
-    showGateDiagnosis((typeof navigator!=='undefined'&&navigator.onLine===false)?'offline':'network',{});
-  }
-  function done(){
-    gateResolve();
-    closeModal();
-    render();
-    updateSyncStatusUI();
-    toast('Data perangkat ini sudah terkirim ke Sheets.');
-    checkSheetsNewer();
-  }
-  function step(){
-    if(!syncGate.active||syncGate.resolved) return;
-    if(autoSyncInFlight){
-      waited+=400;
-      if(waited>45000){ fail(); return; }
-      setTimeout(step,400);
-      return;
-    }
-    if(state.pendingSync>0){
-      if(tried){ fail(); return; } /* pengiriman barusan selesai tetapi antrean tidak habis: pengirimannya gagal */
-      tried=true; waited=0;
-      attemptAutoSync();
-      if(autoSyncInFlight){ setTimeout(step,400); }
-      else if(state.pendingSync>0){ fail(); } /* ditolak sebelum berangkat, mis. internet putus */
-      else { done(); }
-      return;
-    }
-    if(tried){ done(); return; } /* antrean terkirim habis oleh Sync otomatis */
-    /* Tidak ada antrean, tetapi perbandingan isi tadi menunjukkan
-       perbedaan: kirim snapshot penuh perangkat ini lewat jalur
-       otomatis yang sama supaya Sheets menyamai perangkat ini. */
-    gateDirectPush().then(function(ok){
-      if(!syncGate.active||syncGate.resolved) return;
-      if(ok) done(); else fail();
-    });
-  }
-  step();
-}
-function gateDirectPush(){
-  var data=buildSheetRows();
-  return fetch(state.appsUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'sync',otomatis:true,perangkat:deviceLabel(),data:data})})
-  .then(function(r){ return r.text(); }).then(function(txt){
-    var res=null; try{ res=JSON.parse(txt); }catch(e){ res=null; }
-    if(!res||!res.ok) return false;
-    state.mode='live';
-    state.lastAutoSync=freshSyncStamp(res);
-    saveData();
-    updateSyncStatusUI();
-    return true;
-  }).catch(function(){ return false; });
-}
-/* Jalan "Tarik Data Terbaru" dari modal wajib: serahkan modal ke
-   alur Tarik Ulang yang sudah ada (pauseAutoSyncForPull, gerbang
-   peringatan, pratinjau per baris). Keberhasilannya menandai
-   modal wajib selesai lewat gateResolve(); pembatalannya
-   menutup modal Tarik Ulang dan jaring pengaman di closeModal()
-   menjalankan pemeriksaan wajib lagi dari awal. */
+/* Satu-satunya jalan dari modal wajib (keputusan pemilik
+   2026-12-09): Sheets adalah data utama, jadi tombolnya tetap
+   bernama "Sync ke Sheets" (tombol utama, merah) tetapi tugasnya
+   MENGAMBIL data dari Sheets — serahkan modal ke alur Tarik
+   Ulang yang sudah ada (pauseAutoSyncForPull, gerbang peringatan,
+   pratinjau per baris). Keberhasilannya menandai modal wajib
+   selesai lewat gateResolve(); pembatalannya menutup modal
+   Tarik Ulang dan jaring pengaman di closeModal() menjalankan
+   pemeriksaan wajib lagi dari awal. */
 function gateStartPull(){
   syncGate.screen=false;
   document.getElementById('modalBack').classList.remove('gate-locked');
