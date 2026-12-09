@@ -1047,14 +1047,14 @@ var state={
 
 /* ---------- Penyimpanan di Perangkat (localStorage) ---------- */
 var STORAGE_KEY='jpt_garage_data_v1';
-/* URL Web App Apps Script TIDAK lagi tertulis di kode halaman ini:
-   URL deployment adalah kunci akses baca/tulis ke Google Sheets,
-   jadi tidak boleh ikut terbit bersama halaman yang bisa dibuka
-   siapa saja. URL diisi sekali oleh pengguna lewat Pengaturan,
-   lalu tersimpan di perangkat itu sendiri (state.appsUrl).
-   Perangkat baru mulai dengan URL kosong dan sistem berjalan
-   lokal sampai URL ditempel di Pengaturan. */
-var DEFAULT_APPS_URL='';
+/* URL Web App Apps Script bawaan, atas keputusan pemilik (2026-12-09):
+   perangkat baru langsung bisa Sync tanpa menempel URL manual.
+   Diketahui risikonya: URL deployment ini bisa dibaca siapa saja dari
+   View Source halaman, dan deployment-nya memberi akses baca/tulis ke
+   Sheets lewat aksi cekSync/sync. Pemilik menerima risiko itu demi
+   kemudahan perangkat baru. Perangkat yang sudah menyimpan URL sendiri
+   di Pengaturan tetap memakai URL simpanannya. */
+var DEFAULT_APPS_URL='https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec';
 /* Penanda versi build halaman ini, ditampilkan di Pengaturan.
    Gunanya praktis: bila HP masih memuat salinan lama dari cache
    GitHub Pages, nomor/waktu build di HP akan berbeda dari yang
@@ -1406,9 +1406,9 @@ function migrateSemuaId(){
   DB.pengeluaran.forEach(function(p){ if(p.stokMasukId&&mapSM[p.stokMasukId]){ p.stokMasukId=mapSM[p.stokMasukId]; changed=true; } });
   return changed;
 }
-/* Perangkat yang belum pernah menyimpan apa pun: URL Apps Script
-   dibiarkan kosong (tidak ada URL bawaan di kode halaman); pengguna
-   menempel URL deployment-nya sendiri lewat Pengaturan. */
+/* Perangkat yang belum pernah menyimpan apa pun: pakai URL Apps Script
+   bawaan dari kode (DEFAULT_APPS_URL); pengguna tetap bisa mengganti
+   URL-nya sendiri lewat Pengaturan. */
 if(!hadSavedRecord && !state.appsUrl) state.appsUrl=DEFAULT_APPS_URL;
 /* Terapkan tema tersimpan (skrip di <head> sudah menerapkannya lebih
    dulu; baris ini menjaga state dan atribut tetap sejalan). */

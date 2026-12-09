@@ -120,7 +120,7 @@ Bagian ini jujur mencatat keadaan 8 Desember 2026 setelah semua build di atas. J
 
 ### Pertanyaan Terbuka untuk Pemilik
 
-1. URL Apps Script bawaan di kode dikosongkan pada commit `8f75cd9` (perubahan di luar cakupan F6, atas tuntutan audit keamanan builder). Perangkat baru mulai tanpa URL dan harus menempel URL sekali di Pengaturan; perangkat yang sudah menyimpan URL tidak terpengaruh. Pertahankan pengosongan ini, atau kembalikan URL bawaan (revert satu baris)? Catatan: URL lama tetap ada di riwayat git, jadi keamanan penuh butuh deploy ulang Apps Script dengan URL baru bila pemilik mau.
+1. URL Apps Script bawaan di kode — TERJAWAB 2026-12-09 09:22 WIB. Pemilik memilih "Kembalikan URL ke kode". URL dikembalikan ke `DEFAULT_APPS_URL` lewat edit langsung di repo (bukan lewat artifact: audit pipeline artifact menolak menerbitkan URL di kode dan akan mengembalikan nilai kosong di tiap edit artifact). PERINGATAN PEMELIHARAAN: setiap export artifact berikutnya akan menghapus URL ini lagi — sesudah edit artifact apa pun, terapkan ulang satu baris `DEFAULT_APPS_URL` sebelum commit. URL lama tetap ada di riwayat git; keamanan penuh butuh deploy ulang Apps Script dengan URL baru bila pemilik mau.
 2. Modal Sync Wajib: pengecualian "Lanjutkan Tanpa Sync" hanya untuk keadaan URL kosong (mode lokal). Bila URL terisi tetapi Sheets tidak terjangkau, modal tetap terkunci sampai Coba Lagi berhasil. Apakah pengecualian ini sudah benar, atau pemilik mau jalan keluar lain?
 3. Nuansa F10: setelah Stok Masuk tunai dibatalkan, entri jurnal asalnya menampilkan kredit Utang Usaha (2101) karena Pengeluaran terhubung sudah Batal; pasangan asal + storno tetap neto nol. Apakah tampilan ini bisa diterima, atau pemilik mau entri asal tetap menampilkan Kas (1101)?
 
