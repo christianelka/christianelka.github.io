@@ -313,11 +313,12 @@ function muatDB(){
   DB.pengaturan=Object.assign(pengaturanAwal(),DB.pengaturan||{});
   DB.counters=DB.counters||{}; DB.pendingSync=DB.pendingSync||0;
   DB.tombstones=DB.tombstones||[]; DB.perangkat=DB.perangkat||awal.perangkat;
-  DB.pin=DB.pin||""; DB.lastSync=DB.lastSync||""; DB.lastAutoSync=DB.lastAutoSync||"";
+  DB.pin=""; DB.lastSync=DB.lastSync||""; DB.lastAutoSync=DB.lastAutoSync||"";
 }
 function simpanLokal(){try{localStorage.setItem(KUNCI_DATA,JSON.stringify(DB))}catch(e){}}
 var timerSync=null;
 function catatPerubahan(aksi,tabel,barisId,keterangan){
+  if(bacaSaja())return;
   DB.audit_log.push({id:buatId("audit_log"),waktu:new Date().toISOString(),aktor:"Admin",
     aksi:aksi,tabel:tabel||"",baris_id:barisId||"",keterangan:keterangan||""});
   if(DB.audit_log.length>800)DB.audit_log=DB.audit_log.slice(-800);
@@ -614,9 +615,35 @@ function rincianHonor(guruId,periode){
   hasil.sort(function(a,b){return (a.sesi.tanggal+a.sesi.jam_mulai).localeCompare(b.sesi.tanggal+b.sesi.jam_mulai)});
   return hasil;
 }
+/* ================= Mode Baca Saja dan Akses Pemilik =================
+   PIN prototipe hanya bisa membaca. PIN pemilik membuka semua akses,
+   termasuk menulis data dan melihat pengaturan sync. */
+var modePemilik=false;
+function bacaSaja(){return sudahLogin&&!modePemilik}
+function tolakTulis(){
+  toast("Mode Baca Saja. Prototipe ini hanya bisa dilihat, data tidak bisa diubah.");
+}
+document.addEventListener("click",function(e){
+  if(!bacaSaja())return;
+  var tautan=e.target.closest("a");
+  if(tautan&&/wa\.me/.test(tautan.href||"")){
+    e.preventDefault();e.stopPropagation();tolakTulis();return;
+  }
+  var b=e.target.closest("button");
+  if(!b)return;
+  var boleh=b.hasAttribute("data-halaman")||b.hasAttribute("data-kpi")||
+    b.hasAttribute("data-ke-tagihan")||b.hasAttribute("data-ke-kredit")||
+    ["burger","batalForm","konfTidak","tutupRincian"].indexOf(b.id)>=0;
+  if(!boleh){e.preventDefault();e.stopPropagation();tolakTulis()}
+},true);
+document.addEventListener("submit",function(e){
+  if(bacaSaja()&&e.target.id!=="formPin"){e.preventDefault();e.stopPropagation();tolakTulis()}
+},true);
+
 /* ================= Sync ke Google Sheets ================= */
 var sedangSync=false;
 function statusSyncTeks(){
+  if(bacaSaja())return "Mode Baca Saja";
   if(!DB.pengaturan.apps_url)return "Mode Lokal";
   if(sedangSync)return "Sedang Sync";
   if(DB.pendingSync>0)return "Menunggu Sync ("+DB.pendingSync+" Perubahan)";
@@ -628,6 +655,7 @@ function perbaruiStatusSync(){
   if(el)el.textContent=statusSyncTeks()+(DB.lastSync?" · Terakhir "+DB.lastSync:"");
 }
 function jadwalSyncOtomatis(){
+  if(!modePemilik)return;
   if(!DB.pengaturan.apps_url)return;
   clearTimeout(timerSync);
   timerSync=setTimeout(function(){kirimSync(false)},2000);
@@ -642,6 +670,7 @@ function datasetUntukKirim(){
   return data;
 }
 function kirimSync(manual){
+  if(!modePemilik){if(manual)tolakTulis();return Promise.resolve(false)}
   var url=DB.pengaturan.apps_url;
   if(!url){if(manual)toast("URL Web App Apps Script belum diisi. Isi dulu di Pengaturan.");return Promise.resolve(false)}
   if(sedangSync)return Promise.resolve(false);
@@ -711,7 +740,7 @@ function tarikData(remote){
   DB.lastSync=new Date().toLocaleString("id-ID");
   simpanLokal();
 }
-window.addEventListener("online",function(){if(DB&&DB.pendingSync>0)kirimSync(false)});
+window.addEventListener("online",function(){if(modePemilik&&DB&&DB.pendingSync>0)kirimSync(false)});
 
 /* ================= Modal dan formulir ================= */
 function bukaModal(judul,subjudul,isiHTML,kakiHTML,lebar){
@@ -784,45 +813,84 @@ var MENU=[
 function ikonNot(warna,ukuran){
   return '<svg width="'+(ukuran||30)+'" height="'+(ukuran||30)+'" viewBox="0 0 24 24" fill="none" stroke="'+(warna||"#c9a24b")+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
 }
+/* Dua tingkat PIN ditetapkan pengembang. Yang disimpan di kode hanya sidik
+   jarinya (hash SHA-256), bukan PIN aslinya. Tidak ada menu buat PIN atau
+   ganti PIN. PIN pemilik membuka semua akses, PIN prototipe hanya baca saja. */
+var SIDIK_PIN_PEMILIK="f0bf26e76f4ded8df514a0fa74e6258126603868281916ce97b783971bee098e";
+var SIDIK_PIN_PROTOTIPE="54b7cbcb8f1ab6b1adeb66c2bde5120d454b4b4ab0c8450cf9d24daba0ccfa9f";
+var KUNCI_COBA_PIN="sistem_les_musik_coba_pin";
+function statusCobaPin(){
+  try{return JSON.parse(localStorage.getItem(KUNCI_COBA_PIN)||"{}")}catch(e){return{}}
+}
+function simpanStatusCobaPin(st){
+  try{localStorage.setItem(KUNCI_COBA_PIN,JSON.stringify(st))}catch(e){}
+}
+function sidikPin(pin){
+  var teks="lesmusik-2026:"+pin;
+  if(window.crypto&&crypto.subtle&&window.TextEncoder){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(teks)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){
+        return ("0"+b.toString(16)).slice(-2);
+      }).join("");
+    });
+  }
+  return Promise.resolve("");
+}
 function renderLogin(pesanGalat){
-  var buatBaru=!DB.pin;
+  var st=statusCobaPin();
+  var terkunci=st.kunciSampai&&Date.now()<st.kunciSampai;
+  var sisaDetik=terkunci?Math.ceil((st.kunciSampai-Date.now())/1000):0;
   $("#app").innerHTML=
   '<div class="layar-pin"><div class="kotak-pin">'+
     '<div class="merek">'+ikonNot("#1b4d3e",30)+"<h1>"+esc(DB.pengaturan.nama_tempat)+"</h1></div>"+
-    '<p class="sub">'+(buatBaru
-      ?"Perangkat ini belum punya PIN. Buat PIN bersama untuk pemilik dan admin, minimal 4 digit angka."
-      :"Masuk memakai PIN bersama pemilik dan admin. PIN diminta lagi setiap halaman dimuat ulang.")+"</p>"+
+    '<p class="sub">Masuk memakai PIN. PIN diminta lagi setiap halaman dimuat ulang.</p>'+
     (pesanGalat?'<div class="pesan-galats">'+esc(pesanGalat)+"</div>":"")+
     '<form id="formPin">'+
-      fieldTeks("pin1",buatBaru?"Buat PIN Baru":"PIN","","password")+
-      (buatBaru?fieldTeks("pin2","Ulangi PIN Baru","","password"):"")+
-      '<button type="submit" class="btn utama-btn">'+(buatBaru?"Buat PIN dan Masuk":"Masuk")+"</button>"+
+      fieldTeks("pin1","PIN","","password")+
+      '<button type="submit" class="btn utama-btn" id="btnMasukPin"'+(terkunci?" disabled":"")+">"+
+        (terkunci?"Tunggu "+sisaDetik+" Detik":"Masuk")+"</button>"+
     "</form>"+
   "</div></div>";
   $("#pin1").setAttribute("inputmode","numeric");
-  $("#pin1").setAttribute("autocomplete",buatBaru?"new-password":"current-password");
-  if(buatBaru){$("#pin2").setAttribute("inputmode","numeric");$("#pin2").setAttribute("autocomplete","new-password")}
+  $("#pin1").setAttribute("autocomplete","current-password");
+  if(terkunci){
+    setTimeout(function(){renderLogin()},Math.max(1000,st.kunciSampai-Date.now()+50));
+  }
   $("#formPin").addEventListener("submit",function(e){
     e.preventDefault();
+    var st2=statusCobaPin();
+    if(st2.kunciSampai&&Date.now()<st2.kunciSampai){renderLogin();return}
     var pin=$("#pin1").value.trim();
-    if(buatBaru){
-      if(!/^\d{4,}$/.test(pin)){renderLogin("PIN harus angka, minimal 4 digit.");return}
-      if(pin!==$("#pin2").value.trim()){renderLogin("PIN dan ulangannya tidak sama. Coba lagi.");return}
-      DB.pin=pin;simpanLokal();
-      catatPerubahan("Buat PIN","","","PIN bersama dibuat di perangkat ini");
-    }else if(pin!==DB.pin){
-      renderLogin("PIN salah. Coba lagi.");return;
-    }
-    sudahLogin=true;
-    renderKerangka();
-    sesudahLogin();
+    var tombol=$("#btnMasukPin");
+    tombol.disabled=true;tombol.textContent="Memeriksa PIN";
+    sidikPin(pin).then(function(sidik){
+      if(sidik!==SIDIK_PIN_PEMILIK&&sidik!==SIDIK_PIN_PROTOTIPE){
+        var gagal=(st2.gagal||0)+1;
+        if(gagal>=5){
+          simpanStatusCobaPin({gagal:0,kunciSampai:Date.now()+60000});
+          renderLogin("PIN salah 5 kali. Tunggu 1 menit sebelum mencoba lagi.");
+        }else{
+          simpanStatusCobaPin({gagal:gagal,kunciSampai:0});
+          renderLogin("PIN salah. Coba lagi.");
+        }
+        return;
+      }
+      simpanStatusCobaPin({gagal:0,kunciSampai:0});
+      modePemilik=(sidik===SIDIK_PIN_PEMILIK);
+      sudahLogin=true;
+      renderKerangka();
+      sesudahLogin();
+    });
   });
 }
 function sesudahLogin(){
-  if(DB.pengaturan.apps_url){
-    modalSyncWajib();
-  }else if(DB.pendingSync>0){
-    /* Mode lokal, tidak ada yang dikirim. */
+  /* Mode Baca Saja: ambil data terbaru dari Sheets untuk ditampilkan,
+     tanpa menulis apa pun ke Sheets. */
+  if(DB.pengaturan.apps_url&&DB.pendingSync===0){
+    ambilDariSheets().then(function(remote){
+      tarikData(remote);
+      renderKerangka();
+    }).catch(function(){/* Sheets tidak terjangkau, tampilkan data perangkat. */});
   }
 }
 function renderKerangka(){
@@ -838,7 +906,7 @@ function renderKerangka(){
         "<div><div class=\"nama\">"+esc(DB.pengaturan.nama_tempat)+'</div><div class="sub">Sistem Operasional Les Musik</div></div></div>'+
       '<nav class="menu" id="menuUtama">'+menuHTML+"</nav>"+
       '<div class="kaki"><span class="status-sync status-sync-teks">'+esc(statusSyncTeks())+"</span>"+
-      '<button type="button" id="tombolSyncSidebar">Sync ke Sheets</button></div>'+
+      (modePemilik?'<button type="button" id="tombolSyncSidebar">Sync ke Sheets</button>':"")+'</div>'+
     "</aside>"+
     '<div class="penutup" id="penutup"></div>'+
     '<main class="utama">'+
@@ -856,7 +924,7 @@ function renderKerangka(){
     $("#sidebar").classList.add("terbuka");$("#penutup").classList.add("tampil");
   });
   $("#penutup").addEventListener("click",tutupDrawer);
-  $("#tombolSyncSidebar").addEventListener("click",function(){syncManual()});
+  if($("#tombolSyncSidebar"))$("#tombolSyncSidebar").addEventListener("click",function(){syncManual()});
   renderHalaman();
 }
 function tutupDrawer(){
@@ -874,7 +942,12 @@ function pindahHalaman(nama){
   window.scrollTo(0,0);
 }
 function kepalaHalaman(judul,keterangan,aksiHTML){
-  return '<div class="kepala"><div><h1>'+esc(judul)+"</h1>"+
+  var banner=bacaSaja()
+    ?'<div class="pesan-info"><strong>Mode Baca Saja.</strong> Prototipe ini hanya bisa dilihat. '+
+     'Data tidak bisa ditambah, diubah, atau dihapus. Akses penuh hanya untuk pemilik.</div>'
+    :'<div class="pesan-info"><strong>Akses Pemilik Terbuka.</strong> Data bisa diubah dan pengaturan sync tampil. '+
+     'Muat ulang halaman untuk kembali ke Mode Baca Saja.</div>';
+  return banner+'<div class="kepala"><div><h1>'+esc(judul)+"</h1>"+
     (keterangan?'<div class="keterangan">'+esc(keterangan)+"</div>":"")+"</div>"+
     (aksiHTML?'<div class="aksi">'+aksiHTML+"</div>":"")+"</div>";
 }
@@ -886,6 +959,11 @@ function renderHalaman(){
     pembayaran:halamanPembayaran,pengeluaran:halamanPengeluaran,honor:halamanHonor,
     trial:halamanTrial,pengaturan:halamanPengaturan};
   (peta[halamanAktif]||halamanDashboard)(wadah);
+  if(bacaSaja()){
+    $$("input,select,textarea",wadah).forEach(function(el){
+      if(!/^(filter|cari)/.test(el.id||""))el.disabled=true;
+    });
+  }
   perbaruiStatusSync();
 }
 /* ================= Dashboard ================= */
@@ -923,8 +1001,8 @@ function halamanDashboard(wadah){
   var trialMenunggu=DB.leads_trial.filter(function(t){return t.status==="Belum Dihubungi"});
 
   var html=kepalaHalaman("Dashboard",fmtTglPanjang(hari)+" · "+DB.pengaturan.nama_tempat,
-    '<button type="button" class="btn" id="btnSyncDashboard">Sync ke Sheets</button>');
-  html+='<section class="kartu" style="padding:13px 18px"><strong>Status Sync:</strong> '+
+    modePemilik?'<button type="button" class="btn" id="btnSyncDashboard">Sync ke Sheets</button>':"");
+  html+='<section class="kartu" style="padding:13px 18px"><strong>'+(modePemilik?"Status Sync:":"Status:")+'</strong> '+
     '<span id="statusSyncDashboard">'+esc(statusSyncTeks())+"</span>"+
     (DB.pengaturan.apps_url?"":' <span style="color:var(--teks-lembut)">URL Apps Script belum diisi, data tersimpan di perangkat ini. Atur di Pengaturan.</span>')+
     "</section>";
@@ -1075,7 +1153,7 @@ function halamanDashboard(wadah){
     }).join("")+"</div></section>";
 
   wadah.innerHTML=html;
-  $("#btnSyncDashboard").addEventListener("click",function(){syncManual()});
+  if($("#btnSyncDashboard"))$("#btnSyncDashboard").addEventListener("click",function(){syncManual()});
   $$("[data-hadir]",wadah).forEach(function(b){
     b.addEventListener("click",function(){
       var p=cari("sesi_peserta",b.getAttribute("data-hadir"));
@@ -2195,7 +2273,7 @@ function formTrial(id){
 var URL_SHEETS="https://docs.google.com/spreadsheets/d/1LGEabyGEnJLzXdEdnKbpF0pjr5yOuNNt-bjq3dZZ6xk/edit";
 function halamanPengaturan(wadah){
   var p=DB.pengaturan;
-  var html=kepalaHalaman("Pengaturan","Nama tempat, kebijakan kelas pengganti, hari libur, PIN, dan sync Google Sheets.");
+  var html=kepalaHalaman("Pengaturan","Nama tempat, kebijakan kelas pengganti, hari libur, dan sync Google Sheets.");
   html+='<section class="kartu"><h2>Identitas dan Kebijakan</h2>'+
     '<div class="grid-form">'+
     fieldTeks("setNamaTempat","Nama Tempat Les",p.nama_tempat)+
@@ -2228,13 +2306,12 @@ function halamanPengaturan(wadah){
     fieldTeks("liburKeterangan","Keterangan Libur","")+"</div>"+
     '<button type="button" class="btn" id="btnTambahLibur">Tambah Hari Libur</button></section>';
 
-  html+='<section class="kartu"><h2>Ganti PIN</h2><div class="subjudul">PIN bersama pemilik dan admin. PIN diminta lagi setiap halaman dimuat ulang.</div>'+
-    '<div class="grid-form">'+
-    fieldTeks("pinLama","PIN Lama","","password")+
-    fieldTeks("pinBaru","PIN Baru (Minimal 4 Digit Angka)","","password")+
-    fieldTeks("pinBaru2","Ulangi PIN Baru","","password")+"</div>"+
-    '<button type="button" class="btn" id="btnGantiPin">Ganti PIN</button></section>';
-
+  if(!modePemilik){
+    html+='<section class="kartu"><h2>Pengaturan Sync Disembunyikan</h2>'+
+    '<div class="subjudul">Bagian Sync Google Sheets, kode Apps Script, dan data perangkat hanya tampil pada akses pemilik. '+
+    'Pada Mode Baca Saja bagian itu tidak ditampilkan sama sekali.</div></section>';
+  }
+  if(modePemilik){
   html+='<section class="kartu"><h2>Sync Google Sheets</h2>'+
     '<div class="subjudul">Database: <a href="'+URL_SHEETS+'" target="_blank" rel="noopener">Sistem Les Musik - Database</a> '+
     "(20 tab). Perubahan tersimpan di perangkat lalu terkirim otomatis sekitar 2 detik setelah disimpan bila URL Web App terisi.</div>"+
@@ -2242,14 +2319,16 @@ function halamanPengaturan(wadah){
     (DB.lastSync?" · Terakhir "+esc(DB.lastSync):"")+"</p>"+
     fieldTeks("setAppsUrl","URL Web App Apps Script",p.apps_url,"url",
       "Hasil deploy Apps Script sebagai Web App. Kosong berarti mode lokal di perangkat ini saja.")+
-    fieldTeks("setTokenSync","Token Sync (Boleh Kosong)",p.token_sync,"text",
+    fieldTeks("setTokenSync","Token Sync",p.token_sync,"password",
       "Bila diisi, Apps Script menolak kiriman tanpa token yang sama. Isi nilai yang sama di tab pengaturan Sheets, kunci token_sync.")+
     '<div class="baris-aksi">'+
     '<button type="button" class="btn" id="btnSimpanUrl">Simpan URL dan Token</button>'+
     '<button type="button" class="btn" id="btnTesKoneksi">Tes Koneksi</button>'+
     '<button type="button" class="btn utama-btn" id="btnSyncPengaturan">Sync ke Sheets</button>'+
     '<button type="button" class="btn emas" id="btnTarikData">Tarik Data dari Sheets</button></div>'+
-    '<div id="hasilTesKoneksi" style="margin-top:12px"></div></section>';
+    '<div id="hasilTesKoneksi" style="margin-top:12px"></div>'+
+    '<div class="baris-aksi" style="margin-top:12px">'+
+    '<button type="button" class="btn bahaya" id="btnKunciPemilik">Kunci Kembali ke Mode Baca Saja</button></div></section>';
 
   html+='<section class="kartu"><h2>Kode Apps Script dan Langkah Deploy</h2>'+
     '<div class="subjudul">Kode ini membuat 20 tab, menerima sync dengan upsert per id, dan mengunci penulisan bersamaan.</div>'+
@@ -2277,10 +2356,11 @@ function halamanPengaturan(wadah){
     '<div class="baris-aksi">'+
     '<button type="button" class="btn emas" id="btnIsiDummy">Isi Data Dummy</button>'+
     '<button type="button" class="btn bahaya" id="btnHapusSemua">Hapus Semua Data</button></div>'+
-    '<p style="font-size:13.5px;color:var(--teks-lembut)">Hapus Semua Data tidak menghapus PIN dan pengaturan.</p></section>';
+    '<p style="font-size:13.5px;color:var(--teks-lembut)">Hapus Semua Data tidak menghapus pengaturan.</p></section>';
+  }
 
   wadah.innerHTML=html;
-  $("#kodeAppsScript").value=KODE_APPS_SCRIPT;
+  if($("#kodeAppsScript"))$("#kodeAppsScript").value=KODE_APPS_SCRIPT;
   $("#btnSimpanPengaturan").addEventListener("click",function(){
     Object.assign(DB.pengaturan,{
       nama_tempat:$("#setNamaTempat").value.trim()||"Sistem Les Musik",
@@ -2314,23 +2394,14 @@ function halamanPengaturan(wadah){
     catatPerubahan("Hapus Hari Libur","hari_libur",id,"");
     toast("Hari libur terhapus.");renderHalaman();
   })});
-  $("#btnGantiPin").addEventListener("click",function(){
-    if($("#pinLama").value.trim()!==DB.pin){toast("PIN lama salah.");return}
-    var baru=$("#pinBaru").value.trim();
-    if(!/^\d{4,}$/.test(baru)){toast("PIN baru harus angka, minimal 4 digit.");return}
-    if(baru!==$("#pinBaru2").value.trim()){toast("PIN baru dan ulangannya tidak sama.");return}
-    DB.pin=baru;
-    catatPerubahan("Ganti PIN","","","PIN bersama diganti");
-    toast("PIN berhasil diganti.");renderHalaman();
-  });
-  $("#btnSimpanUrl").addEventListener("click",function(){
+  if($("#btnSimpanUrl"))$("#btnSimpanUrl").addEventListener("click",function(){
     DB.pengaturan.apps_url=$("#setAppsUrl").value.trim();
     DB.pengaturan.token_sync=$("#setTokenSync").value.trim();
     catatPerubahan("Pengaturan Sync","pengaturan","","URL Apps Script diperbarui");
     toast(DB.pengaturan.apps_url?"URL Apps Script tersimpan.":"URL dikosongkan, sistem berjalan mode lokal.");
     renderHalaman();
   });
-  $("#btnTesKoneksi").addEventListener("click",function(){
+  if($("#btnTesKoneksi"))$("#btnTesKoneksi").addEventListener("click",function(){
     DB.pengaturan.apps_url=$("#setAppsUrl").value.trim();
     DB.pengaturan.token_sync=$("#setTokenSync").value.trim();
     simpanLokal();
@@ -2345,9 +2416,14 @@ function halamanPengaturan(wadah){
         ". Periksa URL Web App, pastikan deploy Execute as Me dan akses Anyone, lalu coba lagi.</div>";
     });
   });
-  $("#btnSyncPengaturan").addEventListener("click",function(){syncManual()});
-  $("#btnTarikData").addEventListener("click",function(){tarikManual()});
-  $("#btnSalinKode").addEventListener("click",function(){
+  if($("#btnSyncPengaturan"))$("#btnSyncPengaturan").addEventListener("click",function(){syncManual()});
+  if($("#btnTarikData"))$("#btnTarikData").addEventListener("click",function(){tarikManual()});
+  if($("#btnKunciPemilik"))$("#btnKunciPemilik").addEventListener("click",function(){
+    modePemilik=false;
+    toast("Kembali ke Mode Baca Saja. Pengaturan sync disembunyikan lagi. Muat ulang halaman dan masuk memakai PIN pemilik untuk akses penuh.");
+    renderKerangka();pindahHalaman("pengaturan");
+  });
+  if($("#btnSalinKode"))$("#btnSalinKode").addEventListener("click",function(){
     var ta=$("#kodeAppsScript");
     ta.select();
     function selesai(){toast("Kode Apps Script tersalin. Tempel di Extensions, Apps Script pada Sheets database.")}
@@ -2357,9 +2433,9 @@ function halamanPengaturan(wadah){
       });
     }else{document.execCommand("copy");selesai()}
   });
-  $("#btnIsiDummy").addEventListener("click",function(){
+  if($("#btnIsiDummy"))$("#btnIsiDummy").addEventListener("click",function(){
     konfirmasi("Isi Data Dummy",
-      "Data dummy mengganti seluruh data di perangkat ini (siswa, sesi, tagihan, dan seterusnya). PIN dan pengaturan tetap. Lanjutkan?",
+      "Data dummy mengganti seluruh data di perangkat ini (siswa, sesi, tagihan, dan seterusnya). Pengaturan tetap. Lanjutkan?",
       "Ya, Isi Data Dummy","emas").then(function(ya){
       if(!ya)return;
       isiDataDummy();
@@ -2367,15 +2443,15 @@ function halamanPengaturan(wadah){
       pindahHalaman("dashboard");
     });
   });
-  $("#btnHapusSemua").addEventListener("click",function(){
+  if($("#btnHapusSemua"))$("#btnHapusSemua").addEventListener("click",function(){
     konfirmasi("Hapus Semua Data",
-      "Semua data operasional di perangkat ini dihapus. PIN dan pengaturan tidak ikut terhapus. Data di Google Sheets tidak berubah sampai sync berikutnya. Lanjutkan?",
+      "Semua data operasional di perangkat ini dihapus. Pengaturan tidak ikut terhapus. Data di Google Sheets tidak berubah sampai sync berikutnya. Lanjutkan?",
       "Ya, Hapus Semua Data","bahaya").then(function(ya){
       if(!ya)return;
       var pin=DB.pin,pengaturan=DB.pengaturan,perangkat=DB.perangkat;
       DB=dbBaru();DB.pin=pin;DB.pengaturan=pengaturan;DB.perangkat=perangkat;
       catatPerubahan("Hapus Semua Data","","","Data perangkat dikosongkan");
-      toast("Semua data terhapus. PIN dan pengaturan tetap.");
+      toast("Semua data terhapus. Pengaturan tetap.");
       pindahHalaman("dashboard");
     });
   });
@@ -2435,7 +2511,7 @@ function tarikManual(){
       "Sync terakhir di Sheets: "+(remote.last_sync||"belum pernah")+
       (remote.sync_perangkat?", dari "+remote.sync_perangkat:"")+".",
       tabelPerbedaanHTML(remote)+
-      "<p style=\"margin:0;font-size:14px\">Menarik data mengganti seluruh data operasional di perangkat ini dengan isi Sheets. PIN dan URL Apps Script di perangkat tetap.</p>",
+      "<p style=\"margin:0;font-size:14px\">Menarik data mengganti seluruh data operasional di perangkat ini dengan isi Sheets. URL Apps Script di perangkat tetap.</p>",
       '<button type="button" class="btn" id="tarikBatal">Batalkan</button>'+
       '<button type="button" class="btn utama-btn" id="tarikYa">Ya, Tarik Data</button>',true);
     $("#tarikBatal").addEventListener("click",tutupModal);

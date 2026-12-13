@@ -14,7 +14,10 @@ Pemilik memilih rekomendasi nomor 1 semua: model bayar SPP bulanan plus paket pe
 
 - Prototipe dashboard data dummy selesai 13 Desember 2026. Pemilik belum sempat mengeceknya dan menyuruh lanjut build MVP operasional, lalu push ke GitHub folder `kursus/`.
 - MVP operasional selesai dibangun dan lulus uji logika 26 kasus, di-push ke `kursus/index.html` di repo GitHub Pages pemilik. Google Sheets "Sistem Les Musik - Database" sudah dibuat dengan 20 tab dan header.
-- Menunggu pemilik: menempel kode Apps Script dari halaman Pengaturan ke Sheets, deploy Web App, mengisi URL-nya di Pengaturan, lalu uji sync live dan uji pemakaian di HP.
+- Apps Script sudah di-deploy pemilik dan sync terhubung 13 Desember 2026. Celah cekSync tanpa token sudah ditutup dan terverifikasi ditolak dari luar.
+- Prototipe dikunci dua tingkat PIN (nilai PIN tidak dicatat di dokumen): PIN pemilik akses penuh, PIN prototipe Mode Baca Saja dengan bagian Sync Google Sheets disembunyikan.
+- Manual book ada di `MANUAL-BOOK.md`, dokumen penawaran dua opsi ada di `PENAWARAN.md`.
+- Menunggu pemilik: uji pemakaian di HP, melengkapi data usaha asli, dan mengganti Token Sync yang pernah terkirim lewat chat.
 
 ## Pertanyaan Terbuka untuk Pemilik
 
