@@ -273,7 +273,7 @@ Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian d
 
 ## 7. Estimasi Harga
 
-Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan dapat dinegosiasikan mengikuti ruang lingkup final. Supaya negosiasi adil untuk kedua pihak, harga dipecah per modul. Bila anggaran perlu ditekan, modul pilihan dapat dikurangi atau ditunda ke tahap berikutnya, dan totalnya menyesuaikan. Modul inti adalah fondasi sistem dan tidak dapat dihilangkan. Angka final dicantumkan pada kesepakatan tertulis setelah ruang lingkup final disepakati, sebelum pekerjaan dimulai.
+Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan dapat dinegosiasikan mengikuti ruang lingkup final. Harga dipecah per modul supaya ruang lingkupnya jelas. Bila anggaran perlu disesuaikan, pengerjaan dapat dilakukan bertahap mengikuti prioritas tempat les, dan totalnya menyesuaikan tahap yang dikerjakan lebih dulu. Angka final dicantumkan pada kesepakatan tertulis setelah ruang lingkup final disepakati, sebelum pekerjaan dimulai.
 
 ### Opsi A, Sistem Saat Ini
 
@@ -290,13 +290,13 @@ Contoh rincian per modul pada batas atas Opsi A:
 | Setup Google Sheets, Apps Script, keamanan token, dan penyesuaian nama tempat, program, tarif, ruangan, kebijakan | Inti | Rp500.000 |
 | Dashboard, data keluarga, siswa, guru, program, dan tarif | Inti | Rp400.000 |
 | Jadwal, generator sesi, absensi admin, kredit paket dan pengganti, plot ulang siswa izin | Inti | Rp400.000 |
-| Tagihan SPP, pembayaran sebagian, piutang, WhatsApp tagihan, kwitansi, dan reminder manual | Pilihan | Rp300.000 |
-| Honor guru, pemasukan, dan pengeluaran | Pilihan | Rp200.000 |
-| Promo nominal, cuti berentang dan reminder, pengumuman, form pendaftaran calon siswa | Pilihan | Rp200.000 |
+| Tagihan SPP, pembayaran sebagian, piutang, WhatsApp tagihan, kwitansi, dan reminder manual | Inti | Rp300.000 |
+| Honor guru, pemasukan, dan pengeluaran | Inti | Rp200.000 |
+| Promo nominal, cuti berentang dan reminder, pengumuman, form pendaftaran calon siswa | Inti | Rp200.000 |
 | Pengisian data awal, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp2.000.000** |
 
-Bila modul pilihan dikurangi, total bergerak turun mendekati Rp1.500.000. Modul pilihan yang ditunda dapat ditambahkan lagi kemudian dengan estimasi yang sama selama ruang lingkupnya tidak berubah.
+Bila pengerjaan dilakukan bertahap, tahap awal dapat dimulai dari kisaran Rp1.500.000, dan modul berikutnya menyusul dengan estimasi yang sama selama ruang lingkupnya tidak berubah.
 
 
 ### Jalur Tengah, Database Gratis
@@ -313,14 +313,14 @@ Contoh rincian per modul pada batas atas Jalur Tengah:
 | --- | --- | --- |
 | Fondasi database gratis dan akun Public, Siswa, Guru, Admin dengan aturan akses per peran | Inti | Rp1.200.000 |
 | Dashboard, data keluarga, siswa, guru, program, tarif, enrollment, dan generator jadwal | Inti | Rp900.000 |
-| Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Pilihan | Rp700.000 |
-| Plot ulang siswa izin dan aturan honor guru pengganti | Pilihan | Rp300.000 |
-| Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual | Pilihan | Rp500.000 |
-| Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Pilihan | Rp400.000 |
+| Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Inti | Rp700.000 |
+| Plot ulang siswa izin dan aturan honor guru pengganti | Inti | Rp300.000 |
+| Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual | Inti | Rp500.000 |
+| Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Inti | Rp400.000 |
 | Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp4.000.000** |
 
-Bila modul pilihan dikurangi, total bergerak turun mendekati Rp2.000.000. Misalnya tanpa modul bukti video, total contoh menjadi Rp3.300.000.
+Bila pengerjaan dilakukan bertahap, tahap awal dapat dimulai dari kisaran Rp2.000.000. Misalnya modul bukti video dikerjakan pada tahap berikutnya, total tahap awal contohnya menjadi Rp3.300.000.
 
 
 ### Opsi B, Hosting dan Framework
@@ -338,13 +338,13 @@ Contoh rincian per modul pada batas atas Opsi B:
 | Fondasi framework, database, pemasangan server, dan domain | Inti | Rp1.000.000 |
 | Akun Public, Siswa, Guru, Admin dengan aturan akses per peran | Inti | Rp900.000 |
 | Dashboard, data keluarga, siswa, guru, program, tarif, enrollment, dan generator jadwal | Inti | Rp700.000 |
-| Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Pilihan | Rp600.000 |
-| Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual, plot ulang dan aturan honor guru pengganti | Pilihan | Rp500.000 |
-| Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Pilihan | Rp300.000 |
+| Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Inti | Rp600.000 |
+| Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual, plot ulang dan aturan honor guru pengganti | Inti | Rp500.000 |
+| Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Inti | Rp300.000 |
 | Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp4.000.000** |
 
-Bila modul pilihan dikurangi, total bergerak turun mendekati Rp2.000.000, di luar biaya domain dan server yang dibayar langsung ke penyedia.
+Bila pengerjaan dilakukan bertahap, tahap awal dapat dimulai dari kisaran Rp2.000.000, di luar biaya domain dan server yang dibayar langsung ke penyedia.
 
 
 Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 untuk tahun pertama pada salah satu penyedia besar, dan VPS pemula sekitar Rp116.900 per bulan pada masa promo. Harga promo dan perpanjangan dapat berubah, jadi angka final mengikuti halaman penyedia saat pembelian. Domain dan server dibeli atas nama usaha sendiri supaya kepemilikannya jelas.
