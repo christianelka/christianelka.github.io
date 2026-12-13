@@ -1,8 +1,8 @@
 # Penawaran Sistem Les Musik
 
-Dokumen penawaran dua opsi pengembangan sistem operasional tempat les musik.
+Dokumen penawaran tiga jalur pengembangan sistem operasional tempat les musik.
 
-Tanggal: 13 Desember 2026
+Tanggal: 14 Desember 2026
 
 ## 1. Latar Belakang
 
@@ -14,16 +14,17 @@ https://christianelka.github.io/kursus/
 
 Prototipe mempunyai dua tingkat PIN. PIN prototipe hanya Mode Baca Saja, sehingga sistem hanya bisa dilihat dan belum bisa menulis data, dan pengaturan sync disembunyikan. PIN pemilik membuka semua akses.
 
-Dokumen ini menawarkan dua jalan untuk memakai sistem tersebut:
+Dokumen ini menawarkan tiga jalur untuk memakai sistem tersebut:
 
-- **Opsi A, Sistem Saat Ini**: web statis, Google Sheets, dan Apps Script. Ringan, cepat dipakai, biaya operasional hampir nol.
-- **Opsi B, Hosting dan Framework**: aplikasi web proper di hosting atau VPS dengan framework, database, akun per pengguna, dan domain sendiri. Lebih aman, lebih rapi untuk jangka panjang, dan siap dikembangkan.
+- **Opsi A, Sistem Saat Ini**: web statis, Google Sheets, dan Apps Script. Ringan, cepat dipakai, biaya operasional hampir nol, tetapi belum ada akun per orang.
+- **Jalur Tengah, Database Gratis**: tampilan web tetap di hosting statis gratis, database dan akun memakai layanan database gratis. Akun Public, Siswa, Guru, dan Admin bisa dibuat sungguhan tanpa biaya hosting dan domain bulanan, selama pemakaian masih di dalam kuota gratis penyedia.
+- **Opsi B, Hosting dan Framework**: aplikasi web proper di hosting atau VPS dengan framework, database, akun per pengguna, dan domain sendiri. Paling terkendali untuk jangka panjang, dengan biaya domain dan server berkala.
 
 ## 2. Fitur yang Sudah Ada pada Prototipe
 
-Yang ada saat ini adalah prototipe untuk membuktikan alur sistem, bukan batas akhir fiturnya. **Opsi A dan Opsi B sama-sama masih bisa dikembangkan fiturnya sesuai permintaan**, misalnya laporan khusus, alur persetujuan, pengingat otomatis, atau modul baru mengikuti cara kerja tempat les. Fitur tambahan dihitung sebagai ruang lingkup baru dan estimasinya disampaikan tertulis sebelum dikerjakan.
+Yang ada saat ini adalah prototipe untuk membuktikan alur sistem, bukan batas akhir fiturnya. **Ketiga jalur sama-sama masih bisa dikembangkan fiturnya sesuai permintaan**, misalnya laporan khusus, alur persetujuan, pengingat otomatis, atau modul baru mengikuti cara kerja tempat les. Fitur tambahan dihitung sebagai ruang lingkup baru dan estimasinya disampaikan tertulis sebelum dikerjakan.
 
-Kedua opsi memakai rancangan fitur dasar yang sama:
+Ketiga jalur memakai rancangan fitur dasar yang sama:
 
 - Dashboard ringkasan siswa aktif, les hari ini, piutang, pemasukan, pengeluaran, kredit pengganti, dan paket hampir habis.
 - Data keluarga, siswa, status aktif, cuti, dan berhenti, level atau grade, dan jalur ujian.
@@ -55,7 +56,7 @@ Sistem berupa satu halaman web yang dibuka dari browser HP dan laptop. Data disi
 
 ### Batasan
 
-- **Penting soal akun dan 4 level akses:** Opsi A tidak mempunyai akun per orang. Aksesnya memakai PIN pemilik untuk akses penuh dan PIN prototipe untuk Mode Baca Saja. Empat level Public, Siswa, Guru, dan Admin dengan akun masing-masing **tidak aman dikerjakan di Opsi A versi Google Sheets**, karena PIN bersama tidak bisa membedakan guru satu dengan guru lain, dan siswa tidak bisa dibatasi hanya melihat datanya sendiri secara sungguhan. Bila 4 level dengan akun pribadi adalah kebutuhan utama, pilih Opsi B, atau jalur tengah database gratis pada catatan di bawah.
+- **Penting soal akun dan 4 level akses:** Opsi A tidak mempunyai akun per orang. Aksesnya memakai PIN pemilik untuk akses penuh dan PIN prototipe untuk Mode Baca Saja. Empat level Public, Siswa, Guru, dan Admin dengan akun masing-masing **tidak aman dikerjakan di Opsi A versi Google Sheets**, karena PIN bersama tidak bisa membedakan guru satu dengan guru lain, dan siswa tidak bisa dibatasi hanya melihat datanya sendiri secara sungguhan. Bila 4 level dengan akun pribadi adalah kebutuhan utama, pilih Jalur Tengah atau Opsi B.
 - Guru dan orang tua belum bisa masuk dengan akun sendiri.
 - Keamanan bergantung pada PIN, Token Sync, dan akun Google pemilik. PIN 4 digit adalah kunci pintu depan prototipe, bukan pengganti akun dan kata sandi server.
 - Google Sheets bukan database aplikasi, sehingga jumlah data besar dan banyak pengguna bersamaan akan terasa lambat.
@@ -70,7 +71,44 @@ Tempat les yang ingin segera rapi tanpa biaya bulanan, jumlah siswa masih puluha
 
 Sistem sudah jadi. Penyesuaian nama tempat, program, tarif, ruangan, dan kebijakan diperkirakan 3 sampai 7 hari kerja setelah data awal diterima.
 
-## 4. Opsi B, Hosting dan Framework
+## 4. Jalur Tengah, Database Gratis Tanpa Biaya Bulanan
+
+### Cara Kerja
+
+Tampilan web tetap berupa halaman statis di hosting gratis, sehingga tidak ada biaya hosting dan domain bulanan. Yang berubah adalah fondasi datanya: Google Sheets diganti layanan database gratis, misalnya Supabase, lengkap dengan sistem akun dan aturan akses per peran.
+
+Dengan fondasi ini, empat level akses bisa dibuat sungguhan:
+
+- **Public** hanya melihat halaman depan, program dan promo, serta form pendaftaran calon siswa.
+- **Siswa** masuk dengan akun sendiri dan hanya melihat jadwal, pengumuman, feedback les, dan tagihannya sendiri.
+- **Guru** masuk dengan akun sendiri, melihat jadwalnya, mengabsen siswa, menulis feedback, dan mengunggah bukti foto atau video les.
+- **Admin** mengakses semua halaman, termasuk pengaturan, keuangan, honor guru, dan plot ulang jadwal siswa yang izin.
+
+### Kelebihan
+
+- Tidak ada biaya hosting dan domain bulanan selama pemakaian di dalam kuota gratis penyedia.
+- Akun per orang dengan kata sandi masing-masing, bukan PIN bersama.
+- Siswa dibatasi hanya melihat datanya sendiri, guru hanya melihat jadwal dan siswanya.
+- Absensi oleh guru, feedback, dan bukti video tiap sesi bisa dikerjakan dengan aman.
+- Database aplikasi sungguhan, lebih cepat dan lebih rapi daripada spreadsheet.
+
+### Batasan
+
+- Kuota gratis penyedia ada batasnya, misalnya ruang simpan file dan ukuran database. Video bukti les tiap sesi adalah pemakai ruang terbesar, sehingga video perlu dibatasi durasi dan ukurannya, dan video lama dihapus atau diarsipkan sesudah masa simpan yang disepakati, misalnya 30 sampai 60 hari.
+- Proyek gratis dapat berhenti sementara bila lama tidak ada aktivitas, misalnya selama libur panjang, dan perlu diaktifkan kembali.
+- Backup otomatis terbatas pada paket gratis, sehingga backup berkala tetap perlu dijadwalkan.
+- Alamat sistem memakai alamat hosting statis gratis, bukan domain usaha sendiri, kecuali pemilik membeli domain sendiri nanti.
+- Kebijakan kuota gratis adalah keputusan penyedia dan dapat berubah. Bila kuota terlampaui, pilihan berikutnya adalah naik paket penyedia atau pindah ke Opsi B, dan data dapat dipindahkan.
+
+### Cocok Untuk
+
+Tempat les yang membutuhkan akun Public, Siswa, Guru, dan Admin serta absensi guru dengan bukti video, tetapi belum ingin memikirkan biaya hosting dan domain bulanan.
+
+### Estimasi Waktu
+
+Pembangunan fondasi database dan akun, pemindahan alur prototipe, pengujian hak akses tiap peran, dan pelatihan pemakaian diperkirakan 3 sampai 6 minggu setelah ruang lingkup final disepakati.
+
+## 5. Opsi B, Hosting dan Framework
 
 ### Cara Kerja
 
@@ -103,22 +141,23 @@ Tempat les yang berencana bertumbuh, mempunyai beberapa admin atau guru yang iku
 
 Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian diperkirakan 4 sampai 8 minggu setelah ruang lingkup final disepakati.
 
-## 5. Perbandingan Dua Opsi
+## 6. Perbandingan Tiga Jalur
 
-| Hal | Opsi A, Sistem Saat Ini | Opsi B, Hosting dan Framework |
-| --- | --- | --- |
-| Biaya operasional | Hampir nol | Domain dan hosting atau VPS berkala |
-| Kecepatan mulai | Sudah berjalan | 4 sampai 8 minggu |
-| Database | Google Sheets | MySQL atau PostgreSQL |
-| Akses masuk | PIN pemilik dan PIN prototipe baca saja | Akun per pengguna |
-| Hak akses | Pemilik dan admin saja, tanpa akun per orang | Public, Siswa, Guru, Admin dengan akun masing-masing |
-| Keamanan | PIN dan Token Sync | Keamanan server dan sesi login |
-| Domain | GitHub Pages | Domain usaha sendiri |
-| Backup | Mengandalkan Google Sheets | Backup terjadwal di server |
-| Skala data | Puluhan siswa | Ratusan siswa dan banyak pengguna |
-| Pengembangan lanjutan | Terbatas | Siap pembayaran online dan otomatisasi |
+| Hal | Opsi A, Sistem Saat Ini | Jalur Tengah, Database Gratis | Opsi B, Hosting dan Framework |
+| --- | --- | --- | --- |
+| Biaya operasional | Hampir nol | Nol selama di dalam kuota gratis | Domain dan hosting atau VPS berkala |
+| Kecepatan mulai | Sudah berjalan | 3 sampai 6 minggu | 4 sampai 8 minggu |
+| Database | Google Sheets | Database layanan gratis | MySQL atau PostgreSQL di server sendiri |
+| Akses masuk | PIN pemilik dan PIN prototipe baca saja | Akun per pengguna | Akun per pengguna |
+| Hak akses | Pemilik dan admin saja, tanpa akun per orang | Public, Siswa, Guru, Admin dengan akun masing-masing | Public, Siswa, Guru, Admin dengan akun masing-masing |
+| Absensi guru dan bukti video | Belum aman, PIN bersama | Bisa, dengan batas ruang simpan video | Bisa, ruang simpan mengikuti server |
+| Keamanan | PIN dan Token Sync | Akun dan aturan akses per peran | Keamanan server dan sesi login |
+| Domain | GitHub Pages | Hosting statis gratis | Domain usaha sendiri |
+| Backup | Mengandalkan Google Sheets | Backup berkala terjadwal | Backup terjadwal di server |
+| Skala data | Puluhan siswa | Puluhan sampai ratusan siswa, mengikuti kuota gratis | Ratusan siswa dan banyak pengguna |
+| Pengembangan lanjutan | Terbatas | Siap, mengikuti kuota penyedia | Siap pembayaran online dan otomatisasi |
 
-## 6. Estimasi Harga
+## 7. Estimasi Harga
 
 Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan dapat dinegosiasikan mengikuti ruang lingkup final. Angka final dicantumkan pada kesepakatan tertulis setelah ruang lingkup final disepakati, sebelum pekerjaan dimulai.
 
@@ -130,11 +169,19 @@ Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan
 | Biaya hosting | Rp0, memakai GitHub Pages dan Google Sheets |
 | Pendampingan dan perawatan, opsional | Rp100.000 sampai Rp250.000 per bulan |
 
+### Jalur Tengah, Database Gratis
+
+| Komponen | Estimasi |
+| --- | --- |
+| Jasa pembangunan fondasi database dan akun Public, Siswa, Guru, dan Admin, absensi guru dengan feedback dan bukti video, plot ulang jadwal, migrasi data dari Opsi A, pelatihan, dan garansi perbaikan bug | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
+| Biaya hosting, domain, dan database | Rp0 selama pemakaian di dalam kuota gratis penyedia |
+| Pendampingan, pemantauan kuota, dan backup berkala, opsional | Rp150.000 sampai Rp300.000 per bulan |
+
 ### Opsi B, Hosting dan Framework
 
 | Komponen | Estimasi |
 | --- | --- |
-| Jasa pembangunan aplikasi framework, akun pemilik, admin, guru, dan orang tua, migrasi data dari Opsi A, pemasangan di server, pelatihan, dan garansi perbaikan bug | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
+| Jasa pembangunan aplikasi framework, akun Public, Siswa, Guru, dan Admin, migrasi data dari Opsi A atau Jalur Tengah, pemasangan di server, pelatihan, dan garansi perbaikan bug | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
 | Domain dan hosting atau VPS tahun pertama, dibayar langsung ke penyedia | Sekitar Rp500.000 sampai Rp2.500.000 per tahun, tergantung hosting bersama atau VPS |
 | Pendampingan, pemantauan, dan perawatan server, opsional | Rp250.000 sampai Rp500.000 per bulan |
 
@@ -152,30 +199,27 @@ Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 unt
 
 Pembayaran jasa dilakukan bertahap: 50 persen di awal setelah ruang lingkup disepakati, dan 50 persen sesudah sistem selesai, diuji bersama, dan diserahterimakan. Estimasi di atas belum termasuk pajak bila ada kewajiban pajak yang berlaku.
 
-### Catatan Jalur Tengah Tanpa Biaya Bulanan
+## 8. Rekomendasi
 
-Bila keberatan utamanya adalah biaya hosting dan domain bulanan, ada jalur tengah: tampilan web tetap di hosting statis gratis, tetapi database dan akun memakai layanan database gratis seperti Supabase atau Cloudflare. Dengan cara ini akun Public, Siswa, Guru, dan Admin bisa dibuat sungguhan dengan aturan akses per peran, tanpa biaya bulanan selama pemakaian masih di dalam kuota gratis penyedia. Batasannya adalah kuota gratis, misalnya ruang simpan video yang terbatas dan proyek gratis yang bisa berhenti sementara bila lama tidak dipakai, sehingga video bukti les perlu dibatasi ukuran dan masa simpannya. Jalur tengah ini dihitung sebagai pengembangan Opsi B tanpa biaya server bulanan, dan estimasi jasanya mengikuti ruang lingkup Opsi B.
+Rekomendasi kami mengikuti kebutuhan akunnya:
 
-## 7. Rekomendasi
+1. Bila yang mengoperasikan sistem hanya pemilik dan admin, mulai dari **Opsi A** untuk merapikan data dan membiasakan alur kerja, tanpa biaya bulanan.
+2. Bila guru harus mengabsen dengan feedback dan bukti video, dan siswa perlu akun sendiri, tetapi biaya bulanan ingin dihindari, pilih **Jalur Tengah** sejak awal supaya fondasi akunnya benar.
+3. Naik ke **Opsi B** bila usaha ingin domain sendiri, ruang simpan video besar, atau kendali penuh atas server dan backup.
 
-Rekomendasi kami adalah bertahap:
+Data dari Opsi A dapat dipindahkan ke Jalur Tengah maupun Opsi B, dan data Jalur Tengah dapat dipindahkan ke Opsi B, sehingga pilihan awal tidak mengunci masa depan sistem.
 
-1. Mulai dari **Opsi A** untuk merapikan data dan membiasakan alur kerja, tanpa biaya bulanan.
-2. Pakai sistem beberapa bulan, catat kebutuhan yang benar-benar terasa kurang.
-3. Naik ke **Opsi B** bila guru dan orang tua perlu akun sendiri, data bertambah besar, atau usaha ingin memakai domain sendiri.
-
-Dengan cara ini, biaya besar hanya dikeluarkan setelah kebutuhan terbukti, dan data dari Opsi A dapat dipindahkan ke Opsi B.
-
-## 8. Yang Dibutuhkan dari Pemilik Usaha
+## 9. Yang Dibutuhkan dari Pemilik Usaha
 
 - Nama tempat les dan logo bila ada.
 - Daftar instrumen, program, durasi, dan tarif SPP serta paket.
 - Daftar ruangan dan jam operasional.
 - Kebijakan kelas pengganti, jatuh tempo SPP, dan denda keterlambatan.
 - Data awal guru dan siswa bila sudah ada.
+- Untuk Jalur Tengah, akun layanan database gratis atas nama usaha.
 - Untuk Opsi B, pilihan nama domain dan akun penyedia hosting atas nama usaha.
 
-## 9. Yang Belum Termasuk
+## 10. Yang Belum Termasuk
 
 - Pembayaran online otomatis melalui payment gateway.
 - Pengiriman WhatsApp otomatis tanpa menekan tombol kirim.
@@ -183,10 +227,10 @@ Dengan cara ini, biaya besar hanya dikeluarkan setelah kebutuhan terbukti, dan d
 - Pembukuan jurnal akuntansi lengkap.
 - Biaya domain, hosting, dan layanan pihak ketiga lain.
 
-Fitur tersebut, dan fitur lain sesuai permintaan, dapat ditambahkan sebagai tahap berikutnya pada Opsi A maupun Opsi B, dengan catatan fitur yang butuh akun per pengguna, server, atau otomatisasi penuh lebih tepat dikerjakan pada Opsi B.
+Fitur tersebut, dan fitur lain sesuai permintaan, dapat ditambahkan sebagai tahap berikutnya pada ketiga jalur, dengan catatan fitur yang butuh akun per pengguna dikerjakan pada Jalur Tengah atau Opsi B, dan otomatisasi penuh lebih tepat pada Opsi B.
 
-## 10. Penutup
+## 11. Penutup
 
-Prototipe yang sudah berjalan membuktikan alur sistemnya. Opsi A adalah jalan tercepat dan termurah untuk mulai rapi. Opsi B adalah jalan yang benar untuk keamanan, banyak pengguna, dan pertumbuhan jangka panjang.
+Prototipe yang sudah berjalan membuktikan alur sistemnya. Opsi A adalah jalan tercepat dan termurah untuk mulai rapi. Jalur Tengah adalah jalan untuk akun empat level dan absensi guru tanpa biaya bulanan. Opsi B adalah jalan yang paling terkendali untuk domain sendiri, ruang simpan besar, dan pertumbuhan jangka panjang.
 
-Silakan pilih opsi yang paling sesuai dengan keadaan usaha saat ini. Setelah opsi dipilih, ruang lingkup final, jadwal, dan nilai investasi dicantumkan tertulis sebelum pekerjaan dimulai.
+Silakan pilih jalur yang paling sesuai dengan keadaan usaha saat ini. Setelah opsi dipilih, ruang lingkup final, jadwal, dan nilai investasi dicantumkan tertulis sebelum pekerjaan dimulai.
