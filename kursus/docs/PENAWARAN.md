@@ -293,7 +293,7 @@ Contoh rincian per modul pada batas atas Opsi A:
 | Tagihan SPP, pembayaran sebagian, piutang, WhatsApp tagihan, kwitansi, dan reminder manual | Pilihan | Rp300.000 |
 | Honor guru, pemasukan, dan pengeluaran | Pilihan | Rp200.000 |
 | Promo nominal, cuti berentang dan reminder, pengumuman, form pendaftaran calon siswa | Pilihan | Rp200.000 |
-| Pengisian data awal, pelatihan pemakaian, dan manual book | Termasuk | Rp0 |
+| Pengisian data awal, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp2.000.000** |
 
 Bila modul pilihan dikurangi, total bergerak turun mendekati Rp1.500.000. Modul pilihan yang ditunda dapat ditambahkan lagi kemudian dengan estimasi yang sama selama ruang lingkupnya tidak berubah.
@@ -311,13 +311,13 @@ Contoh rincian per modul pada batas atas Jalur Tengah:
 
 | Modul | Sifat | Estimasi |
 | --- | --- | --- |
-| Fondasi database gratis dan akun Public, Siswa, Guru, Admin dengan aturan akses per peran | Inti | Rp1.000.000 |
-| Dashboard, data keluarga, siswa, guru, program, tarif, enrollment, dan generator jadwal | Inti | Rp700.000 |
+| Fondasi database gratis dan akun Public, Siswa, Guru, Admin dengan aturan akses per peran | Inti | Rp1.200.000 |
+| Dashboard, data keluarga, siswa, guru, program, tarif, enrollment, dan generator jadwal | Inti | Rp900.000 |
 | Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Pilihan | Rp700.000 |
 | Plot ulang siswa izin dan aturan honor guru pengganti | Pilihan | Rp300.000 |
 | Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual | Pilihan | Rp500.000 |
 | Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Pilihan | Rp400.000 |
-| Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp400.000 |
+| Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp4.000.000** |
 
 Bila modul pilihan dikurangi, total bergerak turun mendekati Rp2.000.000. Misalnya tanpa modul bukti video, total contoh menjadi Rp3.300.000.
@@ -335,13 +335,13 @@ Contoh rincian per modul pada batas atas Opsi B:
 
 | Modul | Sifat | Estimasi |
 | --- | --- | --- |
-| Fondasi framework, database, pemasangan server, dan domain | Inti | Rp800.000 |
-| Akun Public, Siswa, Guru, Admin dengan aturan akses per peran | Inti | Rp700.000 |
+| Fondasi framework, database, pemasangan server, dan domain | Inti | Rp1.000.000 |
+| Akun Public, Siswa, Guru, Admin dengan aturan akses per peran | Inti | Rp900.000 |
 | Dashboard, data keluarga, siswa, guru, program, tarif, enrollment, dan generator jadwal | Inti | Rp700.000 |
 | Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Pilihan | Rp600.000 |
 | Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual, plot ulang dan aturan honor guru pengganti | Pilihan | Rp500.000 |
 | Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Pilihan | Rp300.000 |
-| Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp400.000 |
+| Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp4.000.000** |
 
 Bila modul pilihan dikurangi, total bergerak turun mendekati Rp2.000.000, di luar biaya domain dan server yang dibayar langsung ke penyedia.
