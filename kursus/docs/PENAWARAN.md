@@ -273,7 +273,7 @@ Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian d
 
 ## 7. Estimasi Harga
 
-Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan dapat dinegosiasikan mengikuti ruang lingkup final. Angka final dicantumkan pada kesepakatan tertulis setelah ruang lingkup final disepakati, sebelum pekerjaan dimulai.
+Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan dapat dinegosiasikan mengikuti ruang lingkup final. Supaya negosiasi adil untuk kedua pihak, harga dipecah per modul. Bila anggaran perlu ditekan, modul pilihan dapat dikurangi atau ditunda ke tahap berikutnya, dan totalnya menyesuaikan. Modul inti adalah fondasi sistem dan tidak dapat dihilangkan. Angka final dicantumkan pada kesepakatan tertulis setelah ruang lingkup final disepakati, sebelum pekerjaan dimulai.
 
 ### Opsi A, Sistem Saat Ini
 
@@ -283,6 +283,22 @@ Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan
 | Biaya hosting | Rp0, memakai GitHub Pages dan Google Sheets |
 | Pendampingan dan perawatan, opsional | Rp100.000 sampai Rp250.000 per bulan |
 
+Contoh rincian per modul pada batas atas Opsi A:
+
+| Modul | Sifat | Estimasi |
+| --- | --- | --- |
+| Setup Google Sheets, Apps Script, keamanan token, dan penyesuaian nama tempat, program, tarif, ruangan, kebijakan | Inti | Rp500.000 |
+| Dashboard, data keluarga, siswa, guru, program, dan tarif | Inti | Rp400.000 |
+| Jadwal, generator sesi, absensi admin, kredit paket dan pengganti, plot ulang siswa izin | Inti | Rp400.000 |
+| Tagihan SPP, pembayaran sebagian, piutang, WhatsApp tagihan, kwitansi, dan reminder manual | Pilihan | Rp300.000 |
+| Honor guru, pemasukan, dan pengeluaran | Pilihan | Rp200.000 |
+| Promo nominal, cuti berentang dan reminder, pengumuman, form pendaftaran calon siswa | Pilihan | Rp200.000 |
+| Pengisian data awal, pelatihan pemakaian, dan manual book | Termasuk | Rp0 |
+| **Total contoh** |  | **Rp2.000.000** |
+
+Bila modul pilihan dikurangi, total bergerak turun mendekati Rp1.500.000. Modul pilihan yang ditunda dapat ditambahkan lagi kemudian dengan estimasi yang sama selama ruang lingkupnya tidak berubah.
+
+
 ### Jalur Tengah, Database Gratis
 
 | Komponen | Estimasi |
@@ -291,6 +307,22 @@ Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan
 | Biaya hosting, domain, dan database | Rp0 selama pemakaian di dalam kuota gratis penyedia |
 | Pendampingan, pemantauan kuota, dan backup berkala, opsional | Rp150.000 sampai Rp300.000 per bulan |
 
+Contoh rincian per modul pada batas atas Jalur Tengah:
+
+| Modul | Sifat | Estimasi |
+| --- | --- | --- |
+| Fondasi database gratis dan akun Public, Siswa, Guru, Admin dengan aturan akses per peran | Inti | Rp1.000.000 |
+| Dashboard, data keluarga, siswa, guru, program, tarif, enrollment, dan generator jadwal | Inti | Rp700.000 |
+| Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Pilihan | Rp700.000 |
+| Plot ulang siswa izin dan aturan honor guru pengganti | Pilihan | Rp300.000 |
+| Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual | Pilihan | Rp500.000 |
+| Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Pilihan | Rp400.000 |
+| Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp400.000 |
+| **Total contoh** |  | **Rp4.000.000** |
+
+Bila modul pilihan dikurangi, total bergerak turun mendekati Rp2.000.000. Misalnya tanpa modul bukti video, total contoh menjadi Rp3.300.000.
+
+
 ### Opsi B, Hosting dan Framework
 
 | Komponen | Estimasi |
@@ -298,6 +330,22 @@ Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan
 | Jasa pembangunan aplikasi framework, akun Public, Siswa, Guru, dan Admin, migrasi data dari Opsi A atau Jalur Tengah, pemasangan di server, pelatihan, dan garansi perbaikan bug | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
 | Domain dan hosting atau VPS tahun pertama, dibayar langsung ke penyedia | Sekitar Rp500.000 sampai Rp2.500.000 per tahun, tergantung hosting bersama atau VPS |
 | Pendampingan, pemantauan, dan perawatan server, opsional | Rp250.000 sampai Rp500.000 per bulan |
+
+Contoh rincian per modul pada batas atas Opsi B:
+
+| Modul | Sifat | Estimasi |
+| --- | --- | --- |
+| Fondasi framework, database, pemasangan server, dan domain | Inti | Rp800.000 |
+| Akun Public, Siswa, Guru, Admin dengan aturan akses per peran | Inti | Rp700.000 |
+| Dashboard, data keluarga, siswa, guru, program, tarif, enrollment, dan generator jadwal | Inti | Rp700.000 |
+| Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Pilihan | Rp600.000 |
+| Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual, plot ulang dan aturan honor guru pengganti | Pilihan | Rp500.000 |
+| Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Pilihan | Rp300.000 |
+| Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp400.000 |
+| **Total contoh** |  | **Rp4.000.000** |
+
+Bila modul pilihan dikurangi, total bergerak turun mendekati Rp2.000.000, di luar biaya domain dan server yang dibayar langsung ke penyedia.
+
 
 Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 untuk tahun pertama pada salah satu penyedia besar, dan VPS pemula sekitar Rp116.900 per bulan pada masa promo. Harga promo dan perpanjangan dapat berubah, jadi angka final mengikuti halaman penyedia saat pembelian. Domain dan server dibeli atas nama usaha sendiri supaya kepemilikannya jelas.
 
