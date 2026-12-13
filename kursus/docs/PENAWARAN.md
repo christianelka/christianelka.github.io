@@ -55,7 +55,7 @@ Sistem berupa satu halaman web yang dibuka dari browser HP dan laptop. Data disi
 
 ### Batasan
 
-- Akses memakai PIN pemilik untuk akses penuh dan PIN prototipe untuk Mode Baca Saja, belum ada akun per orang.
+- **Penting soal akun dan 4 level akses:** Opsi A tidak mempunyai akun per orang. Aksesnya memakai PIN pemilik untuk akses penuh dan PIN prototipe untuk Mode Baca Saja. Empat level Public, Siswa, Guru, dan Admin dengan akun masing-masing **tidak aman dikerjakan di Opsi A versi Google Sheets**, karena PIN bersama tidak bisa membedakan guru satu dengan guru lain, dan siswa tidak bisa dibatasi hanya melihat datanya sendiri secara sungguhan. Bila 4 level dengan akun pribadi adalah kebutuhan utama, pilih Opsi B, atau jalur tengah database gratis pada catatan di bawah.
 - Guru dan orang tua belum bisa masuk dengan akun sendiri.
 - Keamanan bergantung pada PIN, Token Sync, dan akun Google pemilik. PIN 4 digit adalah kunci pintu depan prototipe, bukan pengganti akun dan kata sandi server.
 - Google Sheets bukan database aplikasi, sehingga jumlah data besar dan banyak pengguna bersamaan akan terasa lambat.
@@ -111,7 +111,7 @@ Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian d
 | Kecepatan mulai | Sudah berjalan | 4 sampai 8 minggu |
 | Database | Google Sheets | MySQL atau PostgreSQL |
 | Akses masuk | PIN pemilik dan PIN prototipe baca saja | Akun per pengguna |
-| Hak akses | Pemilik dan admin saja | Pemilik, admin, guru, orang tua |
+| Hak akses | Pemilik dan admin saja, tanpa akun per orang | Public, Siswa, Guru, Admin dengan akun masing-masing |
 | Keamanan | PIN dan Token Sync | Keamanan server dan sesi login |
 | Domain | GitHub Pages | Domain usaha sendiri |
 | Backup | Mengandalkan Google Sheets | Backup terjadwal di server |
@@ -151,6 +151,10 @@ Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 unt
 ### Cara Pembayaran
 
 Pembayaran jasa dilakukan bertahap: 50 persen di awal setelah ruang lingkup disepakati, dan 50 persen sesudah sistem selesai, diuji bersama, dan diserahterimakan. Estimasi di atas belum termasuk pajak bila ada kewajiban pajak yang berlaku.
+
+### Catatan Jalur Tengah Tanpa Biaya Bulanan
+
+Bila keberatan utamanya adalah biaya hosting dan domain bulanan, ada jalur tengah: tampilan web tetap di hosting statis gratis, tetapi database dan akun memakai layanan database gratis seperti Supabase atau Cloudflare. Dengan cara ini akun Public, Siswa, Guru, dan Admin bisa dibuat sungguhan dengan aturan akses per peran, tanpa biaya bulanan selama pemakaian masih di dalam kuota gratis penyedia. Batasannya adalah kuota gratis, misalnya ruang simpan video yang terbatas dan proyek gratis yang bisa berhenti sementara bila lama tidak dipakai, sehingga video bukti les perlu dibatasi ukuran dan masa simpannya. Jalur tengah ini dihitung sebagai pengembangan Opsi B tanpa biaya server bulanan, dan estimasi jasanya mengikuti ruang lingkup Opsi B.
 
 ## 7. Rekomendasi
 
