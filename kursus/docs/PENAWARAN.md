@@ -65,26 +65,41 @@ Sistem berupa satu halaman web yang dibuka dari browser HP dan laptop. Data disi
 
 ### Batasan Fitur Bila Memilih Opsi A
 
-Supaya tidak ada salah paham, berikut batasan fitur yang sering diminta, khusus bila memilih Opsi A:
+| Fitur | Keadaan |
+| --- | --- |
+| Dashboard ringkasan dan piutang | Bisa |
+| Data keluarga, siswa, guru, program, dan tarif | Bisa |
+| Promo program berupa nominal | Bisa |
+| Enrollment dengan pemeriksaan bentrok guru, ruangan, siswa | Bisa |
+| Generator jadwal dan sesi bulanan | Bisa |
+| Absensi oleh admin | Bisa |
+| Absensi oleh guru dari akun sendiri | Tidak aman, PIN bersama |
+| Feedback atau catatan les dari guru | Terbatas, atas nama PIN bersama |
+| Bukti foto atau video tiap sesi | Tidak disarankan, akses per orang tua tidak bisa dibatasi |
+| Kredit paket dan kelas pengganti | Bisa |
+| Plot ulang siswa izin ke hari, guru, dan jam lain | Bisa, dikerjakan admin |
+| Honor guru, guru asal tidak dibayar saat siswa izin, tarif mengikuti guru pengganti | Bisa |
+| Tagihan SPP, pembayaran sebagian, dan piutang | Bisa |
+| WhatsApp tagihan, kwitansi, honor, dan reminder | Bisa manual, admin menekan kirim |
+| Pemasukan dan pengeluaran | Bisa |
+| Trial dan calon siswa | Bisa |
+| Form pendaftaran calon siswa untuk publik | Terbatas, perlindungan sederhana dan cek manual |
+| Halaman pengumuman | Terbatas, penonton dibedakan PIN |
+| Cuti siswa dengan rentang waktu dan reminder | Bisa |
+| Empat level Public, Siswa, Guru, Admin | Tidak aman, hanya PIN per peran |
+| Siswa hanya melihat data dan tagihannya sendiri | Tidak bisa dibatasi sungguhan |
+| Upload foto atau video ke Google Drive | Terbatas, lambat dan akses dijaga manual |
+| Database JSON | Tidak mengubah keamanan |
+| Pembayaran online atau QRIS otomatis | Tidak termasuk |
+| Pengingat WhatsApp otomatis tanpa ditekan | Tidak termasuk |
+| Banyak pengguna memakai bersamaan | Terbatas, Sheets dapat tertimpa dan lambat |
+| Backup data | Mengandalkan Google Sheets |
+| Domain usaha sendiri | Tidak, memakai GitHub Pages |
+| Laporan lanjutan dan ekspor khusus | Terbatas, mengikuti data Sheets |
+| Cabang tambahan | Terbatas |
+| Aplikasi Android atau iOS khusus | Tidak termasuk |
 
-| Fitur yang Diminta | Di Opsi A | Keterangan |
-| --- | --- | --- |
-| Absensi siswa oleh guru | Terbatas | Guru memakai PIN bersama, sehingga tidak tercatat guru mana yang mengabsen. Absensi tetap bisa dicatat admin seperti prototipe saat ini. |
-| Feedback les dari guru | Terbatas | Catatan les bisa ditulis, tetapi atas nama PIN bersama, bukan akun guru pribadi. |
-| Bukti foto atau video tiap sesi | Tidak disarankan | Video harus disimpan di Google Drive pemilik dan tautannya dicatat manual atau semi otomatis. Akses video tidak bisa dibatasi per orang tua secara sungguhan, dan ruang Drive gratis cepat penuh. |
-| Plot ulang siswa izin ke hari, guru, dan jam lain | Bisa | Admin menjadwalkan sesi pengganti dan honor mengikuti guru pengganti. Guru asal tidak dibayar untuk sesi yang izin. |
-| Promo program berupa nominal | Bisa | Promo nominal dengan tanggal berlaku, harga sesudah promo tercatat sebagai snapshot di tagihan. |
-| Honor guru dan reminder tagihan lewat WhatsApp | Bisa, manual | Tombol WhatsApp membuka pesan siap kirim, admin tetap menekan kirim. Pengiriman otomatis tanpa ditekan tidak termasuk Opsi A. |
-| Form pendaftaran calon siswa untuk publik | Terbatas | Formulir publik bisa dibuat dan hasilnya masuk daftar calon siswa, tetapi perlindungannya sederhana karena tidak ada akun dan server. Perlu pemeriksaan manual untuk kiriman palsu atau spam. |
-| Empat level Public, Siswa, Guru, Admin | Tidak aman | Hanya bisa ditiru dengan PIN berbeda per peran. Siswa tidak bisa dibatasi hanya melihat datanya sendiri, dan guru tidak bisa dibedakan satu sama lain. |
-| Cuti siswa dengan rentang waktu dan reminder | Bisa | Tanggal mulai dan selesai cuti dicatat, dashboard mengingatkan admin saat cuti mendekati atau melewati batas. Data siswa diarsipkan, tidak langsung dihapus. |
-| Halaman pengumuman | Terbatas | Pengumuman bisa ditampilkan di sistem, tetapi siapa yang boleh melihatnya hanya dibedakan dengan PIN, bukan akun pribadi. |
-| Upload foto atau video ke Google Drive | Terbatas | Bisa disimpan ke Drive pemilik, tetapi unggahan lewat Apps Script lambat untuk video besar dan pengaturan siapa boleh melihat harus dijaga manual. |
-| Database JSON | Tidak mengubah keamanan | JSON hanya format data. File JSON di tempat publik berbahaya, dan JSON di Drive mempunyai risiko yang sama dengan spreadsheet tanpa kelebihan akun per orang. |
-| Pembayaran online otomatis | Tidak termasuk | Pembayaran dicatat manual sesudah transfer atau QRIS diterima. Otomatisasi pembayaran adalah tambahan opsional dan lebih tepat di Jalur Tengah atau Opsi B. |
-| Banyak admin atau guru memakai bersamaan | Terbatas | Google Sheets bukan database aplikasi, pemakaian bersamaan oleh banyak orang dapat menimbulkan data tertimpa dan terasa lambat. |
-
-Kesimpulannya, Opsi A kuat untuk operasional pemilik dan admin: jadwal, absensi oleh admin, plot ulang, promo, tagihan, honor, cuti, dan pengingat WhatsApp manual. Fitur yang melibatkan akun pribadi guru dan siswa, bukti video tiap sesi, dan pembatasan data per orang adalah wilayah Jalur Tengah atau Opsi B.
+Kesimpulannya, Opsi A kuat untuk operasional pemilik dan admin: dashboard, data siswa dan guru, jadwal, absensi oleh admin, plot ulang, promo nominal, tagihan, honor, cuti berentang, dan pengingat WhatsApp manual. Fitur yang melibatkan akun pribadi guru dan siswa, bukti video tiap sesi, dan pembatasan data per orang adalah wilayah Jalur Tengah atau Opsi B.
 
 ### Cocok Untuk
 
@@ -123,6 +138,44 @@ Dengan fondasi ini, empat level akses bisa dibuat sungguhan:
 - Alamat sistem memakai alamat hosting statis gratis, bukan domain usaha sendiri, kecuali pemilik membeli domain sendiri nanti.
 - Kebijakan kuota gratis adalah keputusan penyedia dan dapat berubah. Bila kuota terlampaui, pilihan berikutnya adalah naik paket penyedia atau pindah ke Opsi B, dan data dapat dipindahkan.
 
+### Batasan Fitur Bila Memilih Jalur Tengah
+
+| Fitur | Keadaan |
+| --- | --- |
+| Dashboard ringkasan dan piutang | Bisa |
+| Data keluarga, siswa, guru, program, dan tarif | Bisa |
+| Promo program berupa nominal | Bisa |
+| Enrollment dengan pemeriksaan bentrok guru, ruangan, siswa | Bisa |
+| Generator jadwal dan sesi bulanan | Bisa |
+| Absensi oleh admin | Bisa |
+| Absensi oleh guru dari akun sendiri | Bisa |
+| Feedback atau catatan les dari guru | Bisa, atas nama guru |
+| Bukti foto atau video tiap sesi | Bisa, dibatasi ukuran dan masa simpan video |
+| Kredit paket dan kelas pengganti | Bisa |
+| Plot ulang siswa izin ke hari, guru, dan jam lain | Bisa |
+| Honor guru, guru asal tidak dibayar saat siswa izin, tarif mengikuti guru pengganti | Bisa |
+| Tagihan SPP, pembayaran sebagian, dan piutang | Bisa |
+| WhatsApp tagihan, kwitansi, honor, dan reminder | Bisa manual, otomatis adalah tambahan opsional |
+| Pemasukan dan pengeluaran | Bisa |
+| Trial dan calon siswa | Bisa |
+| Form pendaftaran calon siswa untuk publik | Bisa, dengan perlindungan formulir publik |
+| Halaman pengumuman | Bisa, penonton dibedakan akun dan peran |
+| Cuti siswa dengan rentang waktu dan reminder | Bisa |
+| Empat level Public, Siswa, Guru, Admin | Bisa, akun masing-masing |
+| Siswa hanya melihat data dan tagihannya sendiri | Bisa |
+| Upload foto atau video ke Google Drive | Bisa sebagai pilihan penyimpanan, atau memakai penyimpanan layanan database |
+| Database JSON | Database aplikasi, data fleksibel dapat berbentuk JSON di dalamnya |
+| Pembayaran online atau QRIS otomatis | Tambahan opsional |
+| Pengingat WhatsApp otomatis tanpa ditekan | Tambahan opsional |
+| Banyak pengguna memakai bersamaan | Bisa, mengikuti kuota gratis |
+| Backup data | Backup berkala terjadwal, otomatis terbatas di paket gratis |
+| Domain usaha sendiri | Tidak, memakai hosting statis gratis, domain dapat dibeli terpisah |
+| Laporan lanjutan dan ekspor khusus | Tambahan opsional |
+| Cabang tambahan | Bisa dikembangkan, mengikuti kuota gratis |
+| Aplikasi Android atau iOS khusus | Tidak termasuk, web dibuka dari browser HP |
+
+Kesimpulannya, Jalur Tengah menutup hampir semua permintaan, termasuk akun empat level, absensi guru, feedback, dan bukti video, tanpa biaya bulanan. Batas utamanya adalah kuota gratis penyedia, terutama ruang simpan video, backup otomatis yang terbatas, dan alamat yang belum memakai domain usaha sendiri.
+
 ### Cocok Untuk
 
 Tempat les yang membutuhkan akun Public, Siswa, Guru, dan Admin serta absensi guru dengan bukti video, tetapi belum ingin memikirkan biaya hosting dan domain bulanan.
@@ -155,6 +208,44 @@ Sistem dibangun ulang sebagai aplikasi web proper memakai framework, misalnya La
 - Waktu pembangunan lebih lama daripada Opsi A.
 - Perlu perawatan berkala, misalnya pembaruan framework dan pemantauan server.
 - Data tidak lagi diedit dari Google Sheets, semua lewat aplikasi.
+
+### Batasan Fitur Bila Memilih Opsi B
+
+| Fitur | Keadaan |
+| --- | --- |
+| Dashboard ringkasan dan piutang | Bisa |
+| Data keluarga, siswa, guru, program, dan tarif | Bisa |
+| Promo program berupa nominal | Bisa |
+| Enrollment dengan pemeriksaan bentrok guru, ruangan, siswa | Bisa |
+| Generator jadwal dan sesi bulanan | Bisa |
+| Absensi oleh admin | Bisa |
+| Absensi oleh guru dari akun sendiri | Bisa |
+| Feedback atau catatan les dari guru | Bisa, atas nama guru |
+| Bukti foto atau video tiap sesi | Bisa, ruang simpan mengikuti server |
+| Kredit paket dan kelas pengganti | Bisa |
+| Plot ulang siswa izin ke hari, guru, dan jam lain | Bisa |
+| Honor guru, guru asal tidak dibayar saat siswa izin, tarif mengikuti guru pengganti | Bisa |
+| Tagihan SPP, pembayaran sebagian, dan piutang | Bisa |
+| WhatsApp tagihan, kwitansi, honor, dan reminder | Bisa manual, otomatis adalah tambahan opsional |
+| Pemasukan dan pengeluaran | Bisa |
+| Trial dan calon siswa | Bisa |
+| Form pendaftaran calon siswa untuk publik | Bisa, dengan perlindungan formulir publik |
+| Halaman pengumuman | Bisa, penonton dibedakan akun dan peran |
+| Cuti siswa dengan rentang waktu dan reminder | Bisa |
+| Empat level Public, Siswa, Guru, Admin | Bisa, akun masing-masing |
+| Siswa hanya melihat data dan tagihannya sendiri | Bisa |
+| Upload foto atau video ke Google Drive | Bisa sebagai pilihan penyimpanan, atau memakai penyimpanan server |
+| Database JSON | Database aplikasi, data fleksibel dapat berbentuk JSON di dalamnya |
+| Pembayaran online atau QRIS otomatis | Tambahan opsional |
+| Pengingat WhatsApp otomatis tanpa ditekan | Tambahan opsional |
+| Banyak pengguna memakai bersamaan | Bisa, mengikuti kemampuan server |
+| Backup data | Backup terjadwal di server |
+| Domain usaha sendiri | Bisa |
+| Laporan lanjutan dan ekspor khusus | Tambahan opsional |
+| Cabang tambahan | Bisa dikembangkan |
+| Aplikasi Android atau iOS khusus | Tidak termasuk, web dibuka dari browser HP |
+
+Kesimpulannya, Opsi B adalah jalur paling lengkap dan paling terkendali, termasuk domain usaha sendiri dan ruang simpan video yang mengikuti server. Batas utamanya bukan fitur, melainkan biaya domain dan server berkala serta kebutuhan perawatan server.
 
 ### Cocok Untuk
 
