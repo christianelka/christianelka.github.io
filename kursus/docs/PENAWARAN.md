@@ -40,6 +40,14 @@ Ketiga jalur memakai rancangan fitur dasar yang sama:
 - Trial dan calon siswa sampai menjadi siswa.
 - Pengaturan kebijakan tempat les dan hari libur.
 
+### Contoh Tampilan Prototipe
+
+Berikut contoh tampilan prototipe dengan data dummy, bukan data siswa asli.
+
+![Contoh halaman Dashboard prototipe dengan data dummy](gambar/contoh-dashboard.jpg)
+
+![Contoh halaman Siswa dan Keluarga prototipe dengan data dummy](gambar/contoh-siswa.jpg)
+
 ## 3. Opsi A, Sistem Saat Ini
 
 ### Cara Kerja
@@ -61,7 +69,7 @@ Sistem berupa satu halaman web yang dibuka dari browser HP dan laptop. Data disi
 - Keamanan bergantung pada PIN, Token Sync, dan akun Google pemilik. PIN 4 digit adalah kunci pintu depan prototipe, bukan pengganti akun dan kata sandi server.
 - Google Sheets bukan database aplikasi, sehingga jumlah data besar dan banyak pengguna bersamaan akan terasa lambat.
 - Riwayat perubahan terbatas, belum ada hak akses berbeda untuk pemilik, admin, guru, dan orang tua.
-- Alamat sistem memakai domain GitHub Pages, bukan domain usaha sendiri.
+- Alamat sistem memakai domain GitHub Pages, bukan domain usaha sendiri. Gambaran alamatnya misalnya doremi.github.io atau doremi-solo.github.io, tergantung ketersediaan nama alamatnya.
 
 ### Batasan Fitur Bila Memilih Opsi A
 
@@ -94,7 +102,7 @@ Sistem berupa satu halaman web yang dibuka dari browser HP dan laptop. Data disi
 | Pengingat WhatsApp otomatis tanpa ditekan | Tidak termasuk |
 | Banyak pengguna memakai bersamaan | Terbatas, Sheets dapat tertimpa dan lambat |
 | Backup data | Mengandalkan Google Sheets |
-| Domain usaha sendiri | Tidak, memakai GitHub Pages |
+| Domain usaha sendiri | Tidak, memakai GitHub Pages, misalnya doremi.github.io atau doremi-solo.github.io tergantung ketersediaan alamat |
 | Laporan lanjutan dan ekspor khusus | Terbatas, mengikuti data Sheets |
 | Cabang tambahan | Terbatas |
 | Aplikasi Android atau iOS khusus | Tidak termasuk |
@@ -107,7 +115,7 @@ Tempat les yang ingin segera rapi tanpa biaya bulanan, jumlah siswa masih puluha
 
 ### Estimasi Waktu
 
-Sistem sudah jadi. Penyesuaian nama tempat, program, tarif, ruangan, dan kebijakan diperkirakan 3 sampai 7 hari kerja setelah data awal diterima.
+Sistem sudah jadi. Penyesuaian nama tempat, program, tarif, ruangan, dan kebijakan diperkirakan 3 sampai 7 hari kerja, dihitung sejak kesepakatan ditandatangani, pembayaran awal atau DP diterima, dan data awal diterima.
 
 ## 4. Jalur Tengah, Database Gratis Tanpa Biaya Bulanan
 
@@ -132,10 +140,10 @@ Dengan fondasi ini, empat level akses bisa dibuat sungguhan:
 
 ### Batasan
 
-- Kuota gratis penyedia ada batasnya, misalnya ruang simpan file dan ukuran database. Video bukti les tiap sesi adalah pemakai ruang terbesar, sehingga video perlu dibatasi durasi dan ukurannya, dan video lama dihapus atau diarsipkan sesudah masa simpan yang disepakati, misalnya 30 sampai 60 hari.
-- Proyek gratis dapat berhenti sementara bila lama tidak ada aktivitas, misalnya selama libur panjang, dan perlu diaktifkan kembali.
+- Kuota gratis penyedia ada batasnya. Sebagai gambaran per Desember 2026, paket gratis Supabase memberi database 500 MB, ruang simpan file 1 GB, transfer data 5 GB per bulan, dan akun sampai 50.000 pengguna aktif per bulan. Database 500 MB sangat cukup untuk data siswa, jadwal, tagihan, dan honor puluhan sampai ratusan siswa. Pemakai ruang terbesar adalah video bukti les: video 1 menit dari HP kira-kira 10 sampai 30 MB, sehingga ruang 1 GB menampung kira-kira 35 sampai 100 video. Karena itu video dibatasi durasi dan ukurannya, dikompres sebelum disimpan, dan video lama dihapus atau diarsipkan sesudah masa simpan yang disepakati, misalnya 30 sampai 60 hari, supaya pemakaian tetap di dalam kuota gratis. Angka kuota adalah kebijakan penyedia dan dapat berubah.
+- Proyek gratis dapat berhenti sementara bila sekitar satu minggu tidak ada aktivitas, misalnya selama libur panjang, dan perlu diaktifkan kembali. Data tidak hilang selama masa berhenti sementara itu.
 - Backup otomatis terbatas pada paket gratis, sehingga backup berkala tetap perlu dijadwalkan.
-- Alamat sistem memakai alamat hosting statis gratis, bukan domain usaha sendiri, kecuali pemilik membeli domain sendiri nanti.
+- Alamat sistem memakai alamat hosting statis gratis, misalnya doremi.github.io atau doremi-solo.github.io tergantung ketersediaan nama alamatnya, bukan domain usaha sendiri, kecuali pemilik membeli domain sendiri nanti.
 - Kebijakan kuota gratis adalah keputusan penyedia dan dapat berubah. Bila kuota terlampaui, pilihan berikutnya adalah naik paket penyedia atau pindah ke Opsi B, dan data dapat dipindahkan.
 
 ### Batasan Fitur Bila Memilih Jalur Tengah
@@ -169,7 +177,7 @@ Dengan fondasi ini, empat level akses bisa dibuat sungguhan:
 | Pengingat WhatsApp otomatis tanpa ditekan | Tambahan opsional |
 | Banyak pengguna memakai bersamaan | Bisa, mengikuti kuota gratis |
 | Backup data | Backup berkala terjadwal, otomatis terbatas di paket gratis |
-| Domain usaha sendiri | Tidak, memakai hosting statis gratis, domain dapat dibeli terpisah |
+| Domain usaha sendiri | Tidak, memakai hosting statis gratis misalnya doremi.github.io, domain dapat dibeli terpisah |
 | Laporan lanjutan dan ekspor khusus | Tambahan opsional |
 | Cabang tambahan | Bisa dikembangkan, mengikuti kuota gratis |
 | Aplikasi Android atau iOS khusus | Tidak termasuk, web dibuka dari browser HP |
@@ -182,7 +190,7 @@ Tempat les yang membutuhkan akun Public, Siswa, Guru, dan Admin serta absensi gu
 
 ### Estimasi Waktu
 
-Pembangunan fondasi database dan akun, pemindahan alur prototipe, pengujian hak akses tiap peran, dan pelatihan pemakaian 1 sesi untuk admin dan guru diperkirakan 3 sampai 6 minggu setelah ruang lingkup final disepakati.
+Pembangunan fondasi database dan akun, pemindahan alur prototipe, pengujian hak akses tiap peran, dan pelatihan pemakaian 1 sesi untuk admin dan guru diperkirakan 3 sampai 6 minggu, dihitung sejak kesepakatan ditandatangani, pembayaran awal atau DP diterima, dan data awal diterima.
 
 ## 5. Opsi B, Hosting dan Framework
 
@@ -253,7 +261,7 @@ Tempat les yang berencana bertumbuh, mempunyai beberapa admin atau guru yang iku
 
 ### Estimasi Waktu
 
-Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian 1 sesi untuk admin dan guru diperkirakan 4 sampai 8 minggu setelah ruang lingkup final disepakati.
+Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian 1 sesi untuk admin dan guru diperkirakan 4 sampai 8 minggu, dihitung sejak kesepakatan ditandatangani, pembayaran awal atau DP diterima, dan data awal diterima.
 
 ## 6. Perbandingan Tiga Jalur
 
@@ -361,7 +369,9 @@ Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 unt
 
 Pembayaran jasa dilakukan bertahap: 50 persen di awal setelah ruang lingkup disepakati, dan 50 persen sesudah sistem selesai, diuji bersama, dan diserahterimakan. Estimasi di atas belum termasuk pajak bila ada kewajiban pajak yang berlaku.
 
-Pelatihan pemakaian dilakukan 1 sesi untuk admin dan guru, sudah termasuk dalam nilai jasa di atas tanpa biaya tambahan, dilengkapi manual book untuk dibaca ulang kapan saja. Garansi perbaikan bug berlaku 6 bulan sejak serah terima untuk kesalahan pada fitur yang disepakati. Permintaan fitur baru di luar ruang lingkup yang disepakati dihitung sebagai pengembangan berikutnya.
+Pelatihan pemakaian dilakukan 1 sesi untuk admin dan guru, sudah termasuk dalam nilai jasa di atas tanpa biaya tambahan, dilengkapi manual book untuk dibaca ulang kapan saja. Garansi perbaikan bug berlaku 6 bulan sejak serah terima untuk kesalahan pada fitur yang disepakati. Permintaan fitur baru di luar ruang lingkup yang disepakati dihitung sebagai pengembangan berikutnya. Revisi tampilan, misalnya nama, warna, logo, dan susunan halaman, termasuk sebanyak 2 kali revisi. Perubahan alur yang jauh dari fitur yang disepakati tidak termasuk revisi dan dihitung sebagai fitur baru dengan estimasi tertulis sebelum dikerjakan.
+
+Bukti foto dan video les dipakai sebagai laporan kepada orang tua siswa yang bersangkutan, dan hanya dibagikan kepada orang tua tersebut.
 
 ## 8. Rekomendasi
 
@@ -379,9 +389,9 @@ Data dari Opsi A dapat dipindahkan ke Jalur Tengah maupun Opsi B, dan data Jalur
 - Daftar instrumen, program, durasi, dan tarif SPP serta paket.
 - Daftar ruangan dan jam operasional.
 - Kebijakan kelas pengganti, jatuh tempo SPP, dan denda keterlambatan.
-- Data awal guru dan siswa bila sudah ada.
-- Untuk Jalur Tengah, akan dibuatkan akun khusus layanan database gratis atas nama usaha, dan data di dalamnya adalah milik usaha.
-- Untuk Opsi B, pilihan nama domain dan akun khusus penyedia hosting atas nama usaha, dan data di dalamnya adalah milik usaha.
+- Data awal guru dan siswa bila sudah ada, cukup dalam bentuk file Excel atau Google Sheets sederhana. Format tabelnya akan diberikan, pemilik tinggal mengisi, dan pengisian awal ke sistem sudah termasuk.
+- Untuk Jalur Tengah, akan dibuatkan akun khusus layanan database gratis atas nama usaha, kata sandi utamanya dipegang admin atau pemilik usaha, dan data di dalamnya adalah milik usaha.
+- Untuk Opsi B, pilihan nama domain dan akun khusus penyedia hosting atas nama usaha, kata sandi utamanya dipegang admin atau pemilik usaha, dan data di dalamnya adalah milik usaha.
 
 ## 10. Yang Belum Termasuk
 
