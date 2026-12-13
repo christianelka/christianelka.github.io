@@ -182,7 +182,7 @@ Tempat les yang membutuhkan akun Public, Siswa, Guru, dan Admin serta absensi gu
 
 ### Estimasi Waktu
 
-Pembangunan fondasi database dan akun, pemindahan alur prototipe, pengujian hak akses tiap peran, dan pelatihan pemakaian diperkirakan 3 sampai 6 minggu setelah ruang lingkup final disepakati.
+Pembangunan fondasi database dan akun, pemindahan alur prototipe, pengujian hak akses tiap peran, dan pelatihan pemakaian 1 sesi untuk admin dan guru diperkirakan 3 sampai 6 minggu setelah ruang lingkup final disepakati.
 
 ## 5. Opsi B, Hosting dan Framework
 
@@ -253,7 +253,7 @@ Tempat les yang berencana bertumbuh, mempunyai beberapa admin atau guru yang iku
 
 ### Estimasi Waktu
 
-Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian diperkirakan 4 sampai 8 minggu setelah ruang lingkup final disepakati.
+Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian 1 sesi untuk admin dan guru diperkirakan 4 sampai 8 minggu setelah ruang lingkup final disepakati.
 
 ## 6. Perbandingan Tiga Jalur
 
@@ -279,7 +279,7 @@ Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan
 
 | Komponen | Estimasi |
 | --- | --- |
-| Jasa penyesuaian sistem, setup Google Sheets dan Apps Script, pengisian data awal, pelatihan pemakaian, dan manual book | Rp1.500.000 sampai Rp2.000.000, sekali bayar, dapat dinegosiasikan |
+| Jasa penyesuaian sistem, setup Google Sheets dan Apps Script, pengisian data awal, pelatihan pemakaian 1 sesi untuk admin dan guru, dan manual book | Rp1.500.000 sampai Rp2.000.000, sekali bayar, dapat dinegosiasikan |
 | Biaya hosting | Rp0, memakai GitHub Pages dan Google Sheets |
 | Pendampingan dan perawatan, opsional | Rp100.000 sampai Rp250.000 per bulan |
 
@@ -293,7 +293,7 @@ Contoh rincian per modul pada batas atas Opsi A:
 | Tagihan SPP, pembayaran sebagian, piutang, WhatsApp tagihan, kwitansi, dan reminder manual | Inti | Rp300.000 |
 | Honor guru, pemasukan, dan pengeluaran | Inti | Rp200.000 |
 | Promo nominal, cuti berentang dan reminder, pengumuman, form pendaftaran calon siswa | Inti | Rp200.000 |
-| Pengisian data awal, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
+| Pengisian data awal, pelatihan pemakaian 1 sesi untuk admin dan guru, manual book, dan garansi perbaikan bug 6 bulan sejak serah terima | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp2.000.000** |
 
 Bila pengerjaan dilakukan bertahap, tahap awal dapat dimulai dari kisaran Rp1.500.000, dan modul berikutnya menyusul dengan estimasi yang sama selama ruang lingkupnya tidak berubah.
@@ -303,7 +303,7 @@ Bila pengerjaan dilakukan bertahap, tahap awal dapat dimulai dari kisaran Rp1.50
 
 | Komponen | Estimasi |
 | --- | --- |
-| Jasa pembangunan fondasi database dan akun Public, Siswa, Guru, dan Admin, absensi guru dengan feedback dan bukti video, plot ulang jadwal, migrasi data dari Opsi A, pelatihan, dan garansi perbaikan bug | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
+| Jasa pembangunan fondasi database dan akun Public, Siswa, Guru, dan Admin, absensi guru dengan feedback dan bukti video, plot ulang jadwal, migrasi data dari Opsi A, pelatihan, dan garansi perbaikan bug 6 bulan sejak serah terima | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
 | Biaya hosting, domain, dan database | Rp0 selama pemakaian di dalam kuota gratis penyedia |
 | Pendampingan, pemantauan kuota, dan backup berkala, opsional | Rp150.000 sampai Rp300.000 per bulan |
 
@@ -317,7 +317,7 @@ Contoh rincian per modul pada batas atas Jalur Tengah:
 | Plot ulang siswa izin dan aturan honor guru pengganti | Inti | Rp300.000 |
 | Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual | Inti | Rp500.000 |
 | Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Inti | Rp400.000 |
-| Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
+| Migrasi data, pelatihan pemakaian 1 sesi untuk admin dan guru, manual book, dan garansi perbaikan bug 6 bulan sejak serah terima | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp4.000.000** |
 
 Bila pengerjaan dilakukan bertahap, tahap awal dapat dimulai dari kisaran Rp2.000.000. Misalnya modul bukti video dikerjakan pada tahap berikutnya, total tahap awal contohnya menjadi Rp3.300.000.
@@ -327,7 +327,7 @@ Bila pengerjaan dilakukan bertahap, tahap awal dapat dimulai dari kisaran Rp2.00
 
 | Komponen | Estimasi |
 | --- | --- |
-| Jasa pembangunan aplikasi framework, akun Public, Siswa, Guru, dan Admin, migrasi data dari Opsi A atau Jalur Tengah, pemasangan di server, pelatihan, dan garansi perbaikan bug | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
+| Jasa pembangunan aplikasi framework, akun Public, Siswa, Guru, dan Admin, migrasi data dari Opsi A atau Jalur Tengah, pemasangan di server, pelatihan, dan garansi perbaikan bug 6 bulan sejak serah terima | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
 | Domain dan hosting atau VPS tahun pertama, dibayar langsung ke penyedia | Sekitar Rp500.000 sampai Rp2.500.000 per tahun, tergantung hosting bersama atau VPS |
 | Pendampingan, pemantauan, dan perawatan server, opsional | Rp250.000 sampai Rp500.000 per bulan |
 
@@ -341,7 +341,7 @@ Contoh rincian per modul pada batas atas Opsi B:
 | Absensi guru, feedback les, dan bukti foto atau video tiap sesi | Inti | Rp600.000 |
 | Tagihan SPP, pembayaran, piutang, honor guru, pemasukan, pengeluaran, WhatsApp manual, plot ulang dan aturan honor guru pengganti | Inti | Rp500.000 |
 | Promo nominal, form pendaftaran publik, pengumuman, cuti berentang dan reminder | Inti | Rp300.000 |
-| Migrasi data, pelatihan pemakaian, manual book, dan garansi perbaikan bug | Termasuk | Rp0 |
+| Migrasi data, pelatihan pemakaian 1 sesi untuk admin dan guru, manual book, dan garansi perbaikan bug 6 bulan sejak serah terima | Termasuk | Rp0 |
 | **Total contoh** |  | **Rp4.000.000** |
 
 Bila pengerjaan dilakukan bertahap, tahap awal dapat dimulai dari kisaran Rp2.000.000, di luar biaya domain dan server yang dibayar langsung ke penyedia.
@@ -361,6 +361,8 @@ Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 unt
 
 Pembayaran jasa dilakukan bertahap: 50 persen di awal setelah ruang lingkup disepakati, dan 50 persen sesudah sistem selesai, diuji bersama, dan diserahterimakan. Estimasi di atas belum termasuk pajak bila ada kewajiban pajak yang berlaku.
 
+Pelatihan pemakaian dilakukan 1 sesi untuk admin dan guru, sudah termasuk dalam nilai jasa di atas tanpa biaya tambahan, dilengkapi manual book untuk dibaca ulang kapan saja. Garansi perbaikan bug berlaku 6 bulan sejak serah terima untuk kesalahan pada fitur yang disepakati. Permintaan fitur baru di luar ruang lingkup yang disepakati dihitung sebagai pengembangan berikutnya.
+
 ## 8. Rekomendasi
 
 Rekomendasi kami mengikuti kebutuhan akunnya:
@@ -378,8 +380,8 @@ Data dari Opsi A dapat dipindahkan ke Jalur Tengah maupun Opsi B, dan data Jalur
 - Daftar ruangan dan jam operasional.
 - Kebijakan kelas pengganti, jatuh tempo SPP, dan denda keterlambatan.
 - Data awal guru dan siswa bila sudah ada.
-- Untuk Jalur Tengah, akun layanan database gratis atas nama usaha.
-- Untuk Opsi B, pilihan nama domain dan akun penyedia hosting atas nama usaha.
+- Untuk Jalur Tengah, akan dibuatkan akun khusus layanan database gratis atas nama usaha, dan data di dalamnya adalah milik usaha.
+- Untuk Opsi B, pilihan nama domain dan akun khusus penyedia hosting atas nama usaha, dan data di dalamnya adalah milik usaha.
 
 ## 10. Yang Belum Termasuk
 
