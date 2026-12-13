@@ -21,7 +21,9 @@ Dokumen ini menawarkan dua jalan untuk memakai sistem tersebut:
 
 ## 2. Fitur yang Sudah Ada pada Prototipe
 
-Kedua opsi memakai rancangan fitur yang sama:
+Yang ada saat ini adalah prototipe untuk membuktikan alur sistem, bukan batas akhir fiturnya. **Opsi A dan Opsi B sama-sama masih bisa dikembangkan fiturnya sesuai permintaan**, misalnya laporan khusus, alur persetujuan, pengingat otomatis, atau modul baru mengikuti cara kerja tempat les. Fitur tambahan dihitung sebagai ruang lingkup baru dan estimasinya disampaikan tertulis sebelum dikerjakan.
+
+Kedua opsi memakai rancangan fitur dasar yang sama:
 
 - Dashboard ringkasan siswa aktif, les hari ini, piutang, pemasukan, pengeluaran, kredit pengganti, dan paket hampir habis.
 - Data keluarga, siswa, status aktif, cuti, dan berhenti, level atau grade, dan jalur ujian.
@@ -116,17 +118,39 @@ Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian d
 | Skala data | Puluhan siswa | Ratusan siswa dan banyak pengguna |
 | Pengembangan lanjutan | Terbatas | Siap pembayaran online dan otomatisasi |
 
-## 6. Gambaran Biaya Pihak Ketiga Opsi B
+## 6. Estimasi Harga
 
-Angka berikut adalah gambaran harga pasar per Desember 2026, bukan janji harga. Harga promo dan perpanjangan dapat berubah, jadi angka final mengikuti halaman penyedia saat pembelian.
+Angka berikut adalah estimasi investasi jasa pengembangan berdasarkan ruang lingkup pada dokumen ini dan kisaran pasar jasa pembuatan sistem web di Indonesia per Desember 2026. Angka final dicantumkan pada kesepakatan tertulis setelah ruang lingkup final disepakati, sebelum pekerjaan dimulai.
 
-- Domain .com sekitar Rp109.900 untuk tahun pertama pada salah satu penyedia besar, perpanjangan mengikuti tarif normal tahun berikutnya.
-- VPS pemula sekitar Rp116.900 per bulan pada masa promo, harga perpanjangan dapat lebih tinggi.
-- Hosting bersama lebih murah daripada VPS, tetapi kendali dan kecepatannya lebih terbatas.
+### Opsi A, Sistem Saat Ini
 
-Biaya domain dan hosting dibayar langsung oleh pemilik usaha ke penyedia, supaya kepemilikan domain dan server tetap atas nama usaha sendiri.
+| Komponen | Estimasi |
+| --- | --- |
+| Jasa penyesuaian sistem, setup Google Sheets dan Apps Script, pengisian data awal, pelatihan pemakaian, dan manual book | Rp3.500.000 sampai Rp5.000.000, sekali bayar |
+| Biaya hosting | Rp0, memakai GitHub Pages dan Google Sheets |
+| Pendampingan dan perawatan, opsional | Rp250.000 sampai Rp500.000 per bulan |
 
-Nilai investasi jasa pengembangan, penyesuaian, migrasi data, dan pelatihan disesuaikan dengan ruang lingkup final yang dipilih, dan dicantumkan pada kesepakatan sebelum pekerjaan dimulai.
+### Opsi B, Hosting dan Framework
+
+| Komponen | Estimasi |
+| --- | --- |
+| Jasa pembangunan aplikasi framework, akun pemilik, admin, guru, dan orang tua, migrasi data dari Opsi A, pemasangan di server, pelatihan, dan garansi perbaikan bug | Rp12.000.000 sampai Rp18.000.000, sekali bayar |
+| Domain dan hosting atau VPS tahun pertama, dibayar langsung ke penyedia | Sekitar Rp1.500.000 sampai Rp2.500.000 per tahun |
+| Pendampingan, pemantauan, dan perawatan server, opsional | Rp500.000 sampai Rp1.000.000 per bulan |
+
+Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 untuk tahun pertama pada salah satu penyedia besar, dan VPS pemula sekitar Rp116.900 per bulan pada masa promo. Harga promo dan perpanjangan dapat berubah, jadi angka final mengikuti halaman penyedia saat pembelian. Domain dan server dibeli atas nama usaha sendiri supaya kepemilikannya jelas.
+
+### Tambahan Opsional
+
+| Tambahan | Estimasi |
+| --- | --- |
+| Pembayaran online melalui payment gateway atau QRIS otomatis | Rp2.500.000 sampai Rp3.500.000 |
+| Pengingat WhatsApp otomatis | Rp2.500.000 sampai Rp5.000.000, belum termasuk biaya layanan WhatsApp |
+| Laporan lanjutan dan ekspor Excel atau PDF khusus | Rp1.500.000 sampai Rp3.000.000 |
+
+### Cara Pembayaran
+
+Pembayaran jasa dilakukan bertahap: 50 persen di awal setelah ruang lingkup disepakati, dan 50 persen sesudah sistem selesai, diuji bersama, dan diserahterimakan. Estimasi di atas belum termasuk pajak bila ada kewajiban pajak yang berlaku.
 
 ## 7. Rekomendasi
 
@@ -155,7 +179,7 @@ Dengan cara ini, biaya besar hanya dikeluarkan setelah kebutuhan terbukti, dan d
 - Pembukuan jurnal akuntansi lengkap.
 - Biaya domain, hosting, dan layanan pihak ketiga lain.
 
-Fitur tersebut dapat ditambahkan sebagai tahap berikutnya, terutama pada Opsi B.
+Fitur tersebut, dan fitur lain sesuai permintaan, dapat ditambahkan sebagai tahap berikutnya pada Opsi A maupun Opsi B, dengan catatan fitur yang butuh akun per pengguna, server, atau otomatisasi penuh lebih tepat dikerjakan pada Opsi B.
 
 ## 10. Penutup
 
