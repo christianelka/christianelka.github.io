@@ -633,8 +633,11 @@ function jadwalSyncOtomatis(){
   timerSync=setTimeout(function(){kirimSync(false)},2000);
 }
 function datasetUntukKirim(){
+  var pengaturanKirim=Object.assign({},DB.pengaturan);
+  delete pengaturanKirim.apps_url;
+  delete pengaturanKirim.token_sync;
   var data={aksi:"sync",token:DB.pengaturan.token_sync||"",perangkat:DB.perangkat,
-    waktu:new Date().toISOString(),pengaturan:DB.pengaturan,tabel:{}};
+    waktu:new Date().toISOString(),pengaturan:pengaturanKirim,tabel:{}};
   TABEL.forEach(function(t){data.tabel[t]=DB[t]});
   return data;
 }
@@ -670,7 +673,8 @@ function ambilDariSheets(){
   var url=DB.pengaturan.apps_url;
   if(!url)return Promise.reject(new Error("URL Web App Apps Script belum diisi."));
   var pemisah=url.indexOf("?")>=0?"&":"?";
-  return fetch(url+pemisah+"aksi=cekSync").then(function(r){return r.json()}).then(function(j){
+  return fetch(url+pemisah+"aksi=cekSync&token="+encodeURIComponent(DB.pengaturan.token_sync||""))
+    .then(function(r){return r.json()}).then(function(j){
     if(!j||!j.ok)throw new Error((j&&j.error)||"Jawaban Apps Script tidak dikenal.");
     return j;
   });
@@ -2553,13 +2557,19 @@ function doGet(e) {
   var aksi = e && e.parameter ? e.parameter.aksi : '';
   var pengaturan = bacaPengaturan_(ss);
   if (aksi === 'cekSync') {
+    if (pengaturan.token_sync &&
+        String(e.parameter.token || '') !== String(pengaturan.token_sync)) {
+      return jsonOut_({ ok: false, error: 'Token sync tidak cocok.' });
+    }
     var tabel = {};
     Object.keys(SKEMA).forEach(function (namaTab) {
       if (namaTab !== 'pengaturan') tabel[namaTab] = bacaTab_(ss, namaTab);
     });
     var pengaturanWeb = {};
     Object.keys(pengaturan).forEach(function (k) {
-      if (k.indexOf('_') !== 0) pengaturanWeb[k] = pengaturan[k];
+      if (k.indexOf('_') !== 0 && k !== 'token_sync' && k !== 'apps_url') {
+        pengaturanWeb[k] = pengaturan[k];
+      }
     });
     return jsonOut_({
       ok: true,
@@ -2629,6 +2639,7 @@ function doPost(e) {
     var barisPengaturan = [];
     var pengaturanWeb = data.pengaturan || {};
     Object.keys(pengaturanWeb).forEach(function (k) {
+      if (k === 'token_sync' || k === 'apps_url') return;
       barisPengaturan.push({ kunci: k, nilai: pengaturanWeb[k] });
     });
     var waktu = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH.mm.ss');
