@@ -220,6 +220,45 @@ ol.langkah li{margin-bottom:6px}
   .penutup,.toast{transition:none}
   .sidebar.terbuka{animation:none}
 }
+
+/* Jadwal: filter Bulanan Mingguan Harian dan grouping Hari Sesi Guru Murid */
+.tab-jadwal{display:flex;gap:8px;flex-wrap:wrap}
+.tab-jadwal button{min-height:44px;padding:9px 18px;border:1px solid var(--garis);border-radius:999px;background:#fff;color:var(--teks);font-weight:600;cursor:pointer}
+.tab-jadwal button.aktif{background:var(--hijau);border-color:var(--hijau);color:#fff}
+.navigasi-jadwal{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.navigasi-jadwal .judul-periode{font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:600;color:var(--hijau-tua);margin-right:auto}
+.grid-minggu{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.kartu-hari{border:1px solid var(--garis);border-radius:var(--radius);background:#fff;padding:14px 12px;text-align:left;cursor:pointer;min-height:118px;width:100%}
+.kartu-hari:hover{border-color:var(--hijau)}
+.kartu-hari.hari-ini{border-color:var(--emas);background:var(--emas-lembut)}
+.kartu-hari.terpilih{border-color:var(--hijau);box-shadow:inset 0 0 0 1px var(--hijau)}
+.kartu-hari .nama-hari{font-size:12.5px;font-weight:700;color:var(--teks-lembut);text-transform:uppercase;letter-spacing:.04em}
+.kartu-hari .tanggal-hari{font-family:Georgia,"Times New Roman",serif;font-size:26px;font-weight:600;color:var(--hijau-tua);line-height:1.2}
+.kartu-hari .jumlah-sesi{font-size:13px;color:var(--teks-lembut);margin-top:6px}
+.kartu-hari .jumlah-sesi strong{color:var(--hijau)}
+.grid-bulan{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.kepala-kalender{font-size:12px;font-weight:700;color:var(--teks-lembut);text-align:center;padding:4px 0}
+.sel-tanggal{border:1px solid var(--garis);border-radius:10px;background:#fff;padding:10px;text-align:left;cursor:pointer;min-height:76px;width:100%}
+.sel-tanggal:hover{border-color:var(--hijau)}
+.sel-tanggal.hari-ini{border-color:var(--emas);background:var(--emas-lembut)}
+.sel-tanggal.terpilih{border-color:var(--hijau);box-shadow:inset 0 0 0 1px var(--hijau)}
+.sel-tanggal .angka-tanggal{font-weight:700;color:var(--hijau-tua)}
+.sel-tanggal .jumlah-sesi{font-size:12px;color:var(--teks-lembut);margin-top:4px}
+.sel-kosong{border:1px dashed var(--garis);border-radius:10px;min-height:76px}
+.grup-sesi{border:1px solid var(--garis);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
+.kepala-grup-sesi{background:var(--hijau-lembut);padding:12px 16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.kepala-grup-sesi .nama-sesi{font-family:Georgia,"Times New Roman",serif;font-size:17px;font-weight:600;color:var(--hijau-tua)}
+.kepala-grup-sesi .jam-sesi{font-size:13px;color:var(--teks-lembut)}
+.grup-guru{padding:12px 16px;border-top:1px solid var(--garis)}
+.grup-guru:first-of-type{border-top:0}
+.nama-guru-grup{font-weight:700;color:var(--hijau-tua);margin-bottom:8px}
+.nama-guru-grup small{font-weight:400;color:var(--teks-lembut)}
+.baris-murid{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;border-top:1px dashed var(--garis)}
+.baris-murid:first-of-type{border-top:0}
+.baris-murid .nama-murid{font-weight:600;min-width:170px}
+.baris-murid .rincian-murid{font-size:13px;color:var(--teks-lembut)}
+.baris-murid .aksi-murid{margin-left:auto}
+@media (max-width:900px){.grid-minggu{grid-template-columns:repeat(2,1fr)}.grid-bulan{gap:5px}.sel-tanggal{min-height:62px;padding:7px}}
 </style>
 </head>
 <body>
@@ -969,7 +1008,7 @@ function renderHalaman(){
 /* ================= Dashboard ================= */
 function sesiHariIni(){
   return DB.sesi.filter(function(s){return s.tanggal===hariIni()&&s.status_sesi!=="Batal"})
-    .sort(function(a,b){return a.jam_mulai.localeCompare(b.jam_mulai)});
+    .sort(function(a,b){return menitDariJam(a.jam_mulai)-menitDariJam(b.jam_mulai)});
 }
 function pesertaDariSesi(sesiId){return DB.sesi_peserta.filter(function(p){return p.sesi_id===sesiId})}
 function halamanDashboard(wadah){
@@ -1593,50 +1632,145 @@ function formEnrollment(id){
 }
 
 /* ================= Jadwal dan Sesi ================= */
-var filterSesi={tanggal:hariIni(),guru:"Semua",status:"Semua"};
+var filterSesi={mode:"Mingguan",tanggal:hariIni(),guru:"Semua",status:"Semua"};
+function sesiPadaTanggal(tanggal){
+  return DB.sesi.filter(function(s){
+    if(s.tanggal!==tanggal||s.status_sesi==="Batal")return false;
+    if(filterSesi.guru!=="Semua"&&(s.guru_aktual_id||s.guru_id)!==filterSesi.guru)return false;
+    if(filterSesi.status!=="Semua"&&!pesertaDariSesi(s.id).some(function(p){return p.status_absensi===filterSesi.status}))return false;
+    return true;
+  }).sort(function(a,b){return menitDariJam(a.jam_mulai)-menitDariJam(b.jam_mulai)});
+}
+function seninDariMinggu(tanggal){
+  var d=parseTgl(tanggal)||new Date();
+  var geser=(d.getDay()+6)%7;
+  return tambahHari(tglISO(d),-geser);
+}
 function halamanSesi(wadah){
   var html=kepalaHalaman("Jadwal dan Sesi","Absensi menggerakkan kredit paket, kredit pengganti, dan honor guru secara otomatis.",
     '<button type="button" class="btn utama-btn" id="btnTambahSesi">Tambah Sesi Manual</button>');
   html+='<section class="filter">'+
+    '<div class="kolom"><label>Tampilan Jadwal</label><div class="tab-jadwal">'+
+    ["Bulanan","Mingguan","Harian"].map(function(m){
+      return '<button type="button" data-mode-jadwal="'+m+'"'+(filterSesi.mode===m?' class="aktif"':"")+">"+m+"</button>"}).join("")+
+    "</div></div>"+
     '<div class="kolom"><label for="filterTanggalSesi">Tanggal</label><input id="filterTanggalSesi" type="date" value="'+esc(filterSesi.tanggal)+'"></div>'+
     '<div class="kolom"><label for="filterGuruSesi">Guru</label><select id="filterGuruSesi">'+
     '<option value="Semua"'+(filterSesi.guru==="Semua"?" selected":"")+">Semua Guru</option>"+
     DB.guru.map(function(g){return '<option value="'+g.id+'"'+(filterSesi.guru===g.id?" selected":"")+">"+esc(g.nama)+"</option>"}).join("")+
     "</select></div>"+
     '<div class="kolom"><label for="filterStatusSesi">Status Absensi</label><select id="filterStatusSesi">'+
-    ["Semua","Belum Diabsen","Hadir","Terlambat","Izin","Sakit","Alpa","Batal Guru","Batal Libur"].map(function(s){
-      return '<option'+(filterSesi.status===s?" selected":"")+">"+s+"</option>"}).join("")+
+    ["Semua","Belum Diabsen","Hadir","Terlambat","Izin","Sakit","Alpa","Batal Guru","Batal Libur"].map(function(st){
+      return '<option'+(filterSesi.status===st?" selected":"")+">"+st+"</option>"}).join("")+
     "</select></div></section>";
-  var daftar=DB.sesi.filter(function(s){
-    if(s.tanggal!==filterSesi.tanggal||s.status_sesi==="Batal")return false;
-    if(filterSesi.guru!=="Semua"&&(s.guru_aktual_id||s.guru_id)!==filterSesi.guru)return false;
-    if(filterSesi.status!=="Semua"&&!pesertaDariSesi(s.id).some(function(p){return p.status_absensi===filterSesi.status}))return false;
-    return true;
-  }).sort(function(a,b){return a.jam_mulai.localeCompare(b.jam_mulai)});
-  html+='<section class="kartu"><h2>Sesi '+fmtTglPanjang(filterSesi.tanggal)+"</h2>";
-  if(daftar.length===0)html+='<div class="kosong">Tidak ada sesi pada tanggal dan filter ini.</div>';
-  else{
-    html+='<div class="bungkus-tabel"><table class="data"><thead><tr><th>Jam</th><th>Siswa</th><th>Jenis</th><th>Guru</th><th>Ruangan</th><th>Status</th><th>Catatan Les</th><th>Aksi</th></tr></thead><tbody>';
-    daftar.forEach(function(s){
-      pesertaDariSesi(s.id).forEach(function(p){
-        html+="<tr><td class=\"angka\"><strong>"+esc(s.jam_mulai)+"</strong><br><small>sampai "+esc(s.jam_selesai)+"</small></td>"+
-          "<td><strong>"+esc(namaSiswa(p.siswa_id))+"</strong><br><small>"+esc(s.id)+"</small></td>"+
-          "<td>"+esc(s.jenis)+"</td>"+
-          "<td>"+esc(namaGuru(s.guru_aktual_id||s.guru_id))+
-          (s.guru_aktual_id&&s.guru_aktual_id!==s.guru_id?"<br><small>Pengganti "+esc(namaGuru(s.guru_id))+"</small>":"")+"</td>"+
-          "<td>"+esc(s.ruangan)+"</td><td>"+lencanaStatus(p.status_absensi)+
-          (p.dampak_kredit?"<br><small>"+esc(p.dampak_kredit)+"</small>":"")+"</td>"+
-          "<td>"+esc(p.catatan_les||"-")+(p.materi_terakhir?"<br><small>Materi: "+esc(p.materi_terakhir)+"</small>":"")+"</td>"+
-          '<td><div class="baris-aksi"><button type="button" class="btn kecil utama-btn" data-absensi="'+s.id+'">Absensi</button></div></td></tr>';
+
+  if(filterSesi.mode==="Mingguan"){
+    var senin=seninDariMinggu(filterSesi.tanggal);
+    html+='<section class="kartu"><div class="navigasi-jadwal">'+
+      '<div class="judul-periode">Minggu '+fmtTgl(senin)+" sampai "+fmtTgl(tambahHari(senin,6))+"</div>"+
+      '<button type="button" class="btn kecil" id="jadwalSebelumnya">Minggu Sebelumnya</button>'+
+      '<button type="button" class="btn kecil" id="jadwalHariIni">Hari Ini</button>'+
+      '<button type="button" class="btn kecil" id="jadwalBerikutnya">Minggu Berikutnya</button></div>'+
+      '<div class="subjudul">Klik satu hari untuk melihat detail jadwal hari tersebut.</div>'+
+      '<div class="grid-minggu">';
+    for(var i=0;i<7;i++){
+      var tgl=tambahHari(senin,i),d=parseTgl(tgl),jumlah=sesiPadaTanggal(tgl).length;
+      html+='<button type="button" class="kartu-hari'+(tgl===hariIni()?" hari-ini":"")+(tgl===filterSesi.tanggal?" terpilih":"")+
+        '" data-tanggal-jadwal="'+tgl+'">'+
+        '<div class="nama-hari">'+NAMA_HARI[d.getDay()]+"</div>"+
+        '<div class="tanggal-hari">'+d.getDate()+"</div>"+
+        '<div class="jumlah-sesi">'+(jumlah?"<strong>"+jumlah+" Sesi</strong>":"Tidak ada sesi")+"</div></button>";
+    }
+    html+="</div></section>";
+  }else if(filterSesi.mode==="Bulanan"){
+    var periode=periodeDari(filterSesi.tanggal);
+    var awalBulan=parseTgl(periode+"-01");
+    var jumlahHari=new Date(awalBulan.getFullYear(),awalBulan.getMonth()+1,0).getDate();
+    var kosongAwal=(awalBulan.getDay()+6)%7;
+    html+='<section class="kartu"><div class="navigasi-jadwal">'+
+      '<div class="judul-periode">'+labelPeriode(periode)+"</div>"+
+      '<button type="button" class="btn kecil" id="jadwalSebelumnya">Bulan Sebelumnya</button>'+
+      '<button type="button" class="btn kecil" id="jadwalHariIni">Hari Ini</button>'+
+      '<button type="button" class="btn kecil" id="jadwalBerikutnya">Bulan Berikutnya</button></div>'+
+      '<div class="subjudul">Klik satu tanggal untuk melihat detail jadwal hari tersebut.</div>'+
+      '<div class="grid-bulan">'+
+      ["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"].map(function(h){
+        return '<div class="kepala-kalender">'+h+"</div>"}).join("");
+    for(var k=0;k<kosongAwal;k++)html+='<div class="sel-kosong"></div>';
+    for(var t=1;t<=jumlahHari;t++){
+      var tglB=periode+"-"+pad2(t),jumlahB=sesiPadaTanggal(tglB).length;
+      html+='<button type="button" class="sel-tanggal'+(tglB===hariIni()?" hari-ini":"")+(tglB===filterSesi.tanggal?" terpilih":"")+
+        '" data-tanggal-jadwal="'+tglB+'">'+
+        '<div class="angka-tanggal">'+t+"</div>"+
+        '<div class="jumlah-sesi">'+(jumlahB?jumlahB+" Sesi":"")+"</div></button>";
+    }
+    html+="</div></section>";
+  }else{
+    var daftar=sesiPadaTanggal(filterSesi.tanggal);
+    html+='<section class="kartu"><div class="navigasi-jadwal">'+
+      '<div class="judul-periode">'+fmtTglPanjang(filterSesi.tanggal)+"</div>"+
+      '<button type="button" class="btn kecil" id="jadwalSebelumnya">Hari Sebelumnya</button>'+
+      '<button type="button" class="btn kecil" id="jadwalHariIni">Hari Ini</button>'+
+      '<button type="button" class="btn kecil" id="jadwalBerikutnya">Hari Berikutnya</button></div>';
+    if(daftar.length===0)html+='<div class="kosong">Tidak ada sesi pada tanggal dan filter ini.</div>';
+    else{
+      /* Grouping: Hari > Sesi X (jam mulai) > Nama Guru > List Murid */
+      var grupJam=[],petaJam={};
+      daftar.forEach(function(s){
+        var kunci=jamDariMenit(menitDariJam(s.jam_mulai));
+        if(!petaJam[kunci]){petaJam[kunci]={jam:kunci,sesi:[]};grupJam.push(petaJam[kunci])}
+        petaJam[kunci].sesi.push(s);
       });
-    });
-    html+="</tbody></table></div>";
+      grupJam.forEach(function(grup,idx){
+        var jamSelesai=grup.sesi.map(function(s){return jamDariMenit(menitDariJam(s.jam_selesai))}).sort().pop();
+        html+='<div class="grup-sesi"><div class="kepala-grup-sesi">'+
+          '<span class="nama-sesi">Sesi '+(idx+1)+'</span>'+
+          '<span class="jam-sesi">Jam '+esc(grup.jam)+" sampai "+esc(jamSelesai)+" · "+grup.sesi.length+" kelas</span></div>";
+        var grupGuru=[],petaGuru={};
+        grup.sesi.forEach(function(s){
+          var guruId=s.guru_aktual_id||s.guru_id;
+          if(!petaGuru[guruId]){petaGuru[guruId]={guruId:guruId,sesi:[]};grupGuru.push(petaGuru[guruId])}
+          petaGuru[guruId].sesi.push(s);
+        });
+        grupGuru.forEach(function(gg){
+          var guru=cari("guru",gg.guruId);
+          html+='<div class="grup-guru"><div class="nama-guru-grup">'+esc(namaGuru(gg.guruId))+
+            (guru&&guru.instrumen?" <small>"+esc(guru.instrumen)+"</small>":"")+"</div>";
+          gg.sesi.forEach(function(s){
+            pesertaDariSesi(s.id).forEach(function(p){
+              html+='<div class="baris-murid"><span class="nama-murid">'+esc(namaSiswa(p.siswa_id))+"</span>"+
+                '<span class="rincian-murid">'+esc(s.jenis)+" · "+esc(s.ruangan)+" · "+esc(s.id)+"</span>"+
+                lencanaStatus(p.status_absensi)+
+                (p.dampak_kredit?'<span class="rincian-murid">'+esc(p.dampak_kredit)+"</span>":"")+
+                (p.catatan_les?'<span class="rincian-murid">Catatan: '+esc(p.catatan_les)+"</span>":"")+
+                (p.materi_terakhir?'<span class="rincian-murid">Materi: '+esc(p.materi_terakhir)+"</span>":"")+
+                '<span class="aksi-murid"><button type="button" class="btn kecil utama-btn" data-absensi="'+s.id+'">Absensi</button></span></div>';
+            });
+          });
+          html+="</div>";
+        });
+        html+="</div>";
+      });
+    }
+    html+="</section>";
   }
-  html+="</section>";
   wadah.innerHTML=html;
+  $$("[data-mode-jadwal]",wadah).forEach(function(b){b.addEventListener("click",function(){
+    filterSesi.mode=b.getAttribute("data-mode-jadwal");renderHalaman()})});
+  $$("[data-tanggal-jadwal]",wadah).forEach(function(b){b.addEventListener("click",function(){
+    filterSesi.tanggal=b.getAttribute("data-tanggal-jadwal");filterSesi.mode="Harian";renderHalaman()})});
   $("#filterTanggalSesi").addEventListener("change",function(e){filterSesi.tanggal=e.target.value||hariIni();renderHalaman()});
   $("#filterGuruSesi").addEventListener("change",function(e){filterSesi.guru=e.target.value;renderHalaman()});
   $("#filterStatusSesi").addEventListener("change",function(e){filterSesi.status=e.target.value;renderHalaman()});
+  $("#jadwalSebelumnya").addEventListener("click",function(){
+    if(filterSesi.mode==="Bulanan")filterSesi.tanggal=periodeGeser(periodeDari(filterSesi.tanggal),-1)+"-01";
+    else filterSesi.tanggal=tambahHari(filterSesi.tanggal,filterSesi.mode==="Mingguan"?-7:-1);
+    renderHalaman()});
+  $("#jadwalBerikutnya").addEventListener("click",function(){
+    if(filterSesi.mode==="Bulanan")filterSesi.tanggal=periodeGeser(periodeDari(filterSesi.tanggal),1)+"-01";
+    else filterSesi.tanggal=tambahHari(filterSesi.tanggal,filterSesi.mode==="Mingguan"?7:1);
+    renderHalaman()});
+  $("#jadwalHariIni").addEventListener("click",function(){filterSesi.tanggal=hariIni();renderHalaman()});
   $("#btnTambahSesi").addEventListener("click",formSesiManual);
   $$("[data-absensi]",wadah).forEach(function(b){b.addEventListener("click",function(){bukaAbsensi(b.getAttribute("data-absensi"))})});
 }
