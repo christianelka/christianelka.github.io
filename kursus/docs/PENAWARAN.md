@@ -120,23 +120,23 @@ Pembangunan aplikasi, pemindahan data awal, pengujian, dan pelatihan pemakaian d
 
 ## 6. Estimasi Harga
 
-Angka berikut adalah estimasi investasi jasa pengembangan berdasarkan ruang lingkup pada dokumen ini dan kisaran pasar jasa pembuatan sistem web di Indonesia per Desember 2026. Angka final dicantumkan pada kesepakatan tertulis setelah ruang lingkup final disepakati, sebelum pekerjaan dimulai.
+Angka berikut adalah estimasi investasi jasa pengembangan yang dibuat ringan dan dapat dinegosiasikan mengikuti ruang lingkup final. Angka final dicantumkan pada kesepakatan tertulis setelah ruang lingkup final disepakati, sebelum pekerjaan dimulai.
 
 ### Opsi A, Sistem Saat Ini
 
 | Komponen | Estimasi |
 | --- | --- |
-| Jasa penyesuaian sistem, setup Google Sheets dan Apps Script, pengisian data awal, pelatihan pemakaian, dan manual book | Rp3.500.000 sampai Rp5.000.000, sekali bayar |
+| Jasa penyesuaian sistem, setup Google Sheets dan Apps Script, pengisian data awal, pelatihan pemakaian, dan manual book | Rp1.500.000 sampai Rp2.000.000, sekali bayar, dapat dinegosiasikan |
 | Biaya hosting | Rp0, memakai GitHub Pages dan Google Sheets |
-| Pendampingan dan perawatan, opsional | Rp250.000 sampai Rp500.000 per bulan |
+| Pendampingan dan perawatan, opsional | Rp100.000 sampai Rp250.000 per bulan |
 
 ### Opsi B, Hosting dan Framework
 
 | Komponen | Estimasi |
 | --- | --- |
-| Jasa pembangunan aplikasi framework, akun pemilik, admin, guru, dan orang tua, migrasi data dari Opsi A, pemasangan di server, pelatihan, dan garansi perbaikan bug | Rp12.000.000 sampai Rp18.000.000, sekali bayar |
-| Domain dan hosting atau VPS tahun pertama, dibayar langsung ke penyedia | Sekitar Rp1.500.000 sampai Rp2.500.000 per tahun |
-| Pendampingan, pemantauan, dan perawatan server, opsional | Rp500.000 sampai Rp1.000.000 per bulan |
+| Jasa pembangunan aplikasi framework, akun pemilik, admin, guru, dan orang tua, migrasi data dari Opsi A, pemasangan di server, pelatihan, dan garansi perbaikan bug | Rp2.000.000 sampai Rp4.000.000, sekali bayar, dapat dinegosiasikan |
+| Domain dan hosting atau VPS tahun pertama, dibayar langsung ke penyedia | Sekitar Rp500.000 sampai Rp2.500.000 per tahun, tergantung hosting bersama atau VPS |
+| Pendampingan, pemantauan, dan perawatan server, opsional | Rp250.000 sampai Rp500.000 per bulan |
 
 Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 untuk tahun pertama pada salah satu penyedia besar, dan VPS pemula sekitar Rp116.900 per bulan pada masa promo. Harga promo dan perpanjangan dapat berubah, jadi angka final mengikuti halaman penyedia saat pembelian. Domain dan server dibeli atas nama usaha sendiri supaya kepemilikannya jelas.
 
@@ -144,9 +144,9 @@ Gambaran harga pihak ketiga per Desember 2026: domain .com sekitar Rp109.900 unt
 
 | Tambahan | Estimasi |
 | --- | --- |
-| Pembayaran online melalui payment gateway atau QRIS otomatis | Rp2.500.000 sampai Rp3.500.000 |
-| Pengingat WhatsApp otomatis | Rp2.500.000 sampai Rp5.000.000, belum termasuk biaya layanan WhatsApp |
-| Laporan lanjutan dan ekspor Excel atau PDF khusus | Rp1.500.000 sampai Rp3.000.000 |
+| Pembayaran online melalui payment gateway atau QRIS otomatis | Rp1.000.000 sampai Rp1.500.000 |
+| Pengingat WhatsApp otomatis | Rp1.000.000 sampai Rp2.000.000, belum termasuk biaya layanan WhatsApp |
+| Laporan lanjutan dan ekspor Excel atau PDF khusus | Rp500.000 sampai Rp1.000.000 |
 
 ### Cara Pembayaran
 
