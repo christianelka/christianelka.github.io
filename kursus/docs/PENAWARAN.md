@@ -63,6 +63,29 @@ Sistem berupa satu halaman web yang dibuka dari browser HP dan laptop. Data disi
 - Riwayat perubahan terbatas, belum ada hak akses berbeda untuk pemilik, admin, guru, dan orang tua.
 - Alamat sistem memakai domain GitHub Pages, bukan domain usaha sendiri.
 
+### Batasan Fitur Bila Memilih Opsi A
+
+Supaya tidak ada salah paham, berikut batasan fitur yang sering diminta, khusus bila memilih Opsi A:
+
+| Fitur yang Diminta | Di Opsi A | Keterangan |
+| --- | --- | --- |
+| Absensi siswa oleh guru | Terbatas | Guru memakai PIN bersama, sehingga tidak tercatat guru mana yang mengabsen. Absensi tetap bisa dicatat admin seperti prototipe saat ini. |
+| Feedback les dari guru | Terbatas | Catatan les bisa ditulis, tetapi atas nama PIN bersama, bukan akun guru pribadi. |
+| Bukti foto atau video tiap sesi | Tidak disarankan | Video harus disimpan di Google Drive pemilik dan tautannya dicatat manual atau semi otomatis. Akses video tidak bisa dibatasi per orang tua secara sungguhan, dan ruang Drive gratis cepat penuh. |
+| Plot ulang siswa izin ke hari, guru, dan jam lain | Bisa | Admin menjadwalkan sesi pengganti dan honor mengikuti guru pengganti. Guru asal tidak dibayar untuk sesi yang izin. |
+| Promo program berupa nominal | Bisa | Promo nominal dengan tanggal berlaku, harga sesudah promo tercatat sebagai snapshot di tagihan. |
+| Honor guru dan reminder tagihan lewat WhatsApp | Bisa, manual | Tombol WhatsApp membuka pesan siap kirim, admin tetap menekan kirim. Pengiriman otomatis tanpa ditekan tidak termasuk Opsi A. |
+| Form pendaftaran calon siswa untuk publik | Terbatas | Formulir publik bisa dibuat dan hasilnya masuk daftar calon siswa, tetapi perlindungannya sederhana karena tidak ada akun dan server. Perlu pemeriksaan manual untuk kiriman palsu atau spam. |
+| Empat level Public, Siswa, Guru, Admin | Tidak aman | Hanya bisa ditiru dengan PIN berbeda per peran. Siswa tidak bisa dibatasi hanya melihat datanya sendiri, dan guru tidak bisa dibedakan satu sama lain. |
+| Cuti siswa dengan rentang waktu dan reminder | Bisa | Tanggal mulai dan selesai cuti dicatat, dashboard mengingatkan admin saat cuti mendekati atau melewati batas. Data siswa diarsipkan, tidak langsung dihapus. |
+| Halaman pengumuman | Terbatas | Pengumuman bisa ditampilkan di sistem, tetapi siapa yang boleh melihatnya hanya dibedakan dengan PIN, bukan akun pribadi. |
+| Upload foto atau video ke Google Drive | Terbatas | Bisa disimpan ke Drive pemilik, tetapi unggahan lewat Apps Script lambat untuk video besar dan pengaturan siapa boleh melihat harus dijaga manual. |
+| Database JSON | Tidak mengubah keamanan | JSON hanya format data. File JSON di tempat publik berbahaya, dan JSON di Drive mempunyai risiko yang sama dengan spreadsheet tanpa kelebihan akun per orang. |
+| Pembayaran online otomatis | Tidak termasuk | Pembayaran dicatat manual sesudah transfer atau QRIS diterima. Otomatisasi pembayaran adalah tambahan opsional dan lebih tepat di Jalur Tengah atau Opsi B. |
+| Banyak admin atau guru memakai bersamaan | Terbatas | Google Sheets bukan database aplikasi, pemakaian bersamaan oleh banyak orang dapat menimbulkan data tertimpa dan terasa lambat. |
+
+Kesimpulannya, Opsi A kuat untuk operasional pemilik dan admin: jadwal, absensi oleh admin, plot ulang, promo, tagihan, honor, cuti, dan pengingat WhatsApp manual. Fitur yang melibatkan akun pribadi guru dan siswa, bukti video tiap sesi, dan pembatasan data per orang adalah wilayah Jalur Tengah atau Opsi B.
+
 ### Cocok Untuk
 
 Tempat les yang ingin segera rapi tanpa biaya bulanan, jumlah siswa masih puluhan, dan yang mengoperasikan sistem hanya pemilik atau satu admin tepercaya.
