@@ -46,6 +46,8 @@ Berikut contoh tampilan prototipe dengan data dummy, bukan data siswa asli.
 
 ![Contoh halaman Dashboard prototipe dengan data dummy](gambar/contoh-dashboard.jpg)
 
+![Contoh halaman Jadwal dan Sesi prototipe dengan data dummy](gambar/contoh-jadwal.jpg)
+
 ![Contoh halaman Siswa dan Keluarga prototipe dengan data dummy](gambar/contoh-siswa.jpg)
 
 ## 3. Opsi A, Sistem Saat Ini
