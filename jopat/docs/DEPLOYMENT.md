@@ -41,9 +41,9 @@ File sudah dibuat pada 8 Desember 2026. Bila perlu membuat ulang, ikuti langkah 
 9. Kembali ke web JPT Garage, buka Pengaturan, tempel URL itu di kolom URL Web App Google Apps Script, klik Simpan URL, lalu klik Tes Koneksi.
 10. Bila berhasil, badge berubah menjadi Terhubung ke Sheets.
 
-Catatan: kode Apps Script versi 4-WIB sudah ter-deploy dan berfungsi di URL `https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec`. Deployment dengan ID `AKfycbwrmh...` rusak dan jangan dipakai. Bila kode Apps Script di Pengaturan diperbarui lagi, tempel ulang seluruh kode dan deploy ulang. Bila memakai Manage deployments lalu Edit lalu New version, URL tetap sama. Bila memakai New deployment, URL berubah dan harus ditempel ulang di Pengaturan.
+Catatan: kode Apps Script versi 4-WIB sudah ter-deploy dan berfungsi di URL `https://script.google.com/macros/s/AKfycbw7QBErAnI2xvHXwhZcdQMKp18_mdECDJiNWdbsPXWzdmFJlguWmZnsBo6_1U04DdfZ/exec` (deployment di akun asli sejak 17 Desember 2026). Deployment dengan ID `AKfycbwrmh...` rusak dan jangan dipakai. Bila kode Apps Script di Pengaturan diperbarui lagi, tempel ulang seluruh kode dan deploy ulang. Bila memakai Manage deployments lalu Edit lalu New version, URL tetap sama. Bila memakai New deployment, URL berubah dan harus ditempel ulang di Pengaturan.
 
-Catatan: sejak 9 Desember 2026 kode web tidak lagi membawa URL bawaan. Perangkat baru mulai tanpa URL (mode lokal) dan harus menempel URL sekali di Pengaturan sebelum Sync jalan. Perangkat yang sudah menyimpan URL tidak terpengaruh. Keputusan mempertahankan keadaan ini atau mengembalikan URL bawaan masih menunggu pemilik.
+Catatan: sejak 17 Desember 2026 kode web membawa URL deployment akun asli sebagai URL bawaan, jadi perangkat baru langsung terhubung tanpa menempel URL. Perangkat yang sudah menyimpan URL lama harus mengganti URL sekali di Pengaturan ke URL di atas, lalu Tes Koneksi. File Sheets dan deployment lama dipertahankan sebagai cadangan dan lingkungan tes.
 
 ## 4. Sync Pertama dan Cara Kerja Sekarang
 

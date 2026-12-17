@@ -35,7 +35,7 @@ GitHub Pages hanya menampilkan web. Apps Script adalah perantara yang membaca da
 ### 2. Google Apps Script
 
 - Kode ada di halaman Pengaturan prototipe dan bisa disalin dari sana. Kode ini ditempel di Extensions, Apps Script, di dalam file Sheets.
-- Kode versi 4-WIB sudah ter-deploy dan berfungsi. URL Web App yang berfungsi saat ini: `https://script.google.com/macros/s/AKfycby7Y5lPUc-s3h7v97q4ZkN0WsgZ4fT2x3ad-f7NDj_v_TnrNj29juZw4-goH6C0LfA/exec`
+- Kode versi 4-WIB sudah ter-deploy dan berfungsi. URL Web App yang berfungsi saat ini: `https://script.google.com/macros/s/AKfycbw7QBErAnI2xvHXwhZcdQMKp18_mdECDJiNWdbsPXWzdmFJlguWmZnsBo6_1U04DdfZ/exec` (deployment di akun asli sejak 17 Desember 2026; deployment dan file Sheets lama dipertahankan sebagai cadangan dan lingkungan tes)
 - Deployment lain dengan ID `AKfycbwrmh...` rusak dan jangan dipakai. Deployment itu mengembalikan halaman Error `Identifier 'HEADERS' has already been declared`, karena kode ditempel dua kali di project itu. Deployment yang berfungsi adalah yang URL-nya di atas.
 - Fungsi yang ada di kode versi 4-WIB:
   - `setupSheets()`: membuat 12 tab dan judul kolom otomatis. Dijalankan sekali.
@@ -173,9 +173,9 @@ Jurnal diturunkan dari transaksi oleh `jurnalOtomatis()` dan dari jurnal manual.
 - Satu-satunya pengecualian penutup adalah mode lokal tanpa URL (tombol Lanjutkan Tanpa Sync). Pengecualian ini masih menunggu konfirmasi pemilik.
 - Versi script yang diharapkan adalah `4-WIB` (`EXPECTED_SCRIPT_VERSION`); jawaban cekSync dengan versi lain memicu diagnosis versi lama.
 
-### URL Apps Script Bawaan Kosong
+### URL Apps Script Bawaan
 
-- Sejak commit `8f75cd9`, `DEFAULT_APPS_URL` di kode dikosongkan (perubahan di luar cakupan perbaikan harga beli, atas tuntutan audit keamanan builder). Perangkat yang sudah pernah menyimpan URL tidak terpengaruh; perangkat BARU mulai tanpa URL (mode lokal) dan harus menempel URL sekali di Pengaturan sebelum Sync jalan. Semua jalur Sync menjaga URL kosong dengan aman. Keputusan mempertahankan pengosongan ini atau mengembalikan URL bawaan masih menunggu pemilik. URL lama tetap ada di riwayat git, jadi keamanan penuh butuh deploy ulang Apps Script dengan URL baru bila pemilik mau.
+- `DEFAULT_APPS_URL` di kode sempat dikosongkan pada commit `8f75cd9` (perubahan di luar cakupan perbaikan harga beli, atas tuntutan audit keamanan builder), lalu dikembalikan atas keputusan pemilik pada 9 Desember 2026 (commit `2842360`). Pada 17 Desember 2026 Sheets dipindahkan ke akun asli, datanya dikosongkan sampai fresh (transaksi, barang, dan mekanik kosong; jasa baku 14 dan bagan akun 16 standar tetap), dan URL bawaan diganti ke deployment akun asli (commit `3d03418`). Perangkat baru langsung terhubung tanpa menempel URL; perangkat yang sudah menyimpan URL lama harus mengganti URL sekali di Pengaturan. URL ini tertulis di kode halaman publik atas keputusan pemilik yang sudah terinformasi risikonya. PERINGATAN PEMELIHARAAN: export artifact selalu mengembalikan `DEFAULT_APPS_URL` menjadi kosong, jadi terapkan ulang satu baris ini di file repo sesudah edit artifact apa pun, sebelum commit.
 
 ## Batasan Arsitektur
 
