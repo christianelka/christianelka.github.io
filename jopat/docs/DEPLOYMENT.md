@@ -43,7 +43,7 @@ File sudah dibuat pada 8 Desember 2026. Bila perlu membuat ulang, ikuti langkah 
 
 Catatan: kode Apps Script versi 4-WIB sudah ter-deploy dan berfungsi di URL `https://script.google.com/macros/s/AKfycbw7QBErAnI2xvHXwhZcdQMKp18_mdECDJiNWdbsPXWzdmFJlguWmZnsBo6_1U04DdfZ/exec` (deployment di akun asli sejak 17 Desember 2026). Deployment dengan ID `AKfycbwrmh...` rusak dan jangan dipakai. Bila kode Apps Script di Pengaturan diperbarui lagi, tempel ulang seluruh kode dan deploy ulang. Bila memakai Manage deployments lalu Edit lalu New version, URL tetap sama. Bila memakai New deployment, URL berubah dan harus ditempel ulang di Pengaturan.
 
-Catatan: sejak 17 Desember 2026 kode web membawa URL deployment akun asli sebagai URL bawaan, jadi perangkat baru langsung terhubung tanpa menempel URL. Perangkat yang sudah menyimpan URL lama harus mengganti URL sekali di Pengaturan ke URL di atas, lalu Tes Koneksi. File Sheets dan deployment lama dipertahankan sebagai cadangan dan lingkungan tes.
+Catatan: sejak 17 Desember 2026 kode web membawa URL deployment akun asli sebagai URL bawaan, jadi perangkat baru langsung terhubung tanpa menempel URL. Perangkat yang masih menyimpan URL lama tidak perlu mengganti URL manual: sesudah login muncul pemberitahuan Pindah ke Akun Asli, ketuk Pindah Sekarang sekali, URL berganti dan data perangkat dikosongkan fresh. Memilih Nanti Saja menunda pindah dan pemberitahuan muncul lagi pada login berikutnya. File Sheets dan deployment lama dipertahankan sebagai cadangan dan lingkungan tes.
 
 ## 4. Sync Pertama dan Cara Kerja Sekarang
 
