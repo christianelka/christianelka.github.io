@@ -5837,14 +5837,28 @@ function maybeAutoPull(){
    keperluan tes di file lama.
    ============================================================ */
 var migrasiModalTerbuka=false;
+function adaDataTransaksiLokal(){
+  return !!(DB.barang.length||DB.servis.length||DB.stokMasuk.length||DB.stokKeluar.length||
+    DB.pemasukan.length||DB.pengeluaran.length||(DB.jurnalManual&&DB.jurnalManual.length));
+}
 function perluMigrasiAkunAsli(){
-  return !state.migrasiAkunAsli && !!DEFAULT_APPS_URL && !!state.appsUrl &&
-    state.appsUrl!==DEFAULT_APPS_URL && hashUrl(state.appsUrl)===URL_LAMA_HASH;
+  if(state.migrasiAkunAsli||!DEFAULT_APPS_URL||!state.appsUrl) return false;
+  if(hashUrl(state.appsUrl)===URL_LAMA_HASH) return true;
+  /* Perangkat yang URL-nya sudah diganti manual ke akun asli tetapi
+     datanya masih data lama ditawari pindah yang sama, supaya data
+     lama itu tidak terkirim otomatis ke Sheets asli yang fresh. */
+  return state.appsUrl===DEFAULT_APPS_URL && adaDataTransaksiLokal();
 }
 /* Urutan sesudah login berhasil. Perangkat lama ditahan dulu di
    pemberitahuan pindah; perangkat lain berjalan seperti biasa. */
 function sesudahLogin(pesanToast){
   if(perluMigrasiAkunAsli()){ tampilkanModalMigrasi(pesanToast); return; }
+  /* Perangkat yang sudah bersih di akun asli ditandai diam-diam,
+     supaya data asli yang diisi sesudah ini tidak pernah ditawari
+     dikosongkan. */
+  if(!state.migrasiAkunAsli && DEFAULT_APPS_URL && state.appsUrl===DEFAULT_APPS_URL && !adaDataTransaksiLokal()){
+    state.migrasiAkunAsli=true; saveData();
+  }
   lanjutSesudahLogin(pesanToast);
 }
 function lanjutSesudahLogin(pesanToast){
